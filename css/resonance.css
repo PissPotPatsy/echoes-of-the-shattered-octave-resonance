@@ -398,9 +398,11 @@ body.cinema #cine .bar { height: 7.4vh; }
 .codex-card.locked p { filter: blur(3px); user-select: none; }
 
 /* coop */
-.coop-wrap { width: min(920px, 94vw); }
-.coop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0 16px; }
-.coop-card { border: 1px solid rgba(224,168,78,.16); padding: 20px; background: linear-gradient(160deg, rgba(35,27,20,.55), rgba(12,9,7,.7)); }
+#coop { overflow: auto; display: flex; align-items: center; justify-content: center; padding: 3vh 4vw; }
+.coop-wrap { width: min(920px, 100%); }
+/* Flex, not grid: headless Chromium crashes while rasterizing this two-card grid. */
+.coop-grid { display: flex; gap: 16px; margin: 22px 0 16px; }
+.coop-card { flex: 1 1 0; min-width: 0; border: 1px solid rgba(224,168,78,.16); padding: 20px; background: linear-gradient(160deg, rgba(35,27,20,.55), rgba(12,9,7,.7)); }
 .coop-card h3 { font: 600 18px var(--font-display); color: var(--gold-2); margin: 0 0 5px; }
 .coop-card p { font: 12px/1.5 var(--font-body); color: var(--parch-dim); margin: 0 0 14px; }
 .code-box { margin-top: 14px; padding: 12px; border: 1px dashed rgba(224,168,78,.4); text-align: center; position: relative; }
@@ -463,7 +465,8 @@ body.touch #pause-hint { display: none; }
 
 @media (max-width: 900px) {
   .calling-grid { grid-template-columns: 1fr 1fr; }
-  .grid-2, .craft-wrap, .save-grid, .coop-grid { grid-template-columns: 1fr; }
+  .grid-2, .craft-wrap, .save-grid { grid-template-columns: 1fr; }
+  .coop-grid { flex-direction: column; }
   .skill-cols { grid-template-columns: 1fr; }
   .map-wrap { grid-template-columns: 1fr; }
   .dlg { grid-template-columns: 120px 1fr; gap: 16px; padding: 18px; }
