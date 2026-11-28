@@ -1033,6 +1033,7 @@ RES.UI = (function () {
     battleEls.bannerT.textContent = b.boss ? 'THE WEARER' : b.foes.map(f => f.name).join(' · ');
     battleEls.banner.style.animation = 'none'; void battleEls.banner.offsetWidth; battleEls.banner.style.animation = '';
     setTimeout(() => battleEls.banner.classList.add('hidden'), 2200);
+    battleEls.cmd.classList.remove('hidden');
     battleEls.cmd.innerHTML = '<div class="bt-wait">The line is drawn. Listen for the beat.</div>';
     renderBattle();
     E.audio.resume();

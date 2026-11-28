@@ -869,9 +869,6 @@ RES.GAME = (function () {
     if (G.dialogue && G.dialogue.tree === 'rooke' && id === 'boots_done' && !G.flags.rooke_thanks) {
       G.flags.rooke_thanks = 1; giveItem('tonic', 2);
     }
-    if (G.dialogue && G.dialogue.tree === 'sable' && id === 'stones_done' && !G.flags.stones_rewarded) {
-      G.flags.stones_rewarded = 1; giveItem('fork_charm', 1); giveItem('silver', 2); addXp(120);
-    }
     if (G.dialogue && G.dialogue.tree === 'finale' && id === 'save') G.flags.finale_choice = 'save';
     if (node.effect) node.effect(g);
   }
@@ -950,6 +947,10 @@ RES.GAME = (function () {
 
   function useGate(t) {
     const gd = t.data;
+    if (gd.to === 'grove' && !G.flags.grove_open && G.flags.stones_done && G.flags.stones_rewarded) {
+      G.flags.grove_open = 1;
+      if (!G.unlocked.includes('grove')) G.unlocked.push('grove');
+    }
     if (gd.need && !G.flags[gd.need]) { toast(gd.lockedText || 'Locked.', 'bad'); sfx('ui'); return; }
     if (gd.to === 'deepgrove' && !G.flags.deepgrove_open) { G.flags.deepgrove_open = 1; }
     travel(gd.to, gd.tx, gd.ty);

@@ -12,6 +12,7 @@
 RES.WORLD = (function () {
   const C = RES.CONTENT, P = RES.PAINT;
   const { clamp, lerp, shade, rgba } = P;
+  const TAU = Math.PI * 2;
   const zones = {};
   const built = {};
 
@@ -262,7 +263,7 @@ RES.WORLD = (function () {
     z.interact.push({ kind: 'gate', x: 3540, y: 2360, r: 70, data: C.GATES[4] });
     z.interact.push({ kind: 'gate', x: 1900, y: 2780, r: 80, data: C.GATES[1] });
     z.interact.push({ kind: 'gate', x: 560, y: 2110, r: 80, data: C.GATES[2] });
-    z.interact.push({ kind: 'gate', x: 1900, y: 200, r: 80, data: C.GATES[6] });
+    z.interact.push({ kind: 'gate', x: 1900, y: 380, r: 90, data: C.GATES[6] });
     z.interact.push({ kind: 'lamp', x: 1900, y: 2620, r: 64 });
     z.interact.push({ kind: 'lamp', x: 2610, y: 1120, r: 64 });
     z.interact.push({ kind: 'lamp', x: 640, y: 2010, r: 64 });
@@ -330,8 +331,8 @@ RES.WORLD = (function () {
     };
     wall(800, 120, 1500, 120);
     wall(800, 1100, 1500, 120);
-    wall(120, 600, 120, 1000);
-    wall(1480, 600, 120, 1000);
+    wall(120, 1100, 120, 1000);
+    wall(1480, 1100, 120, 1000);
     // pipes, beams and the pump
     const pipe = (x, y, len, vertical) => {
       const c = P.mk(vertical ? 48 : len, vertical ? len : 48), g = c.getContext('2d');
@@ -367,7 +368,7 @@ RES.WORLD = (function () {
     prop(z, 'lamp', 240, 1020, { solid: true, radius: 8 });
     addLight(z, 240, 1000, 300, '#ffb060', .9, .12);
     z.interact.push({ kind: 'lamp', x: 240, y: 1020, r: 64 });
-    z.interact.push({ kind: 'gate', x: 180, y: 1060, r: 80, data: C.GATES[3] });
+    z.interact.push({ kind: 'gate', x: 240, y: 960, r: 80, data: C.GATES[3] });
     // the pump-hall plant
     const pump = (() => {
       const c = P.mk(280, 220), g = c.getContext('2d');

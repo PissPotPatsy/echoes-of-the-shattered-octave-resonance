@@ -244,7 +244,7 @@ RES.CONTENT = (function () {
     },
     harrow: {
       name: 'Old Harrow', short: 'Harrow', role: 'Gate-warden', portrait: 'harrow',
-      zone: 'oakhaven', pos: [1465, 335], yaw: 1, tree: 'harrow', wander: 0,
+      zone: 'oakhaven', pos: [1410, 390], yaw: 1, tree: 'harrow', wander: 0,
       look: { skin: '#b98f6b', hair: '#a9a29a', beard: true, coat: '#4a3a2a', trim: '#7d6a49', cloak: '#5b4732', accent: '#a88a51', tall: 1.02 },
       barks: ['Gate\'s shut after dusk. Keep it low.', 'I\'ve kept a gate in this town eleven years.', 'Don\'t answer the Hedge. Whatever it sounds like.'],
     },
@@ -298,7 +298,7 @@ RES.CONTENT = (function () {
     },
     kaelen: {
       name: 'Kaelen Vance', short: 'Kaelen', role: 'The Dissonant Blade', portrait: 'kaelen',
-      zone: 'reach', pos: [2620, 1010], yaw: -1, tree: 'kaelen', wander: 0,
+      zone: 'reach', pos: [2620, 1100], yaw: -1, tree: 'kaelen', wander: 0,
       look: { skin: '#b58d72', hair: '#2c2826', hairStyle: 'mess', coat: '#3a342d', trim: '#6f6758', cloak: '#2b2722', glassArm: true, accent: '#77e4d2', tall: 1.04 },
       combat: { hp: 200, dmg: 20, speed: 2.5, range: 70, cooldown: 5.5, ability: 'dissonant' },
       barks: ['No sound carries over that bed. Say what you came to say.', 'I don\'t build things anymore. I know how they break.', 'The hounds let you past. You came quietly. Good.'],
@@ -1006,7 +1006,10 @@ RES.CONTENT = (function () {
   // ---- Sable --------------------------------------------------------------
   D.sable = {
     start(g) {
-      if (g.flag('stones_done')) return 'stones_done';
+      if (g.flag('stones_done')) {
+        if (g.flag('stones_rewarded') && !g.flag('grove_open')) { g.flag('grove_open', 1); g.unlock('grove'); }
+        return g.flag('stones_rewarded') ? 'after' : 'stones_done';
+      }
       if (g.flag('studio_met')) return 'again';
       return 'first';
     },
@@ -1064,10 +1067,22 @@ RES.CONTENT = (function () {
         choices: [{ t: 'I will listen.', to: null, do: g => g.unlock('narrow') }],
       },
       stones_done: {
-        text: 'You heard it. The whole flock at once, like a drover counting sheep in a language with no numbers.\n\nTake this. It is a fork tuned to 528. I have no use for it; I only write things down. You are the one who has to go and make a sound.',
+        text: 'You heard it. The whole flock at once, like a drover counting sheep in a language with no numbers.\n\nTake this. It is a fork tuned to 528. I have no use for it; I only write things down. You are the one who has to go and make a sound.\n\nAnd the marble arch at the east edge of the Reach will know your step now. I have set its note in your name; it will let you into Whisper-Grove. Walk softly. The water remembers.',
         choices: [
-          { t: 'Thank you, Sable.', to: null, tag: 'quest', do: g => { g.give('fork_charm', 1); g.give('silver', 2); g.xp(120); g.finishQuest('stones'); g.flag('stones_done', 1); g.unlock('wethers'); } },
+          { t: 'Thank you, Sable.', to: null, tag: 'quest', do: g => {
+            if (!g.flag('stones_rewarded')) {
+              g.give('fork_charm', 1); g.give('silver', 2); g.xp(120);
+              g.flag('stones_rewarded', 1);
+            }
+            g.finishQuest('stones');
+            g.flag('grove_open', 1);
+            g.unlock('grove');
+          } },
         ],
+      },
+      after: {
+        text: 'The arch is open. I have written your name into its note, and the water beyond will remember it.\n\nWalk softly. The drowned court is not empty.',
+        choices: [{ t: 'I will walk it.', to: null }],
       },
     },
   };
@@ -1258,11 +1273,11 @@ RES.CONTENT = (function () {
   const GATES = [
     { zone: 'oakhaven', pos: [1500, 170], to: 'reach', tx: 1900, ty: 2700, label: 'North Gate', need: 'gate_open', lockedText: 'The gate is barred. Harrow keeps the key.' },
     { zone: 'reach', pos: [1900, 2790], to: 'oakhaven', tx: 1500, ty: 2050, label: 'Oakhaven', back: true },
-    { zone: 'reach', pos: [520, 2070], to: 'depot', tx: 240, ty: 1040, label: 'Depot Three', need: 'depot_open', lockedText: 'The adit is sealed with a Consortium lock. Kaelen spoke of a headframe.' },
-    { zone: 'depot', pos: [130, 1060], to: 'reach', tx: 640, ty: 2050, label: 'The headframe', back: true },
+    { zone: 'reach', pos: [520, 2070], to: 'depot', tx: 240, ty: 930, label: 'Depot Three', need: 'depot_open', lockedText: 'The adit is sealed with a Consortium lock. Kaelen spoke of a headframe.' },
+    { zone: 'depot', pos: [240, 960], to: 'reach', tx: 640, ty: 2050, label: 'The headframe', back: true },
     { zone: 'reach', pos: [3580, 2380], to: 'grove', tx: 260, ty: 2240, label: 'The marble arch', need: 'grove_open', lockedText: 'The arch is cold and sings a note you cannot hold. Perhaps Sable knows it.' },
     { zone: 'grove', pos: [150, 2300], to: 'reach', tx: 3480, ty: 2360, label: 'Back to the Reach', back: true },
-    { zone: 'reach', pos: [1900, 160], to: 'deepgrove', tx: 1180, ty: 2040, label: 'The Deep Grove', need: 'deepgrove_open', lockedText: 'The gap in the oaks closes as you approach. The wood is not letting you in.' },
+    { zone: 'reach', pos: [1900, 380], to: 'deepgrove', tx: 1180, ty: 2040, label: 'The Deep Grove', need: 'coil_done', lockedText: 'The gap in the oaks closes as you approach. Kaelen\'s pass may open it.' },
     { zone: 'deepgrove', pos: [1180, 2100], to: 'reach', tx: 1900, ty: 300, label: 'Out of the wood', back: true },
   ];
 
