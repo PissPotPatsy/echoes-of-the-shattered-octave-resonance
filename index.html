@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#140f0c">
+<meta name="description" content="Echoes of the Shattered Octave: Resonance — a hand-painted HD-2D RPG in the Reach. Turn-based battles, songs, co-op and an open world painted entirely in code.">
+<title>Echoes of the Shattered Octave — Resonance</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23140f0c'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23e0a84e' stroke-width='1.6'/%3E%3Cpath d='M16 5 L23 24 L9 24 Z' fill='none' stroke='%23e0a84e' stroke-width='1.4'/%3E%3Cpath d='M11 19 Q16 14 21 19' fill='none' stroke='%237ce8d0' stroke-width='1.2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/fonts.css?v=81">
+<link rel="stylesheet" href="css/resonance.css?v=14">
+<link rel="stylesheet" href="css/resonance-battle.css?v=14">
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" width="1600" height="900" aria-label="The Reach, painted in two dimensions"></canvas>
+  <div id="grain" aria-hidden="true"></div>
+  <div id="cine" aria-hidden="true"><i class="bar top"></i><i class="bar bottom"></i></div>
+
+  <div id="loading">
+    <div class="load-mark" aria-hidden="true">
+      <svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="30" stroke="currentColor" stroke-width="1"/><path d="M40 6 L64 60 L16 60 Z" stroke="currentColor" stroke-width="1.4"/><path d="M16 60 L40 74 L64 60" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3"/><path d="M26 42 Q40 30 54 42" stroke="currentColor" stroke-width="1.2"/></svg>
+    </div>
+    <p id="load-text">Tuning the Reach…</p>
+    <div class="load-track"><b id="load-fill"></b></div>
+    <p class="load-small">Painted in code. No download but the page itself.</p>
+  </div>
+
+  <div id="fatal" hidden>
+    <h1>The page could not start</h1>
+    <p id="fatal-text">Resonance paints itself on a 2D canvas. Try a current browser with Canvas2D enabled.</p>
+    <button class="btn gold" type="button" onclick="location.reload()">Try again</button>
+  </div>
+
+  <!-- ===================== HUD ===================== -->
+  <div id="hud" class="hidden" aria-live="polite">
+    <div id="compass">
+      <div class="compass-frame"></div>
+      <div class="compass-tape" id="compass-tape"></div>
+      <div class="compass-needle"></div>
+      <div class="compass-marks" id="compass-marks"></div>
+      <div class="compass-place" id="compass-place">Oakhaven</div>
+    </div>
+
+    <div id="quest-tracker">
+      <div class="q-head"><span id="q-kind">Chronicle</span><button id="q-toggle" title="Journal (J)">J</button></div>
+      <h3 id="q-title">The Cantor's Word</h3>
+      <ul id="q-objectives"></ul>
+    </div>
+
+    <div id="minimap-wrap" title="Map (M)">
+      <canvas id="minimap" width="188" height="188"></canvas>
+      <div class="mini-ring"></div>
+      <span class="mini-n">N</span>
+    </div>
+
+    <div id="bossbar" class="hidden">
+      <div class="boss-head"><span id="boss-name">The Wearer</span><em id="boss-sub">it has been practising your voice</em></div>
+      <div class="boss-track"><b id="boss-fill"></b><i id="boss-delay"></i></div>
+      <div class="boss-pips" id="boss-pips"></div>
+    </div>
+
+    <div id="vitals">
+      <div class="portrait-mini" id="portrait-mini"><span id="lvl">1</span></div>
+      <div class="bars">
+        <div class="bar hp"><i id="hp-delay"></i><b id="hp-fill"></b><span class="bar-label"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.6-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.4-7 10-7 10z"/></svg><em id="hp-num">100 / 100</em></span></div>
+        <div class="bar voice"><i id="voice-delay"></i><b id="voice-fill"></b><span class="bar-label"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg><em id="voice-num">40 / 40</em></span></div>
+        <div class="bar stam"><b id="stam-fill"></b><span class="bar-label"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 9-13h-6z"/></svg></span></div>
+      </div>
+      <div class="xp-line"><b id="xp-fill"></b><span id="calling-name">Glass-Hand</span></div>
+    </div>
+
+    <div id="quickbar">
+      <button class="slot" data-slot="1"><span class="glyph">⌖</span><i class="cool"></i><em>Map</em></button>
+      <button class="slot" data-slot="2"><span class="glyph">✦</span><i class="cool"></i><em>Journal</em></button>
+      <button class="slot" data-slot="3"><span class="glyph">▤</span><i class="cool"></i><em>Pack</em></button>
+      <button class="slot" data-slot="4"><span class="glyph">◇</span><i class="cool"></i><em>Tonic</em><b id="tonic-count">3</b></button>
+      <button class="slot" data-slot="5"><span class="glyph">⚒</span><i class="cool"></i><em>Craft</em></button>
+    </div>
+
+    <div id="comp-strip">
+      <div class="comp-face" id="comp-face"><span>L</span></div>
+      <div class="comp-info"><b id="comp-name">Lyra Ashgrove</b><span id="comp-state">Following</span><div class="comp-bars"><i class="chp" id="comp-hp"></i><i class="cvo" id="comp-voice"></i></div></div>
+      <div class="comp-keys"><kbd>F</kbd><kbd>X</kbd></div>
+    </div>
+
+    <div id="prompt" class="hidden"><kbd id="prompt-key">E</kbd><span id="prompt-text">Speak</span></div>
+    <div id="toasts"></div>
+    <div id="damage-layer"></div>
+    <div id="lock-on" class="hidden"><svg viewBox="0 0 48 48"><path d="M24 4v10M24 34v10M4 24h10M34 24h10"/><circle cx="24" cy="24" r="7"/></svg><span id="lock-name"></span></div>
+    <div id="interact-ring" class="hidden"></div>
+    <div id="area-title" class="hidden"><span id="area-kicker">The Resonant Reach</span><h2 id="area-name">Oakhaven</h2><p id="area-sub">inside the Hedge</p></div>
+    <div id="narrow-meter" title="The Narrow: too loud wakes the hounds; too quiet invites the Hush"><i class="lo"></i><i class="band"></i><i class="hi"></i><b id="narrow-needle"></b><span>The Narrow</span></div>
+    <div id="song-wheel" class="hidden">
+      <div class="wheel-ring"></div>
+      <button data-song="tending"><b>1</b><span>Tending Note</span><em>Mend 28 health</em></button>
+      <button data-song="fifth"><b>2</b><span>Falling Fifth</span><em>Stun all near</em></button>
+      <button data-song="root"><b>3</b><span>Root Note</span><em>Ward · 12 s</em></button>
+      <button data-song="name"><b>4</b><span>Read the Name</span><em>Rend one</em></button>
+      <div class="wheel-centre">Voice <b id="wheel-voice">40</b></div>
+    </div>
+  </div>
+
+  <!-- ===================== TITLE ===================== -->
+  <section id="title" class="screen">
+    <div class="title-shade"></div>
+    <div class="title-inner">
+      <div class="title-kicker">Book One · The Silenced Province</div>
+      <h1><span>Echoes of the</span><strong>Shattered Octave</strong></h1>
+      <div class="title-rule"><i></i><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M20 4 L32 32 L8 32 Z"/><path d="M8 32 L20 38 L32 32"/></svg><i></i></div>
+      <div class="title-sub">RESONANCE</div>
+      <p class="title-line">A hand-painted HD-2D chronicle in the Reach. Walk the Hedge, gather your line, and face the Cacophony in turn-based battle. At dusk, on the last quiet day before Hearthday.</p>
+      <div class="title-actions">
+        <button class="btn gold big" id="btn-continue">Continue</button>
+        <button class="btn" id="btn-new">New Chronicle</button>
+        <button class="btn" id="btn-coop">Play Together</button>
+        <button class="btn ghost" id="btn-codex">Codex</button>
+        <button class="btn ghost" id="btn-options">Options</button>
+      </div>
+      <div class="title-foot">
+        <span><b>WASD</b> walk · <b>E</b> speak / use · <b>J</b> journal · <b>M</b> map · <b>Esc</b> menu · in battle, click or <b>1–6</b></span>
+        <span class="small">A hand-painted HD-2D chronicle · turn-based battles · co-op with a six-letter code · a Chronicle Code carries your run</span>
+      </div>
+    </div>
+    <div class="title-vertical">OAKHAVEN · THE HEDGE · WHISPER-GROVE</div>
+  </section>
+
+  <!-- ===================== CREATION ===================== -->
+  <section id="creation" class="screen hidden">
+    <div class="creation-wrap">
+      <header><span class="eyebrow">Begin a chronicle</span><h2>Who keeps the Narrow?</h2><p>Six callings, each with its own way of breaking a silence.</p></header>
+      <div class="calling-grid" id="calling-grid"></div>
+      <div class="creation-bottom">
+        <label class="name-field"><span>Name</span><input id="hero-name" maxlength="18" spellcheck="false" value="Wren" autocomplete="off"></label>
+        <div class="look-field"><span>Cloak</span><div class="swatches" id="swatches"></div></div>
+        <div class="creation-summary" id="creation-summary"></div>
+        <button class="btn gold" id="btn-begin">Step inside the Hedge</button>
+        <button class="btn ghost" id="btn-create-back">Back</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== DIALOGUE ===================== -->
+  <section id="dialogue" class="screen hidden">
+    <div class="dlg-scrim"></div>
+    <div class="dlg">
+      <div class="dlg-portrait"><img id="dlg-img" alt=""><div class="dlg-frame"></div><span id="dlg-role">Cantor of Oakhaven</span></div>
+      <div class="dlg-body">
+        <div class="dlg-head"><h3 id="dlg-name">Lyra Ashgrove</h3><span class="dlg-affinity" id="dlg-affinity"></span></div>
+        <p id="dlg-text"></p>
+        <div class="dlg-choices" id="dlg-choices"></div>
+        <div class="dlg-foot"><span id="dlg-hint">Space or click to continue</span><button class="dlg-close" id="dlg-close">Leave</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== MENUS ===================== -->
+  <section id="menu" class="screen hidden">
+    <div class="menu-shell">
+      <nav class="menu-rail" id="menu-rail">
+        <div class="rail-brand">Resonance</div>
+        <button data-tab="character" class="on"><span>Character</span><em>C</em></button>
+        <button data-tab="inventory"><span>Pack</span><em>I</em></button>
+        <button data-tab="skills"><span>Skills</span><em>K</em></button>
+        <button data-tab="craft"><span>Crafting</span><em>R</em></button>
+        <button data-tab="journal"><span>Journal</span><em>J</em></button>
+        <button data-tab="map"><span>Map</span><em>M</em></button>
+        <button data-tab="codex"><span>Codex</span><em>L</em></button>
+        <button data-tab="coop"><span>Together</span><em>P</em></button>
+        <button data-tab="options"><span>Options</span><em>O</em></button>
+        <button data-tab="save"><span>Chronicle</span><em>S</em></button>
+        <div class="rail-foot"><button id="menu-resume" class="btn small gold">Resume</button><button id="menu-title" class="btn small ghost">Title</button></div>
+      </nav>
+      <div class="menu-main" id="menu-main"></div>
+      <button id="menu-close" title="Close (Esc)">✕</button>
+    </div>
+  </section>
+
+  <!-- ===================== CO-OP LOBBY ===================== -->
+  <section id="coop" class="screen hidden">
+    <div class="coop-wrap">
+      <header><span class="eyebrow">A world shared</span><h2>Play Together</h2><p>Two travellers, one Oakhaven. You fight side by side; what you earn goes home with you.</p></header>
+      <div class="coop-grid">
+        <div class="coop-card">
+          <h3>Host a world</h3>
+          <p>You keep the world. Your friend joins with a six-letter code.</p>
+          <button class="btn gold" id="coop-host">Host</button>
+          <div class="code-box hidden" id="host-code-box"><span>Read this to your friend</span><strong id="host-code">KRT-4MW</strong><button class="mini-copy" id="copy-code">Copy</button></div>
+          <div class="coop-status" id="host-status"></div>
+        </div>
+        <div class="coop-card">
+          <h3>Join a world</h3>
+          <p>Bring your own traveller, and your own chronicle home again.</p>
+          <label class="code-entry"><input id="join-code" placeholder="KRT-4MW" maxlength="8" spellcheck="false" autocomplete="off"><button class="btn" id="coop-join">Join</button></label>
+          <div class="coop-status" id="join-status"></div>
+          <div class="coop-device"><label><input type="checkbox" id="same-device"> Two tabs on this device</label><small>Uses no internet, only this browser.</small></div>
+        </div>
+      </div>
+      <div class="coop-note">Co-op uses a direct peer-to-peer link (WebRTC). No account. The host's world — its hour, weather, quests and fallen enemies — is the world you both see. The guest's skills and gear stay theirs and travel home in their Chronicle Code.</div>
+      <button class="btn ghost" id="coop-back">Back</button>
+    </div>
+  </section>
+
+  <!-- ===================== DEATH / ENDING ===================== -->
+  <section id="death" class="screen hidden">
+    <div class="death-inner">
+      <span class="eyebrow">The Narrow broke</span>
+      <h2 id="death-title">You have been found.</h2>
+      <p id="death-text">The dark comes in like water. Somewhere a note is still sounding.</p>
+      <div class="death-actions"><button class="btn gold" id="btn-wake">Wake at the last lamp</button><button class="btn ghost" id="btn-death-title">Title</button></div>
+    </div>
+  </section>
+
+  <section id="ending" class="screen hidden">
+    <div class="ending-inner">
+      <span class="eyebrow" id="end-kicker">Chronicle I</span>
+      <h2 id="end-title">The Bore Is Broken</h2>
+      <div id="end-text" class="ending-text"></div>
+      <div class="ending-stats" id="end-stats"></div>
+      <div class="ending-actions"><button class="btn gold" id="btn-end-continue">Walk on</button><button class="btn ghost" id="btn-end-title">Title</button></div>
+    </div>
+  </section>
+
+  <!-- ===================== TOUCH ===================== -->
+  <div id="touch" class="hidden">
+    <div class="stick-zone"><div id="stick-base"><i id="stick-knob"></i></div></div>
+    <div class="touch-buttons">
+      <button data-act="attack" class="tb atk">Strike</button>
+      <button data-act="dodge" class="tb">Roll</button>
+      <button data-act="song" class="tb">Songs</button>
+      <button data-act="interact" class="tb small">Use</button>
+      <button data-act="lock" class="tb small">Lock</button>
+      <button data-act="menu" class="tb small">Pack</button>
+    </div>
+  </div>
+
+  <div id="pause-hint"><kbd>Esc</kbd> menu · <kbd>M</kbd> map · <kbd>E</kbd> speak</div>
+</div>
+
+<script src="js/net19.js?v=8"></script>
+<script src="js/resonance/content.js?v=9"></script>
+<script src="js/resonance/paint.js?v=12"></script>
+<script src="js/resonance/sprites.js?v=8"></script>
+<script src="js/resonance/world2d.js?v=8"></script>
+<script src="js/resonance/engine2d.js?v=16"></script>
+<script src="js/resonance/game2d.js?v=19"></script>
+<script src="js/resonance/net.js?v=9"></script>
+<script src="js/resonance/ui2d.js?v=15"></script>
+<script src="js/resonance/main2d.js?v=8"></script>
+</body>
+</html>

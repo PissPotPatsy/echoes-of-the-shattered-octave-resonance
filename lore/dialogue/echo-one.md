@@ -1,0 +1,555 @@
+# Echo I — The Thread Where She Answered
+
+The complete text of the Echo I extra (`thread70.js`): the Tide-Weaver’s frame, Lyra’s forty-first and forty-second nights, the stone, the drain, the thing that comes back in her boots, and Kaelen’s visit. 124 registered strings.
+
+The player is Lyra in a thread that was not taken. The Echo runs in its own session and never writes a Book One save flag.
+
+### Title
+
+> The Thread Where She Answered
+
+### Tag
+
+> Echo I of Book One
+
+### Blurb
+
+> The Tide-Weaver shows you a thread that was not taken: the forty-second night, when Lyra Ashgrove went out to the stone behind the cooperage after all. Echo I of Book One, in its own words, and grey, as an Echo is.
+
+### Housename
+
+> Lyra Ashgrove's house
+
+### Rowname
+
+> Cooper's Row
+
+### Journal
+
+> Echo I: the thread where she answered. The Tide-Weaver is showing it to me.
+
+### Opentitle
+
+> Echo I · The Thread Where She Answered
+
+### Epigraph
+
+> *A loom has no opinion about the cloth. That is the first thing they teach you at the Sandglass, and it is a lie told to children, and they know it is a lie, and they teach it anyway, because the alternative is to tell a nineteen-year-old that he is going to spend his life watching.*
+> — Ilias Marren, exile of the Loom-Wardens
+
+### Who
+
+> You will want to know who is talking.
+
+### Marren
+
+> My name is Ilias Marren and I was a Warden of the Loom at the Sandglass Bazaar until they put me out of it, and I am not in this story yet. I will come into it in the second book, in a glass city that is living the same twenty-four seconds over and over, and you will like me, I think, for a while.
+
+### Listen
+
+> Listen.
+
+### Threadtitle
+
+> A thread that was not taken
+
+### Thread
+
+> I am going to show you a thread that was not taken.
+
+### Unhappentitle
+
+> This did not happen
+
+### Understand
+
+> Understand what that means before you go any further.
+
+### Unhappen
+
+> This did not happen. It also did not *un*happen; nothing does.
+
+### Roads
+
+> Every road not taken is still standing out there in the dark with the lamps lit and people walking up and down it, and the only difference between that road and this one is that you are on this one, and the thing that decides which road you are on is almost always small, and almost always a Hearthday.
+
+### Onenighttitle
+
+> One night
+
+### Thread41
+
+> In the thread you have just read, Lyra Ashgrove went out to the cooperage wall on the forty-first night, and sat on her stone, and told a monster about a child's hands.
+
+### Night42
+
+> On the forty-second night — the night Kaelen Vance came to her door and hummed his note in her kitchen and she recognized it — she did not go.
+
+### Onenight
+
+> That is the whole of the difference. One night.
+
+### Went
+
+> Here is the thread where she went.
+
+### Goout
+
+> Go out.
+
+### Outhint
+
+> Down Cooper's Row to the old cooperage, and the flat stone behind it at the foot of the Hedge.
+
+### Deadhour
+
+> She goes out at the dead hour, because she always does,
+
+### Sits
+
+> and she sits down with her back to the thorn,
+
+### Lark
+
+> and it says *there's my lark*,
+
+### Hello
+
+> and she says *hello, Da*,
+
+### Day
+
+> and it asks about her day.
+
+### Furthertitle
+
+> One night further along
+
+### Further
+
+> And on this night — because the difference between the threads is one night, and this thread is one night further along than the one you know — it asks her something it has not asked before.
+
+### Come
+
+> *Come through,* it says. *Lark. There's a gap down by the cooperage drain, where the water goes under. It's not even a squeeze. Come through and sit with me a bit. It's cold out here and I've been on my own two years.*
+
+### Saysno
+
+> And she says no.
+
+### No
+
+> No.
+
+### Again
+
+> *Come through.*
+
+### Nohint
+
+> It asks again. Answer it (E), and stay on the stone with your back to the thorn.
+
+### Hudno
+
+> NO
+
+### Eleventitle
+
+> Eleven times
+
+### Eleven
+
+> She says no eleven times over the next three hours, which I want you to know, because it matters later and nobody in that thread ever finds out. She is not weak and she is not a fool; she is a thirty-three-year-old woman who has been doing triage for two years with nothing in the account, and the thing on the other side of the thorn has her father's voice and has been practising for seven hundred and thirty nights.
+
+### Twelfthtitle
+
+> The twelfth time
+
+### Twelfth
+
+> On the twelfth time, it says: *All right, lark. Then I'll come through to you.*
+
+### Thornmoves
+
+> And she hears the thorn move.
+
+### Frightened
+
+> And she is so frightened — not of dying; of *that*, of the shape of it coming through the hedge into Oakhaven where the Carders are, where Bettany is, where ninety-one children are asleep — that she stands up and says the only thing she can think of that will keep it out there.
+
+### Coming
+
+> *Don't. I'm coming.*
+
+### Watchedtitle
+
+> Four hundred and eleven times
+
+### Watched
+
+> I have watched that moment four hundred and eleven times.
+
+### Precise
+
+> I want to be precise with you, because precision is the only decency available to me: in two hundred and six of those threads she stays on her side of the thorn. In a hundred and ninety-five she does not. The variable is not courage. It is whether she slept the night before, and whether the Carder boy's roots came back that afternoon, and whether old Tam was humming at the Weavers' Cross as she passed, which is a thing that depends on the state of his knees, which depends on the weather in a week that is now three years gone.
+
+### Soup
+
+> That is what a thread is. You are a soup, and a thing in the dark is patient, and some nights you have had enough sleep.
+
+### Go
+
+> Go on.
+
+### Drainhint
+
+> The cooperage drain, where the water goes under the Hedge, along the thorn from the stone.
+
+### Crawl
+
+> She goes through the drain on her hands and knees.
+
+### Elevensecstitle
+
+> Eleven seconds
+
+### Elevensecs
+
+> It takes eleven seconds. I am not going to describe what is waiting, because you have met it now, and because there is a difference between dread and cruelty and I am trying to stay on the right side of it.
+
+### Matters
+
+> I will tell you the part that matters.
+
+### Hudfour
+
+> FOUR MINUTES
+
+### Backtitle
+
+> What comes back
+
+### Back
+
+> It does not kill her. It does not, in any sense you would recognize, *hurt* her. It takes four minutes, and what comes back through the drain into Oakhaven at the end of those four minutes walks up Cooper's Row in Lyra Ashgrove's boots and lets itself into Lyra Ashgrove's house and lies down in her bed, and in the morning it gets up and goes to look at Pim Carder's hands.
+
+### Walkup
+
+> Walk up Cooper's Row.
+
+### Boots
+
+> walks up Cooper's Row in Lyra Ashgrove's boots
+
+### Letsin
+
+> and lets itself into Lyra Ashgrove's house
+
+### Liesdown
+
+> and lies down in her bed,
+
+### Bootshint
+
+> Her house is at the top of the row, and her bed is inside it.
+
+### Goodtitle
+
+> And it is very good
+
+### Good
+
+> And it is very good.
+
+### Nobody
+
+> That is the thing nobody in that thread ever works out, and I have watched them not work it out four hundred and eleven times. It has her whole voice. It has two years of her nights — every patient, every fear, every small stupid thing she told it on a stone behind a cooperage. It knows the falling fifth. It knows that Nell Carder takes two sugars and that Bettany's hip hurts in the wet and that the Tanner cousins are not speaking. It is kind, because kindness is a sound and it has heard a great deal of it.
+
+### Jar
+
+> It cannot sing the Root note into a clay jar and make a baby breathe. But in a town where the Cantor has been running on empty for two years, nobody notices for nine days that the mending has stopped working, and by then it does not matter.
+
+### Quicklytitle
+
+> The forty-second night
+
+### Quickly
+
+> Here is the rest of it, quickly, because you have a book to finish.
+
+### Door
+
+> Kaelen Vance comes to her door on the forty-second night with a bore plan under his arm and a Stage Nine to tell her about, and the thing wearing her face lets him in,
+
+### Letin
+
+> Let him in.
+
+### Table
+
+> and he sits at her table and tells it everything — the Sequence, the coil, the phase port, the eight bolts, the forty seconds — and it listens with her eyes, and asks the questions she would have asked,
+
+### Seehim
+
+> See him to the door.
+
+### Hum
+
+> and at the door he hums his note and it does not recognize it, because there is nothing in there that was ever eight years old on a stile.
+
+### Ally
+
+> He goes away believing he has a plan and an ally.
+
+### Hearthtitle
+
+> Hearthday
+
+### Hearth
+
+> On Hearthday they take her down four hundred feet in a white shift and put a brass collar round her throat, and Kaelen Vance kneels in front of her and threads a wire through a fold of skin instead of the fold of her voice, and his hands do not shake at all, because the woman on the stool is perfectly calm and that steadies him.
+
+### Holdbegins
+
+> Then the Hold begins, and the thing in the stone draws in and listens.
+
+### Holdtitle
+
+> It holds the note
+
+### Stool
+
+> And the thing on the stool, which eats voices and has never in its existence had the slightest reason to care what a dying god does with its law, holds the note.
+
+### Beautifully
+
+> It holds it beautifully. It holds it for four hours and nineteen minutes with blood on its collar, and nobody shouts *sing it down*, because the engineer at the collar walk is waiting for a signal from an ally who is not there, and when he finally understands — at four hours and eleven minutes, by her face, by something behind her eyes that is not fear — he goes for the drum anyway, and gets five bolts out of eight before Factor Vosk's Legionnaires put him on the boards.
+
+### Letgotitle
+
+> It lets go
+
+### Relieved
+
+> The Root is relieved.
+
+### Lullaby
+
+> It has been singing a five-note lullaby for ten thousand years and a voice outside it holds its note steady for four hours and nineteen minutes, and it believes — the way the Light believed — that the thing it was promised has come.
+
+### Letsgo
+
+> It lets go.
+
+### Greentitle
+
+> The Greening in that thread
+
+### Green
+
+> The Greening in that thread is not four miles across. It is the whole Resonant Reach, from the Flume to the Greenroot road to the edge of the Shifting Dunes, in eleven days: the second Fracture, Growth following Light, and the Arbiterium's grey folder vindicated at a scale that makes a Supreme Arbiter weep with relief in a locked room at the Organum, which I have also watched, and which I would not have believed if I had only heard about it.
+
+### Resttitle
+
+> And the thing wearing Lyra Ashgrove
+
+### Kdies
+
+> Kaelen Vance dies under the purge, in the vault, with his father's voice coming out of the speaking-tube counting down from sixty.
+
+### Vane
+
+> Vane cuts the mast-line at the quarry and runs, because there is nobody at the North Gate worth going back for, and lives another nine years, and drinks, and dies on the Rust Coast of something ordinary.
+
+### Sable
+
+> Sable reads twenty names a night in a drowned plaza until the Office finds her in the spring.
+
+### Eat
+
+> And the thing wearing Lyra Ashgrove goes on walking around inside the Greening, singing, for a very long time, because there is a great deal to eat.
+
+### Times
+
+> Four hundred and eleven times.
+
+### Reason
+
+> I have a reason for showing you this one, and it is not the one you think. It is not *look how lucky they are*. Luck is not a thing I have ever been able to find in the cloth; I have looked.
+
+### Itis
+
+> It is this.
+
+### Reading
+
+> In the thread you are reading — the one where she did not go out on the forty-second night — she is alive at the end of Book One, and so are four hundred and thirty-two people in a hold, and so is a child in a crate who is frightened of the dark. And every single one of those outcomes rests on a woman recognizing a low note with a ring in its heart, in her own kitchen, at the end of a day in which she had already spent everything she had.
+
+### Margin
+
+> That is all. That is the whole margin. A tired woman heard something, and did not go out.
+
+### Fresh
+
+> I have watched a great many threads, and I can tell you with some authority that the world is never saved by the people who are fresh.
+
+### Moretitle
+
+> One more thing
+
+### More
+
+> One more thing, and then I will leave you to the second book.
+
+### Useful
+
+> You should know that I am going to be in this story, and that I am going to be useful, and that I am going to like them — the Cantor especially, who reminds me of somebody, and the archivist, who does what I do and has not yet discovered what it costs.
+
+### Hushend
+
+> And you should know that in every thread where I say nothing at the right moment, they reach the Organum together and all of them are taken into the Hush, and are a very long time being digested, and the world ends in the way that does not have a sound.
+
+### Gate
+
+> In one thread, somebody sells them at the gate.
+
+### Some
+
+> Some of them live.
+
+### Looking
+
+> I have looked at four hundred and eleven of these, and I have not yet found a third option, and I am still looking, and I would like you to remember, when we get there, that I was looking.
+
+### Sign
+
+> *— the Tide-Weaver*
+
+### Endgo
+
+> The end of Book One.
+
+### Result
+
+> She went out on the forty-second night. In the thread you read, a tired woman heard something, and did not go out.
+
+### Stonelabel
+
+> The flat stone at the foot of the Hedge
+
+### Drainlabel
+
+> The cooperage drain
+
+### Bedlabel
+
+> Her bed
+
+### Tablelabel
+
+> Her table
+
+### Hearthlabel
+
+> Her hearth
+
+### Kaelenlabel
+
+> Kaelen Vance, with a bore plan under his arm
+
+### Lamplabel
+
+> A lamp on Cooper's Row, lit
+
+### Wallhedge
+
+> The Hedge: thorn, and packed wool, and behind the cooperage the wadding gone rotten.
+
+### Wallcooperage
+
+> The old cooperage wall.
+
+### Wallhouse
+
+> A house on Cooper's Row, asleep.
+
+### Nosong
+
+> You do not sing here. This thread is only being shown to you.
+
+### Norest
+
+> Not in this thread.
+
+### Notravel
+
+> This thread does not go further than Cooper's Row.
+
+### Echotitle
+
+> Another thread
+
+### Echostone
+
+> Not this thread. In this one she stays on the stone with her back to the thorn for the whole three hours, and says no. You are on the stone again.
+
+### Echohome
+
+> Not this thread. In this one she does not go back up Cooper's Row tonight. You are at the foot of the thorn again, behind the cooperage.
+
+### Echogo
+
+> Again
+
+## Marked PROPOSED
+
+These keys and beats are the module author’s connective tissue, not the book’s words. The list is preserved from the source.
+
+```
+tag
+blurb
+journal
+openTitle
+listen
+threadTitle
+oneNightTitle
+goOut
+outHint
+furtherTitle
+no
+again
+noHint
+hudNo
+elevenTitle
+twelfthTitle
+go
+drainHint
+elevenSecsTitle
+hudFour
+backTitle
+walkUp
+bootsHint
+quicklyTitle
+letIn
+seeHim
+holdTitle
+endGo
+result
+stoneLabel
+drainLabel
+bedLabel
+tableLabel
+hearthLabel
+kaelenLabel
+lampLabel
+wallHedge
+wallCooperage
+wallHouse
+noSong
+noRest
+noTravel
+echoTitle
+echoStone
+echoHome
+echoGo
+```

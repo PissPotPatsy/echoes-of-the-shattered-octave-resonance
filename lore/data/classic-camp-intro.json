@@ -1,0 +1,154 @@
+{
+  "CAMP": {
+    "vane_dw": {
+      "name": "Captain Vane of the Drift-Kestrel",
+      "sprite": "vane",
+      "portrait": "vane",
+      "tier": "high",
+      "greet": {
+        "polite": "Ten heartbeats. I counted. This time I didn't cut.",
+        "normal": "She's on her side in the willows with a hole in her number-three tank you could post a sheep through. We are not leaving by air today.",
+        "blunt": "Don't. I know. I put a tree through an Office cutter. It seemed like the thing to do."
+      },
+      "topics": {
+        "The Drift-Kestrel": "She'll fly. Forty-mile hops, if Tobiah can close the tank and stop the seam weeping. Further than that, she needs a whole new lift-tank, and there's only one coast that sells them without asking whose ship it is.",
+        "The Office cutter": "She went down east of here with the willow-crown in her bow. Her listening-horn will still be working; those things outlive their crews. It was our hold she was listening to. Four hundred and thirty-two, murmuring. We're a bell. I've been ringing it for two years.",
+        "The Mausoleum of Chords": "North. Big marble thing in a ring of graves. The Cantor wants to go there. I'm not going to be the man who tells the Cantor no."
+      }
+    },
+    "tobiah_dw": {
+      "name": "Tobiah Marsh, second engineer",
+      "sprite": "tobiah",
+      "portrait": "tobiah",
+      "tier": "high",
+      "scale": 0.94,
+      "greet": {
+        "polite": "Don't touch that. Or that. That one you can touch, it's already broken.",
+        "normal": "Number-three tank. Look at it. I could weep. I nearly have.",
+        "blunt": "I'm an engine man in a forest. Say something useful or hold this."
+      },
+      "topics": {
+        "The Drift-Kestrel": "Three bolts of silk to close the hole and a relief valve to stop her bursting the patch the first time Vane gets clever. Then hops. Forty miles, down, cool the tank, forty miles. It'll be like crossing a river on stepping-stones, if the stones were on fire."
+      }
+    },
+    "mags_dw": {
+      "name": "Mags Tennant, bosun",
+      "sprite": "mags",
+      "portrait": "mags",
+      "tier": "high",
+      "greet": {
+        "polite": "She watches your mouth, not your eyes, and nods once.",
+        "normal": "She watches your mouth. \"Slower,\" she says. \"I read lips, not minds.\"",
+        "blunt": "She looks at you for a long moment and goes back to splicing one-handed."
+      },
+      "topics": {
+        "The Office cutter": "\"It hunts by sound. That horn on the bow hears a man breathe at a hundred yards. I don't make any.\" She grins. \"Go quiet, or go fast, and kill the horn first. When it hears you, everybody hears you.\"",
+        "The Drift-Kestrel": "\"My collarbone and her number-three tank. One of us will be flying in a week.\""
+      }
+    },
+    "lyra_dw": {
+      "name": "Lyra Ashgrove, Cantor of Oakhaven",
+      "sprite": "lyra",
+      "portrait": "lyra",
+      "tier": "high",
+      "greet": {
+        "polite": "She is sitting on a crate with her slate on her knees, listening to the trees.",
+        "normal": "She is listening north, toward the Mausoleum, with her whole body.",
+        "blunt": "She does not look up."
+      },
+      "topics": {
+        "The Mausoleum of Chords": "She writes: MY FATHER'S OFFICE IS IN THE BOOK THERE. THEY BURIED THE TUNE WITH THE CANTORS."
+      }
+    },
+    "kaelen_dw": {
+      "name": "Kaelen Vance, the Dissonant Blade",
+      "sprite": "kaelen",
+      "portrait": "kaelen",
+      "tier": "high",
+      "greet": {
+        "polite": "He is sitting with his back to the wreck, his glass arm across his knees, not looking at Lyra.",
+        "normal": "Seven forty-one is gone. I can hear the woods instead. They are very loud.",
+        "blunt": "Not now."
+      },
+      "topics": {
+        "The Mausoleum of Chords": "Tuned stone. Every Cantor of the Memory Anchor, each in a tomb that rings the note they kept. Ring them in the order you would sing them home, high to low, and the choir opens. I know because I read the specification. I read all the specifications."
+      }
+    },
+    "sable_dw": {
+      "name": "Sable, Archivist of the Veil",
+      "sprite": "sable",
+      "portrait": "sable",
+      "tier": "high",
+      "greet": {
+        "polite": "Entry: the Deep Woods. One wreck, twenty-six souls, a press, and me.",
+        "normal": "Two things left in the inventory, and the third does not feel like a gap. It feels like a shelf.",
+        "blunt": "I am counting. Wait."
+      },
+      "topics": {
+        "The Office cutter": "A courier-cutter cannot carry anything heavier than paper and proctors. She was not carrying; she was listening, to four hundred and thirty-two cores murmuring in our hold. If there is anything under her hatch it is evidence: the Office seizes vox-bottles off the Rust Coast boats. If you open that hold, do not unstopper them in the dark. Quiets come through an open bottle like water through a sluice."
+      }
+    },
+    "aegis_dw": {
+      "name": "The Aegis Sentinel",
+      "sprite": "aegis",
+      "portrait": "aegis",
+      "tier": "low",
+      "scale": 1.2,
+      "greet": {
+        "polite": "DEFEND THE SINGERS.",
+        "normal": "DEFEND THE SINGERS.",
+        "blunt": "Its torso-plates shiver. Then, very softly, it chimes the alto line."
+      },
+      "topics": {}
+    },
+    "sexton": {
+      "name": "A Hollow sexton",
+      "sprite": "sexton",
+      "portrait": "townsman",
+      "tier": "low",
+      "greet": {
+        "polite": "\"...one more before the light goes... one more...\"",
+        "normal": "\"...deep enough... not deep enough... one more...\"",
+        "blunt": "He does not stop digging."
+      },
+      "topics": {}
+    },
+    "herald": {
+      "name": "A Synod herald",
+      "sprite": "herald",
+      "portrait": "herald",
+      "tier": "high",
+      "greet": {
+        "polite": "He has walked nine miles alone, and he is going to read it aloud, because the form requires it.",
+        "normal": "He unrolls the writ. His hands shake the entire time, and he does not let it get into his reading.",
+        "blunt": "He waits for you to finish, and then he unrolls the writ."
+      },
+      "topics": {}
+    }
+  },
+  "INTRO": [
+    "It is autumn, in the four hundred and nineteenth year of the Synod Reckoning. Seven years ago the Light let go.",
+    "You have come up the Greenroot road to Oakhaven, capital of the Resonant Reach, a town that lives inside a hedge three men deep of thorn and packed wool, planted to swallow its own sounds.",
+    "Too loud brings the hounds. Too still brings the Hush. Every child here can skip to the rhyme.",
+    "The Church is coming up the road behind you, singing under glass-fire. In nine days it will hold its Pure Note over this town, and a Cantor will be walked down a shaft in white to sing a god to sleep.",
+    "Nobody has rung a bell in Oakhaven since the Synod took them all for bore-teeth. Tonight is Nullday, the old rest-day, the day people fear.",
+    "Keep your voice in your chest."
+  ],
+  "NAMES_POOL": [
+    "Gethin Coote",
+    "Osric Dacre",
+    "Linus Harte",
+    "Bryn Pryor",
+    "Elspet Rowe",
+    "Dunstan Pell",
+    "Ivo Marrick",
+    "Sefa Lund",
+    "Ottilie Crane",
+    "Benet Owler",
+    "Maud Tanner",
+    "Ro Fenwick",
+    "Caddoc Vey",
+    "Elin Thorsby",
+    "Perrin Lusk"
+  ]
+}

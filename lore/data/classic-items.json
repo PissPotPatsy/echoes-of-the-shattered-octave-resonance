@@ -1,0 +1,840 @@
+{
+  "ITEMS": {
+    "pellets": {
+      "name": "Glass Shot (×3)",
+      "sprite": "loot",
+      "desc": "Pellets of Aether-Glass for an ordinary pistol. A sovereign each. They break the Cacophony.",
+      "use": "ammo",
+      "n": 3,
+      "value": 3
+    },
+    "tonic": {
+      "name": "Bettany's Tonic",
+      "sprite": "loot",
+      "desc": "Honey, raw egg and willow-bark. Restores 12 health.",
+      "use": "heal",
+      "n": 12,
+      "value": 4
+    },
+    "honey": {
+      "name": "Oiled Honey",
+      "sprite": "loot",
+      "desc": "For the throat. Restores 15 voice.",
+      "use": "voice",
+      "n": 15,
+      "value": 5
+    },
+    "sovereigns": {
+      "name": "Sovereigns",
+      "sprite": "loot",
+      "desc": "Synod coin stamped with a dead queen.",
+      "use": "gold"
+    },
+    "coil": {
+      "name": "Reverse-Phase Coil",
+      "sprite": "coil",
+      "desc": "A brass and copper coil wound around a green-gold Growth crystal. Seated in the bore's lock it will throw the bit a quarter-tone wrong and snap it.",
+      "key": true
+    },
+    "charts": {
+      "name": "Tobiah's Charts",
+      "sprite": "loot",
+      "desc": "The night-shift charts of the Oakhaven works, and the only copy of the Vance Sequence, Revision Seven, with the margin on it: on failure of the hold, slippage is to be absorbed by the source.",
+      "key": true
+    },
+    "pass": {
+      "name": "Consortium Pass",
+      "sprite": "loot",
+      "desc": "Factor Vosk's seal. It opens the quarry gate and the shaft to the Root-vault.",
+      "key": true
+    },
+    "boots": {
+      "name": "Davin's Boots",
+      "sprite": "loot",
+      "desc": "A dead boy's boots. Rooke asked that they go to his mother, Orla Hale.",
+      "key": true
+    },
+    "core": {
+      "name": "Cracked Lilac Core",
+      "sprite": "coil",
+      "desc": "A Legionnaire's glass core, cracked. It said a name three times before it stopped.",
+      "key": true
+    },
+    "bottle": {
+      "name": "Vox-Bottle",
+      "sprite": "loot",
+      "desc": "The last words of someone, stoppered. Opening it brings hounds. Do not.",
+      "key": false,
+      "use": "bottle",
+      "value": 6
+    },
+    "whistle": {
+      "name": "Hush-Whistle",
+      "sprite": "loot",
+      "desc": "A reed-whistle from a hush-lamp. Blown, it keeps the Hush off for a little while without calling the hounds.",
+      "use": "whistle",
+      "value": 6
+    },
+    "bolts": {
+      "name": "Crossbow Bolts (×6)",
+      "sprite": "loot",
+      "desc": "Iron bolts for a crossbow.",
+      "use": "ammo",
+      "ammo": "bolts",
+      "n": 6,
+      "value": 5
+    },
+    "cache": {
+      "name": "A strongbox",
+      "sprite": "chest",
+      "desc": "Someone hid this.",
+      "use": "cache"
+    },
+    "a_cap": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Leather Cap",
+      "slot": "head",
+      "ar": 1,
+      "noise": 0,
+      "value": 5,
+      "desc": "Boiled leather. Keeps the rain off and the worst of a cudgel."
+    },
+    "a_hood": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Hush-Cloth Hood",
+      "slot": "head",
+      "ar": 1,
+      "noise": -0.2,
+      "value": 16,
+      "desc": "Packed-wool hood from the Hedge-weavers. Your own breathing goes soft inside it."
+    },
+    "a_kettle": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Iron Kettle Helm",
+      "slot": "head",
+      "ar": 3,
+      "noise": 0.3,
+      "value": 20,
+      "desc": "A broad-brimmed infantry helm. It rings when struck. Everything does, lately."
+    },
+    "a_bellhelm": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Carillon Bell-Helm",
+      "slot": "head",
+      "ar": 5,
+      "noise": 0.6,
+      "value": 45,
+      "desc": "A Legion helm, hollowed out. It still hums a name you don't know."
+    },
+    "a_synodrobe": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Synod Clerk Robes",
+      "slot": "body",
+      "ar": 1,
+      "noise": 0,
+      "value": 32,
+      "desc": "Grey oilcloth and a silver registry stole. Wear to pass distant Proctors and Legionnaires; close inspection and witnessed suspicious acts expose you for this area. Y opens cover status. Not a pass through story seals or the town watch."
+    },
+    "a_gambeson": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Quilted Gambeson",
+      "slot": "body",
+      "ar": 3,
+      "noise": 0,
+      "value": 14,
+      "desc": "Layers of linen and wool. Quiet, warm, and better than nothing."
+    },
+    "a_jerkin": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Tanner's Leather Jerkin",
+      "slot": "body",
+      "ar": 5,
+      "noise": 0.1,
+      "value": 24,
+      "desc": "Jabez Barker's work. Oiled so it doesn't creak."
+    },
+    "a_hushcoat": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Hush-Cloth Coat",
+      "slot": "body",
+      "ar": 3,
+      "noise": -0.6,
+      "value": 42,
+      "desc": "A long coat of the Hedge's own wool. You move inside it like a held breath. Too quiet in siphoned country."
+    },
+    "a_brig": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Consortium Brigandine",
+      "slot": "body",
+      "ar": 8,
+      "noise": 0.5,
+      "value": 58,
+      "desc": "Riveted plates under company canvas, stamped with a Consortium serial."
+    },
+    "a_chain": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Synod Chainmail",
+      "slot": "body",
+      "ar": 10,
+      "noise": 1,
+      "value": 75,
+      "desc": "Arsenal mail. It shushes and chinks with every step."
+    },
+    "a_plate": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Carillon Bell-Plate",
+      "slot": "body",
+      "ar": 13,
+      "noise": 1.5,
+      "value": 120,
+      "desc": "A Legionnaire's cuirass, bell-cast. The best protection in the Reach, and the loudest."
+    },
+    "a_gloves": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Leather Gloves",
+      "slot": "hands",
+      "ar": 1,
+      "noise": 0,
+      "value": 5,
+      "desc": "Work gloves. Thorn-proof, mostly."
+    },
+    "a_gauntlets": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Mail Gauntlets",
+      "slot": "hands",
+      "ar": 3,
+      "noise": 0.4,
+      "value": 24,
+      "desc": "Mail backs on leather palms."
+    },
+    "a_softboots": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Soft Boots",
+      "slot": "feet",
+      "ar": 1,
+      "noise": -0.2,
+      "value": 9,
+      "desc": "Felt-soled. The cobbles hardly hear you."
+    },
+    "a_hobnails": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Hobnail Boots",
+      "slot": "feet",
+      "ar": 2,
+      "noise": 0.3,
+      "value": 10,
+      "desc": "Sturdy, studded, and they announce you."
+    },
+    "a_greaves": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Iron Greaves",
+      "slot": "feet",
+      "ar": 3,
+      "noise": 0.5,
+      "value": 26,
+      "desc": "Shin-plates over riding boots."
+    },
+    "a_buckler": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Corsair Buckler",
+      "slot": "shield",
+      "ar": 2,
+      "noise": 0.2,
+      "value": 14,
+      "desc": "A fist-sized shield for close work on a deck."
+    },
+    "a_kite": {
+      "sprite": "gear",
+      "armor": true,
+      "name": "Synod Kite Shield",
+      "slot": "shield",
+      "ar": 4,
+      "noise": 0.5,
+      "value": 32,
+      "desc": "Long, heavy, painted with the Synod's dead queen."
+    },
+    "v_scrap": {
+      "sprite": "gear",
+      "valuable": true,
+      "name": "Bell-Bronze Scrap",
+      "value": 6,
+      "desc": "A shard of a Legion bell. The Flambeaux pay for it."
+    },
+    "v_mesh": {
+      "sprite": "gear",
+      "valuable": true,
+      "name": "Silver Proctor-Mesh",
+      "value": 14,
+      "desc": "Fine silver mesh from a Catalogue Proctor's mask."
+    },
+    "v_gear": {
+      "sprite": "gear",
+      "valuable": true,
+      "name": "Brass Governor-Gear",
+      "value": 18,
+      "desc": "From a Steam Golem's works. Still warm."
+    },
+    "v_signet": {
+      "sprite": "gear",
+      "valuable": true,
+      "name": "Synod Signet",
+      "value": 26,
+      "desc": "An officer's ring. Whoever wore it isn't coming back for it."
+    },
+    "v_fork": {
+      "sprite": "gear",
+      "valuable": true,
+      "name": "Silver Tuning Fork",
+      "value": 32,
+      "desc": "Tuned to 528. A Cantor would weep to hold it."
+    },
+    "w_sword": {
+      "name": "Short Sword",
+      "sprite": "gear",
+      "weapon": "sword",
+      "value": 20,
+      "desc": "Synod iron, plain and honest. Iron bites the Quiet; it only annoys a hound."
+    },
+    "w_pistol": {
+      "name": "Glass-Shot Pistol",
+      "sprite": "gear",
+      "weapon": "pistol",
+      "value": 45,
+      "desc": "Fires Aether-Glass pellets. Breaks hounds at a distance. Loud as a door slammed in church."
+    },
+    "w_knife": {
+      "name": "Carder's Knife",
+      "sprite": "gear",
+      "weapon": "knife",
+      "value": 8,
+      "desc": "A wool-carder's blade. Quick and nearly silent. It will not trouble a golem."
+    },
+    "w_longsword": {
+      "name": "Synod Longsword",
+      "sprite": "gear",
+      "weapon": "longsword",
+      "value": 48,
+      "desc": "Arsenal steel from the Fortis Synod. Long reach, good edge."
+    },
+    "w_axe": {
+      "name": "Boarding Axe",
+      "sprite": "gear",
+      "weapon": "axe",
+      "value": 34,
+      "desc": "Rust Coast corsair work: a bearded head and a spike for hatches. Bites through bell-plate."
+    },
+    "w_mace": {
+      "name": "Bell-Bronze Mace",
+      "sprite": "gear",
+      "weapon": "mace",
+      "value": 40,
+      "desc": "Cast by the Flambeaux from a cracked chapel bell. It rings when it lands, so it hurts the Cacophony like glass does, and calls them like a bell."
+    },
+    "w_spear": {
+      "name": "Tuning-Fork Spear",
+      "sprite": "gear",
+      "weapon": "spear",
+      "value": 42,
+      "desc": "A bronze fork on an ash shaft, tuned to the Pure Note. Long reach; it rings against the Cacophony. Two hands, so no shield."
+    },
+    "w_maul": {
+      "name": "Cinderhold Steam-Maul",
+      "sprite": "gear",
+      "weapon": "maul",
+      "value": 100,
+      "desc": "A foundry hammer with a pressure gauge. Cracks golems open. Slow, heavy, loud. Two hands, so no shield."
+    },
+    "w_crossbow": {
+      "name": "Rust Coast Crossbow",
+      "sprite": "gear",
+      "weapon": "crossbow",
+      "value": 55,
+      "desc": "Iron bolts, quiet as a cough. Iron works inside a Quiet where glass shot can't; a hound barely feels it. Two hands, so no shield."
+    },
+    "oil": {
+      "name": "Flask of Lamp-Oil",
+      "sprite": "loot",
+      "desc": "Colza oil from the Cloister vestry, still good. Somebody in Whisper-Grove has been lighting dry lamps for three years.",
+      "key": true
+    },
+    "press741": {
+      "name": "Office Hand-Press, 741",
+      "sprite": "loot",
+      "desc": "Forty pounds of iron and brass, a felted die, a dial that reads in Hertz. Ninety seconds, three questions, eight seconds of 741. Kaelen wants to know how it works so that he can learn how to stop one.",
+      "key": true
+    },
+    "returns": {
+      "name": "Calibration Returns",
+      "sprite": "loot",
+      "desc": "Engineer K. Vance, Iron Synod, the Dawning. His own initials against line ninety-four. The Office keeps everything, including other people's files.",
+      "key": true
+    },
+    "folder": {
+      "name": "The Grey Arbiterium Folder",
+      "sprite": "loot",
+      "desc": "Dated eight months before the Fracture. \"The object of Stage 9 is not extraction. An Anchor will yield without limit if it believes it has been relieved.\" And: Engineer V. is not to be told.",
+      "key": true
+    },
+    "redcloak": {
+      "name": "The Red Cloak",
+      "sprite": "loot",
+      "desc": "A child's choir cloak, red, from the eleventh peg. There is no name-tape in the collar.",
+      "key": true
+    },
+    "roundbook": {
+      "name": "Mallow's Round-Book",
+      "sprite": "loot",
+      "desc": "An Office round-book on a broken chain. SECOND PRESSINGS — WEST QUARTER. Eight names, each with a date, a time, and a tick. Three ticks are still blank.",
+      "key": true
+    },
+    "thread": {
+      "name": "The Weaver's Last Thread",
+      "sprite": "loot",
+      "desc": "One lilac thread from the shroud, wound on a finger-bone. It hums in a voice you nearly know. (+10 maximum voice. Hounds hear you a little further.)",
+      "key": true
+    },
+    "adaletter": {
+      "name": "Bryony Wick's Letter",
+      "sprite": "loot",
+      "desc": "To the Precentor of the Cloister, from Bryony Wick: Tom and Wat are to sing on Memoryday; she has let out their cloaks; please mind Wat on the risers, he leans.",
+      "key": true
+    },
+    "w_tollhammer": {
+      "name": "Sexton's Toll-Hammer",
+      "sprite": "gear",
+      "weapon": "tollhammer",
+      "value": 70,
+      "desc": "A bell-ringer's hammer of bell-bronze, from the Mausoleum's tower. It rings the Cacophony, and breaks marble."
+    },
+    "liftsilk": {
+      "name": "Lift-Silk (bolt)",
+      "sprite": "loot",
+      "desc": "A bolt of weaverling silk, light as breath and close as skin. It holds lift-gas better than anything in a chandler's.",
+      "key": true
+    },
+    "valve": {
+      "name": "Brass Relief Valve",
+      "sprite": "gear",
+      "desc": "An Office-pattern relief valve off the cutter's lift-tank, stamped OK-CATALOGUE. Tobiah will want it.",
+      "key": true
+    },
+    "holdkey": {
+      "name": "The Cutter's Hold Key",
+      "sprite": "loot",
+      "desc": "An iron key on a bosun's lanyard. TELLER — HOLD, and on the back, scratched with a pin: 432.",
+      "key": true
+    },
+    "register": {
+      "name": "The Mausoleum Register",
+      "sprite": "loot",
+      "desc": "The sexton's register of interments, in a careful hand that gets less careful toward the end. The last entry is dated the night the Anchor went quiet.",
+      "key": true
+    },
+    "cutterlog": {
+      "name": "The Cutter's Log",
+      "sprite": "loot",
+      "desc": "OC-742's log, in an Office hand. TASKED: follow DK by sound from Oakhaven. REPORT TO: the Arbiter's column, Tramway, ninth day. CARGO: none; held, 12 seized vox-bottles. The bosun's count of DK's hold: 432. The last line is not finished.",
+      "key": true
+    },
+    "unrungbell": {
+      "name": "The Unrung Bell",
+      "sprite": "loot",
+      "desc": "A Quiet Faith handbell with no clapper. The Deacon of the Unrung Bell carried it. It has never made a sound.",
+      "key": true
+    },
+    "hornwax": {
+      "name": "The Horn's Wax Cylinder",
+      "sprite": "coil",
+      "desc": "The listening-horn's recording cylinder, from the wrecked cutter. Wound and set going, it plays back everything the horn heard: your voices, the whole way from Oakhaven.",
+      "key": true
+    },
+    "dispatch": {
+      "name": "The Arbiter's Dispatch",
+      "sprite": "loot",
+      "desc": "From the column of the Dread Arbiter, on the Tramway: find the DK and keep listening. The Cantor is not to be harmed. Signed A.V.",
+      "key": true
+    }
+  },
+  "WEAPONS": {
+    "sword": {
+      "name": "Short Sword",
+      "img": "fp_sword",
+      "dmg": [
+        4,
+        10
+      ],
+      "reach": 1.4,
+      "noise": 1.6,
+      "speed": 0.42,
+      "type": "iron",
+      "value": 20,
+      "desc": "Synod iron, plain and honest. Iron bites the Quiet; it only annoys a hound."
+    },
+    "glass": {
+      "name": "Glass Arm",
+      "img": "fp_glass",
+      "dmg": [
+        7,
+        16
+      ],
+      "reach": 1.3,
+      "noise": 1.2,
+      "speed": 0.55,
+      "type": "glass",
+      "innate": true,
+      "desc": "Your own arm, glassed past the elbow. It breaks the Cacophony, and it climbs."
+    },
+    "pistol": {
+      "name": "Glass-Shot Pistol",
+      "img": "fp_pistol",
+      "dmg": [
+        9,
+        18
+      ],
+      "reach": 9,
+      "noise": 4.5,
+      "speed": 0.9,
+      "type": "shot",
+      "ranged": true,
+      "ammo": "pellets",
+      "value": 45,
+      "desc": "Fires Aether-Glass pellets. Breaks hounds at a distance. Loud as a door slammed in church."
+    },
+    "hands": {
+      "name": "Bare Hands",
+      "img": "fp_hands",
+      "dmg": [
+        1,
+        3
+      ],
+      "reach": 1.1,
+      "noise": 1,
+      "speed": 0.4,
+      "type": "iron",
+      "innate": true,
+      "desc": "Fists."
+    },
+    "knife": {
+      "name": "Carder's Knife",
+      "img": "fp_knife",
+      "dmg": [
+        2,
+        7
+      ],
+      "reach": 1.1,
+      "noise": 0.7,
+      "speed": 0.28,
+      "type": "iron",
+      "value": 8,
+      "desc": "A wool-carder's blade. Quick and nearly silent. It will not trouble a golem."
+    },
+    "longsword": {
+      "name": "Synod Longsword",
+      "img": "fp_longsword",
+      "dmg": [
+        6,
+        13
+      ],
+      "reach": 1.65,
+      "noise": 1.9,
+      "speed": 0.55,
+      "type": "iron",
+      "value": 48,
+      "desc": "Arsenal steel from the Fortis Synod. Long reach, good edge."
+    },
+    "axe": {
+      "name": "Boarding Axe",
+      "img": "fp_axe",
+      "dmg": [
+        7,
+        15
+      ],
+      "reach": 1.35,
+      "noise": 2.1,
+      "speed": 0.62,
+      "type": "iron",
+      "value": 34,
+      "desc": "Rust Coast corsair work: a bearded head and a spike for hatches. Bites through bell-plate.",
+      "cleave": true
+    },
+    "mace": {
+      "name": "Bell-Bronze Mace",
+      "img": "fp_mace",
+      "dmg": [
+        5,
+        12
+      ],
+      "reach": 1.3,
+      "noise": 2.8,
+      "speed": 0.55,
+      "type": "bronze",
+      "blunt": true,
+      "value": 40,
+      "desc": "Cast by the Flambeaux from a cracked chapel bell. It rings when it lands, so it hurts the Cacophony like glass does, and calls them like a bell."
+    },
+    "spear": {
+      "name": "Tuning-Fork Spear",
+      "img": "fp_spear",
+      "dmg": [
+        5,
+        11
+      ],
+      "reach": 2.1,
+      "noise": 1.8,
+      "speed": 0.6,
+      "type": "bronze",
+      "twoHanded": true,
+      "value": 42,
+      "desc": "A bronze fork on an ash shaft, tuned to the Pure Note. Long reach; it rings against the Cacophony. Two hands, so no shield."
+    },
+    "maul": {
+      "name": "Cinderhold Steam-Maul",
+      "img": "fp_maul",
+      "dmg": [
+        12,
+        24
+      ],
+      "reach": 1.5,
+      "noise": 3.4,
+      "speed": 1,
+      "type": "iron",
+      "blunt": true,
+      "twoHanded": true,
+      "value": 100,
+      "desc": "A foundry hammer with a pressure gauge. Cracks golems open. Slow, heavy, loud. Two hands, so no shield."
+    },
+    "crossbow": {
+      "name": "Rust Coast Crossbow",
+      "img": "fp_crossbow",
+      "dmg": [
+        8,
+        16
+      ],
+      "reach": 10,
+      "noise": 1.4,
+      "speed": 1.1,
+      "type": "bolt",
+      "ranged": true,
+      "ammo": "bolts",
+      "twoHanded": true,
+      "value": 55,
+      "center": true,
+      "desc": "Iron bolts, quiet as a cough. Iron works inside a Quiet where glass shot can't; a hound barely feels it. Two hands, so no shield."
+    },
+    "tollhammer": {
+      "name": "Sexton's Toll-Hammer",
+      "img": "fp_mace",
+      "dmg": [
+        7,
+        15
+      ],
+      "reach": 1.35,
+      "noise": 3,
+      "speed": 0.6,
+      "type": "bronze",
+      "blunt": true,
+      "value": 70,
+      "desc": "A bell-ringer's hammer of bell-bronze, from the Mausoleum's tower. It rings the Cacophony, and breaks marble."
+    }
+  },
+  "ARMOR": {
+    "a_cap": {
+      "name": "Leather Cap",
+      "slot": "head",
+      "ar": 1,
+      "noise": 0,
+      "value": 5,
+      "desc": "Boiled leather. Keeps the rain off and the worst of a cudgel."
+    },
+    "a_hood": {
+      "name": "Hush-Cloth Hood",
+      "slot": "head",
+      "ar": 1,
+      "noise": -0.2,
+      "value": 16,
+      "desc": "Packed-wool hood from the Hedge-weavers. Your own breathing goes soft inside it."
+    },
+    "a_kettle": {
+      "name": "Iron Kettle Helm",
+      "slot": "head",
+      "ar": 3,
+      "noise": 0.3,
+      "value": 20,
+      "desc": "A broad-brimmed infantry helm. It rings when struck. Everything does, lately."
+    },
+    "a_bellhelm": {
+      "name": "Carillon Bell-Helm",
+      "slot": "head",
+      "ar": 5,
+      "noise": 0.6,
+      "value": 45,
+      "desc": "A Legion helm, hollowed out. It still hums a name you don't know."
+    },
+    "a_synodrobe": {
+      "name": "Synod Clerk Robes",
+      "slot": "body",
+      "ar": 1,
+      "noise": 0,
+      "value": 32,
+      "desc": "Grey oilcloth and a silver registry stole. Wear to pass distant Proctors and Legionnaires; close inspection and witnessed suspicious acts expose you for this area. Y opens cover status. Not a pass through story seals or the town watch."
+    },
+    "a_gambeson": {
+      "name": "Quilted Gambeson",
+      "slot": "body",
+      "ar": 3,
+      "noise": 0,
+      "value": 14,
+      "desc": "Layers of linen and wool. Quiet, warm, and better than nothing."
+    },
+    "a_jerkin": {
+      "name": "Tanner's Leather Jerkin",
+      "slot": "body",
+      "ar": 5,
+      "noise": 0.1,
+      "value": 24,
+      "desc": "Jabez Barker's work. Oiled so it doesn't creak."
+    },
+    "a_hushcoat": {
+      "name": "Hush-Cloth Coat",
+      "slot": "body",
+      "ar": 3,
+      "noise": -0.6,
+      "value": 42,
+      "desc": "A long coat of the Hedge's own wool. You move inside it like a held breath. Too quiet in siphoned country."
+    },
+    "a_brig": {
+      "name": "Consortium Brigandine",
+      "slot": "body",
+      "ar": 8,
+      "noise": 0.5,
+      "value": 58,
+      "desc": "Riveted plates under company canvas, stamped with a Consortium serial."
+    },
+    "a_chain": {
+      "name": "Synod Chainmail",
+      "slot": "body",
+      "ar": 10,
+      "noise": 1,
+      "value": 75,
+      "desc": "Arsenal mail. It shushes and chinks with every step."
+    },
+    "a_plate": {
+      "name": "Carillon Bell-Plate",
+      "slot": "body",
+      "ar": 13,
+      "noise": 1.5,
+      "value": 120,
+      "desc": "A Legionnaire's cuirass, bell-cast. The best protection in the Reach, and the loudest."
+    },
+    "a_gloves": {
+      "name": "Leather Gloves",
+      "slot": "hands",
+      "ar": 1,
+      "noise": 0,
+      "value": 5,
+      "desc": "Work gloves. Thorn-proof, mostly."
+    },
+    "a_gauntlets": {
+      "name": "Mail Gauntlets",
+      "slot": "hands",
+      "ar": 3,
+      "noise": 0.4,
+      "value": 24,
+      "desc": "Mail backs on leather palms."
+    },
+    "a_softboots": {
+      "name": "Soft Boots",
+      "slot": "feet",
+      "ar": 1,
+      "noise": -0.2,
+      "value": 9,
+      "desc": "Felt-soled. The cobbles hardly hear you."
+    },
+    "a_hobnails": {
+      "name": "Hobnail Boots",
+      "slot": "feet",
+      "ar": 2,
+      "noise": 0.3,
+      "value": 10,
+      "desc": "Sturdy, studded, and they announce you."
+    },
+    "a_greaves": {
+      "name": "Iron Greaves",
+      "slot": "feet",
+      "ar": 3,
+      "noise": 0.5,
+      "value": 26,
+      "desc": "Shin-plates over riding boots."
+    },
+    "a_buckler": {
+      "name": "Corsair Buckler",
+      "slot": "shield",
+      "ar": 2,
+      "noise": 0.2,
+      "value": 14,
+      "desc": "A fist-sized shield for close work on a deck."
+    },
+    "a_kite": {
+      "name": "Synod Kite Shield",
+      "slot": "shield",
+      "ar": 4,
+      "noise": 0.5,
+      "value": 32,
+      "desc": "Long, heavy, painted with the Synod's dead queen."
+    }
+  },
+  "SONGS": {
+    "murmur": {
+      "name": "Murmur",
+      "hz": "—",
+      "cost": 0,
+      "noise": 0.9,
+      "desc": "Keep the Hush off. Raises your sound a little without waking the hounds."
+    },
+    "tending": {
+      "name": "Tending Note",
+      "hz": "174",
+      "cost": 8,
+      "noise": 1.8,
+      "desc": "A Cantor's mending note. Heals 14. Sung low, inside the Narrow."
+    },
+    "fifth": {
+      "name": "Falling Fifth",
+      "hz": "174→116",
+      "cost": 12,
+      "noise": 3.6,
+      "desc": "The calling-song's turn. Every Cacophony within hearing stops for a breath. Loud. A trick works on a mimic once."
+    },
+    "root": {
+      "name": "Root Note",
+      "hz": "174",
+      "cost": 10,
+      "noise": 2.6,
+      "desc": "The note the Root is trying to remember. Hounds will not come to you for a time."
+    },
+    "name": {
+      "name": "Read the Name",
+      "hz": "741",
+      "cost": 6,
+      "noise": 1.2,
+      "desc": "Recite a Legionnaire or proctor its own surrendered name. It stops. Costs you a little of yourself."
+    }
+  }
+}

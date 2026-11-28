@@ -1,0 +1,1414 @@
+// ============================================================
+//  content.js — the canon of Resonance: callings, people, dialogue,
+//  quests, gear, recipes, skills, bestiary and the world's anchors.
+//
+//  Everything here is drawn from the repository's own books and bibles:
+//  js/data.js (NPCS/TOPICS/ENEMIES/ITEMS/SONGS), the World Bibles, and
+//  the rulings in story/Game Layer. New connective prose is written to
+//  match their voices. Nothing in this file touches the classic game.
+// ============================================================
+'use strict';
+
+window.RES = window.RES || {};
+
+RES.CONTENT = (function () {
+  // ---------------------------------------------------------------- callings
+  // The six of js/data.js CLASSES, rebalanced for real-time play.
+  const CALLINGS = {
+    blade: {
+      id: 'blade', name: 'Glass-Hand', hz: '174 Hz', sigil: 'glass',
+      line: 'A bore-hand whose left arm is seam-glass.',
+      blurb: 'Close the distance. Let the tideline pay for every victory.',
+      desc: 'You worked a bore-head for the Consortium until a seam broke wrong and the glass found your hand. It drinks what it breaks. You keep it wrapped.',
+      hp: 120, voice: 30, stamina: 100, speed: 1.0,
+      weapon: 'sword', armor: 'jerkin', cloak: '#6f2f26',
+      passive: 'Glass Tideline: every third light hit sends glass shards.',
+      skills: ['b_edge'],
+      start: { pellets: 3, tonic: 2 },
+    },
+    cantor: {
+      id: 'cantor', name: 'Cantor', hz: '174 Hz', sigil: 'note',
+      line: 'A parish singer with no blade and a deep song-list.',
+      blurb: 'Stay behind the blade. Mend what is broken. Spend your voice where it changes the room.',
+      desc: 'An old orchard-cantor taught you the tending note and the falling fifth. You followed your parish north when the reeds went. You have never carried a sword.',
+      hp: 92, voice: 80, stamina: 90, speed: 1.0,
+      weapon: 'knife', armor: 'gambeson', cloak: '#2f5a4a',
+      passive: 'Cantor\'s Ear: songs cost a fifth less voice.',
+      skills: ['s_tending'],
+      start: { tonic: 3, honey: 2 },
+    },
+    corsair: {
+      id: 'corsair', name: 'Corsair', hz: '639 Hz', sigil: 'shot',
+      line: 'Rust Coast crew, put down inland and not sent for.',
+      blurb: 'Hit first, move often, and never let anything corner you.',
+      desc: 'Seven crews, six ports you cannot pronounce, one inland run that left you at a mast in the Reach. You count casks, cartridges, shares and miles to salt water.',
+      hp: 104, voice: 34, stamina: 112, speed: 1.08,
+      weapon: 'pistol', armor: 'jerkin', cloak: '#8a5a2b',
+      passive: 'Quick Hands: dodge costs less and reloads your shot.',
+      skills: ['h_nine'],
+      start: { pellets: 9, tonic: 2 },
+    },
+    archivist: {
+      id: 'archivist', name: 'Catalogue Clerk', hz: '741 Hz', sigil: 'book',
+      line: 'A conscripted clerk who walked out of a harvest-house.',
+      blurb: 'Read the room before it reads you.',
+      desc: 'The Office taught you to copy a name without reading it. You read them anyway. You left the coat on its peg and walked out with nothing of theirs but what you remember.',
+      hp: 88, voice: 60, stamina: 92, speed: 1.02,
+      weapon: 'knife', armor: 'hood', cloak: '#3c3a44',
+      passive: 'The Ledger: enemies reveal their intent sooner; more lore.',
+      skills: ['s_name'],
+      start: { tonic: 2, honey: 2, pellets: 2 },
+    },
+    penitent: {
+      id: 'penitent', name: 'Flambeau Penitent', hz: '285 Hz', sigil: 'flame',
+      line: 'A bearer of the glass-fire who stopped after one Rite.',
+      blurb: 'Slow and loud, but hard to put down.',
+      desc: 'You carried for the Flambeaux eleven years and held no rank. Then a Rite went wrong and the chapter wrote it down as right. You keep the ash in a jar.',
+      hp: 138, voice: 46, stamina: 96, speed: .94,
+      weapon: 'mace', armor: 'chain', cloak: '#5a2a22',
+      passive: 'Glass-fire: heavy attacks burn; you take less from the Hush.',
+      skills: ['b_guard'],
+      start: { tonic: 2, whistle: 1 },
+    },
+    quarry: {
+      id: 'quarry', name: 'Quarry-Hand', hz: '396 Hz', sigil: 'stone',
+      line: 'A stonecutter come for scrip and a cage-ride.',
+      blurb: 'Solve it with muscle and let the singers handle the rest.',
+      desc: 'You cut millstones down the Flume until the Consortium bought the quarry and stopped wanting stone. You know the sound rock makes before it goes.',
+      hp: 156, voice: 22, stamina: 124, speed: .96,
+      weapon: 'maul', armor: 'brig', cloak: '#4b4437',
+      passive: 'Load-Bearing: guard does not break on the first heavy blow.',
+      skills: ['h_second'],
+      start: { tonic: 2, pellets: 1 },
+    },
+  };
+
+  // ---------------------------------------------------------------- items
+  // ids follow js/data.js where the item exists there.
+  const ITEMS = {
+    // materials
+    herb: { name: 'Meadow Herb', kind: 'mat', icon: 'herb', value: 2, desc: 'Willow-bark, feverfew and something bitter. Bettany would know it.' },
+    tallow: { name: 'Tallow', kind: 'mat', icon: 'flask', value: 2, desc: 'Rendered mutton fat. Lamps, salves, and the sealing of letters.' },
+    hide: { name: 'Cured Hide', kind: 'mat', icon: 'hide', value: 5, desc: 'Scraped and smoked. It smells of the tannery and will not crack.' },
+    hushwool: { name: 'Hush-Wool', kind: 'mat', icon: 'wool', value: 7, desc: 'Packed fleece from the Hedge-weavers. It swallows a footfall whole.' },
+    thread: { name: 'Linen Thread', kind: 'mat', icon: 'thread', value: 2, desc: 'Strong, waxed, and patient.' },
+    reed: { name: 'Flume-Reed', kind: 'mat', icon: 'reed', value: 3, desc: 'Cut green from a bed by the Flume. It holds any pitch you give it, and is dead by tomorrow.' },
+    flint: { name: 'Knapped Flint', kind: 'mat', icon: 'stone', value: 3, desc: 'Black, glassy, and older than the Reach.' },
+    brass: { name: 'Brass Fitting', kind: 'mat', icon: 'gear', value: 6, desc: 'From a lamp, a lock, or something that used to sing.' },
+    silver: { name: 'Silver Mesh', kind: 'mat', icon: 'mesh', value: 12, desc: 'Fine mesh from a Proctor\'s mask. It still holds a note.' },
+    glass: { name: 'Aether-Glass', kind: 'mat', icon: 'crystal', value: 14, desc: 'Crystallized song, green at the heart. Do not press it to your skin.' },
+    v_scrap: { name: 'Bell-Bronze Scrap', kind: 'mat', icon: 'gear', value: 6, desc: 'A shard of a Legion bell. The Flambeaux pay for it.' },
+    v_mesh: { name: 'Silver Proctor-Mesh', kind: 'mat', icon: 'mesh', value: 14, desc: 'From a Catalogue Proctor\'s mask. It whispers numbers.' },
+    v_gear: { name: 'Brass Governor-Gear', kind: 'mat', icon: 'gear', value: 18, desc: 'From a Steam Golem\'s works. Still warm.' },
+    v_fork: { name: 'Silver Tuning Fork', kind: 'mat', icon: 'fork', value: 32, desc: 'Tuned to 528. A Cantor would weep to hold it.' },
+    // consumables
+    tonic: { name: "Bettany's Tonic", kind: 'use', icon: 'flask', value: 5, stack: 9, heal: 42, desc: 'Honey, raw egg and willow-bark. Restores 42 health.' },
+    honey: { name: 'Oiled Honey', kind: 'use', icon: 'jar', value: 4, stack: 9, voice: 30, desc: 'For the throat. Restores 30 voice.' },
+    pellets: { name: 'Glass Shot', kind: 'use', icon: 'shot', value: 3, stack: 30, desc: 'Pellets of Aether-Glass. They break the Cacophony. Corsairs load three at a time.' },
+    whistle: { name: 'Hush-Whistle', kind: 'use', icon: 'whistle', value: 6, stack: 3, desc: 'A reed-whistle from a hush-lamp. Keeps the Hush off without calling the hounds.' },
+    lure: { name: 'Lure Reed', kind: 'use', icon: 'reed', value: 4, stack: 5, desc: 'A thin, high reed. It lies where it lands and sounds one note a long while. Idle listeners go to look.' },
+    // equipment
+    sword: { name: 'Short Sword', kind: 'weapon', icon: 'sword', value: 20, dmg: 15, speed: 1.0, reach: 62, desc: 'Consortium issue. Short, honest, and heavier than it looks.' },
+    longsword: { name: 'Synod Longsword', kind: 'weapon', icon: 'sword', value: 48, dmg: 22, speed: .92, reach: 74, desc: 'Arsenal steel with a dead queen on the pommel. It rings on the backswing.' },
+    knife: { name: "Carder's Knife", kind: 'weapon', icon: 'knife', value: 8, dmg: 10, speed: 1.25, reach: 48, desc: 'A mill-hand\'s knife, ground thin. Quiet work.' },
+    maul: { name: 'Steam-Maul', kind: 'weapon', icon: 'maul', value: 100, dmg: 34, speed: .7, reach: 80, desc: 'Cinderhold iron with a pressure seam. It vents when it is about to swing.' },
+    mace: { name: 'Bell-Bronze Mace', kind: 'weapon', icon: 'mace', value: 40, dmg: 26, speed: .82, reach: 66, desc: 'Cast from a melted bell. It rings against the Cacophony.' },
+    spear: { name: 'Tuning-Fork Spear', kind: 'weapon', icon: 'spear', value: 42, dmg: 19, speed: .88, reach: 96, desc: 'A two-tined fork on an ash shaft. It keeps the hounds at arm\'s length.' },
+    glassblade: { name: 'Glass-Edge Longsword', kind: 'weapon', icon: 'sword', value: 90, dmg: 28, speed: .96, reach: 78, glass: true, desc: 'A longsword with a seam of raw glass brazed to the edge. It drinks what it breaks.' },
+    // armour
+    hood: { name: 'Hush-Cloth Hood', kind: 'armor', icon: 'hood', value: 16, slot: 'head', def: 3, desc: 'Packed-wool from the Hedge-weavers. Your own breathing goes soft inside it.' },
+    gambeson: { name: 'Quilted Gambeson', kind: 'armor', icon: 'armor', value: 14, slot: 'body', def: 6, desc: 'Linen and wool in layers. Quiet, warm, better than nothing.' },
+    jerkin: { name: "Tanner's Leather Jerkin", kind: 'armor', icon: 'armor', value: 24, slot: 'body', def: 9, desc: 'Jabez Barker\'s work. Oiled so it doesn\'t creak.' },
+    hushcoat: { name: 'Hush-Cloth Coat', kind: 'armor', icon: 'coat', value: 42, slot: 'body', def: 7, desc: 'The Hedge\'s own wool. You move inside it like a held breath.' },
+    brig: { name: 'Consortium Brigandine', kind: 'armor', icon: 'armor', value: 58, slot: 'body', def: 15, desc: 'Riveted plates under company canvas, stamped with a serial.' },
+    chain: { name: 'Synod Chainmail', kind: 'armor', icon: 'armor', value: 75, slot: 'body', def: 18, desc: 'Arsenal mail. It shushes and chinks with every step.' },
+    wardencoat: { name: 'Hedge-Warden Coat', kind: 'armor', icon: 'coat', value: 84, slot: 'body', def: 14, hush: true, desc: 'Layered hush-wool over a leather core, with thorn-clasps at the throat. The dark leans away from it.' },
+    softboots: { name: 'Soft Boots', kind: 'armor', icon: 'boot', value: 9, slot: 'feet', def: 3, desc: 'Felt-soled. The cobbles hardly hear you.' },
+    buckler: { name: 'Corsair Buckler', kind: 'armor', icon: 'shield', value: 14, slot: 'off', def: 5, desc: 'A fist-sized shield for close work on a deck.' },
+    wardenbuckler: { name: "Warden's Buckler", kind: 'armor', icon: 'shield', value: 46, slot: 'off', def: 9, desc: 'Bell-bronze on a hide face, with a whistle in the boss for the dark hours.' },
+    // valuables
+    sovereigns: { name: 'Sovereigns', kind: 'gold', icon: 'coin', desc: 'Synod coin stamped with a dead queen.' },
+    scrap: { name: 'Bell-Bronze Scrap', kind: 'mat', icon: 'gear', value: 6, desc: 'A shard of a Legion bell. The Flambeaux pay for it.' },
+    fork_charm: { name: 'Silver Tuning Fork', kind: 'ward', icon: 'fork', value: 60, desc: 'A fork tuned to 528, worn at the belt. Songs deal +25% and cost less.' },
+    writ: { name: 'Consortium Writ', kind: 'quest', icon: 'scroll', desc: 'Factor Vosk\'s seal, and a promise with very small writing at the bottom.' },
+    coil: { name: 'Reverse-Phase Coil', kind: 'quest', icon: 'coil', desc: 'Brass and copper wound around a green-gold Growth crystal. Seated in the bore\'s lock it will throw the bit a quarter-tone wrong.' },
+    charts: { name: "Tobiah's Charts", kind: 'quest', icon: 'scroll', desc: 'The night-shift charts of the Oakhaven works, and the only honest copy of the Vance Sequence, Revision Seven.' },
+    pass: { name: 'Consortium Pass', kind: 'quest', icon: 'key', desc: 'Factor Vosk\'s seal. It opens the shaft from the quarry to the Root-vault.' },
+    boots: { name: "Davin's Boots", kind: 'quest', icon: 'boot', desc: 'A dead boy\'s boots, worn at the heel. Rooke asked that they go to his mother.' },
+    core: { name: 'Cracked Lilac Core', kind: 'quest', icon: 'crystal', desc: 'A Legionnaire\'s glass core, cracked. It said a name three times before it stopped.' },
+    sap_list: { name: "Rooke's List", kind: 'quest', icon: 'scroll', desc: 'Names, addresses, and the dates the Grafters chalked the doors. It is the Inquisitor\'s list, and it is also Rooke\'s.' },
+  };
+
+  // ---------------------------------------------------------------- recipes
+  // At the tannery bench (R). Field salves if the Hedge-wit skill is taken.
+  const RECIPES = [
+    { id: 'r_tonic', name: "Bettany's Tonic", out: ['tonic', 2], mats: [['herb', 2], ['tallow', 1]], kind: 'use', desc: 'Honey, raw egg and willow-bark, done properly.', effect: 'Restores 42 health. Two doses.' },
+    { id: 'r_honey', name: 'Oiled Honey', out: ['honey', 2], mats: [['herb', 1], ['tallow', 1], ['thread', 1]], kind: 'use', desc: 'Warmed, strained, and sealed in wax.', effect: 'Restores 30 voice. Two doses.' },
+    { id: 'r_lure', name: 'Lure Reed', out: ['lure', 2], mats: [['reed', 2], ['thread', 1]], kind: 'use', desc: 'A thin reed split and tuned to a note that carries.', effect: 'Draws idle enemies to where it lands.' },
+    { id: 'r_whistle', name: 'Hush-Whistle', out: ['whistle', 1], mats: [['reed', 1], ['brass', 1], ['tallow', 1]], kind: 'use', desc: 'A reed set in a brass cup, tuned under the Narrow.', effect: 'Keeps the Hush off for thirty seconds.' },
+    { id: 'r_hood', name: 'Hush-Cloth Hood', out: ['hood', 1], mats: [['hushwool', 3], ['thread', 2]], kind: 'armor', desc: 'Three thicknesses of Hedge wool, seamed over the ears.', effect: '+3 defence. Enemies hear you later.' },
+    { id: 'r_wardencoat', name: 'Hedge-Warden Coat', out: ['wardencoat', 1], mats: [['hide', 2], ['hushwool', 4], ['thread', 3]], kind: 'armor', desc: 'A long coat with thorn-clasps, built the way the Hedge itself is.', effect: '+14 defence. The Hush hurts less.' },
+    { id: 'r_buckler', name: "Warden's Buckler", out: ['wardenbuckler', 1], mats: [['hide', 2], ['scrap', 2], ['brass', 2]], kind: 'armor', desc: 'Bell-bronze over hide, with a whistle in the boss.', effect: '+9 defence. Perfect parries stagger harder.' },
+    { id: 'r_glassblade', name: 'Glass-Edge Longsword', out: ['glassblade', 1], mats: [['longsword', 1], ['glass', 1], ['flint', 2]], kind: 'weapon', desc: 'A longsword with a seam of raw glass brazed to the edge, cooled in tallow.', effect: '28 damage. Hits leave glass shards.' },
+    { id: 'r_fork', name: 'Silver Tuning Fork', out: ['fork_charm', 1], mats: [['silver', 2], ['scrap', 1], ['brass', 1]], kind: 'ward', desc: 'A fork tuned to 528, worn at the belt.', effect: 'Songs deal +25% and cost less.' },
+  ];
+
+  // ---------------------------------------------------------------- skills
+  // Three paths, nine nodes each. One point a level; the first is free at 1.
+  const SKILLS = {
+    b_edge:    { branch: 'blade', tier: 1, sigil: '✦', name: 'Keen Edge', desc: 'Light attacks deal +15% damage.', req: [] },
+    b_momentum:{ branch: 'blade', tier: 2, sigil: '➤', name: 'Momentum', desc: 'The third light hit staggers for 40% more.', req: ['b_edge'] },
+    b_riposte: { branch: 'blade', tier: 3, sigil: '⟡', name: 'Riposte', desc: 'A perfect parry opens a heavy counter for 2.2 s.', req: ['b_momentum'] },
+    b_guard:   { branch: 'blade', tier: 4, sigil: '⛨', name: 'Iron Guard', desc: 'Guard costs 35% less stamina and blocks one heavy blow.', req: ['b_riposte'] },
+    b_whirl:   { branch: 'blade', tier: 5, sigil: '❋', name: 'Whirl', desc: 'Charged attacks strike all around you.', req: ['b_guard'] },
+    b_execute: { branch: 'blade', tier: 6, sigil: '☠', name: 'Executioner', desc: '+45% damage to staggered enemies.', req: ['b_whirl'] },
+    b_blooded: { branch: 'blade', tier: 7, sigil: '❖', name: 'Blooded', desc: 'Kills restore 10% health.', req: ['b_execute'] },
+    b_unbroken:{ branch: 'blade', tier: 8, sigil: '✧', name: 'Unbroken', desc: 'Survive one killing blow between rests.', req: ['b_blooded'] },
+    b_glass:   { branch: 'blade', tier: 9, sigil: '◈', name: 'Glass Tideline', desc: 'Every hit leaves glass shards that cut again.', req: ['b_unbroken'] },
+
+    s_tending: { branch: 'song', tier: 1, sigil: '♪', name: 'Tending Note', desc: 'Unlocks the mending song.', req: [] },
+    s_breath:  { branch: 'song', tier: 2, sigil: '◌', name: 'Deep Breath', desc: '+30 voice and faster recovery.', req: ['s_tending'] },
+    s_fifth:   { branch: 'song', tier: 3, sigil: '♭', name: 'Falling Fifth', desc: 'Unlocks the stunning fifth.', req: ['s_breath'] },
+    s_root:    { branch: 'song', tier: 4, sigil: '⌂', name: 'Root Note', desc: 'Unlocks the ward of the Root.', req: ['s_fifth'] },
+    s_name:    { branch: 'song', tier: 5, sigil: '✍', name: 'Read the Name', desc: 'Unlocks the name that stops a bell.', req: ['s_root'] },
+    s_chord:   { branch: 'song', tier: 6, sigil: '♬', name: 'Resonant Chord', desc: 'Songs echo once more, weaker.', req: ['s_name'] },
+    s_narrow:  { branch: 'song', tier: 7, sigil: '◍', name: 'Voice of the Narrow', desc: 'Songs draw far less attention.', req: ['s_chord'] },
+    s_grace:   { branch: 'song', tier: 8, sigil: '❀', name: "Cantor's Grace", desc: 'Casting grants a 40-point shield.', req: ['s_narrow'] },
+    s_unison:  { branch: 'song', tier: 9, sigil: '❂', name: 'Unison', desc: 'Songs also mend or ward your companion.', req: ['s_grace'] },
+
+    h_step:    { branch: 'hedge', tier: 1, sigil: '❧', name: 'Quiet Step', desc: 'Move 15% faster; enemies notice you later.', req: [] },
+    h_forager: { branch: 'hedge', tier: 2, sigil: '✿', name: 'Forager', desc: 'Harvest nodes give double.', req: ['h_step'] },
+    h_nine:    { branch: 'hedge', tier: 3, sigil: '➶', name: 'Nine Lives', desc: 'Dodge costs 30% less stamina.', req: ['h_forager'] },
+    h_second:  { branch: 'hedge', tier: 4, sigil: '↻', name: 'Second Wind', desc: 'Stamina returns twice as fast between blows.', req: ['h_nine'] },
+    h_lamp:    { branch: 'hedge', tier: 5, sigil: '☼', name: 'Lantern-Keeper', desc: 'Your lamp burns brighter and reveals hidden things.', req: ['h_second'] },
+    h_field:   { branch: 'hedge', tier: 6, sigil: '✚', name: 'Fieldcraft', desc: 'Brew tonics anywhere, without a bench.', req: ['h_lamp'] },
+    h_trophy:  { branch: 'hedge', tier: 7, sigil: '❦', name: 'Trophy', desc: '+25% experience from kills and quests.', req: ['h_field'] },
+    h_watch:   { branch: 'hedge', tier: 8, sigil: '☾', name: 'Long Watch', desc: 'Resting restores all voice and one extra tonic charge.', req: ['h_trophy'] },
+    h_ear:     { branch: 'hedge', tier: 9, sigil: '◉', name: 'Hollow Ear', desc: 'Enemy wind-ups are telegraphed half a second sooner.', req: ['h_watch'] },
+  };
+
+  // ---------------------------------------------------------------- quests
+  const QUESTS = {
+    mq: {
+      title: "The Cantor's Word", kind: 'Chronicle',
+      stages: [
+        { obj: 'Speak with Lyra Ashgrove at her house on Cooper\'s Row.', journal: 'The Cantor of Oakhaven has sent for me. Her house is on the south side of the square, the one with the green door.' },
+        { obj: 'Ask Old Harrow to open the North Gate.', journal: 'Lyra says the Consortium has set a Rite for Hearthday and needs Kaelen Vance to break it. Harrow keeps the North Gate; he will open it on her word.' },
+        { obj: 'Find Kaelen Vance beyond the Hedge.', journal: 'Kaelen lives outside the Hedge, north past the hound-beds. Smell the charcoal before you see him. Do not answer anything that sounds like him.' },
+        { obj: 'Recover the reverse-phase coil from Depot Three in the Quarry.', journal: 'Kaelen says a reverse-phase coil seated in the bore\'s lock will snap the bit. The coil is in Depot Three of the Quarry, behind a Legionnaire. Tobiah Marsh keeps the honest copy of the charts.' },
+        { obj: 'Bring the coil back to Kaelen.', journal: 'I have the coil. Kaelen will want to see it before Hearthday.' },
+        { obj: 'Enter the Root-vault and seat the coil at the Casing.', journal: 'Hearthday. The pass opens the shaft from the Quarry. Kaelen will be the hand at the wire. Seat the coil, then run.' },
+        { obj: 'Choose what the Reach will remember.', journal: 'The bore is silent. Lyra is alive. Kaelen is waiting. What happens next is mine to say.' },
+      ],
+    },
+    boots: {
+      title: "A Dead Boy's Boots", kind: 'Side',
+      stages: [
+        { obj: 'Carry Davin\'s boots to Orla Hale, behind the tannery.', journal: 'Rooke gave me Davin Hale\'s boots. His mother Orla is rooted into her chair on the lane behind the tannery and cannot come for them.' },
+        { obj: 'Tell Rooke that Orla has them.', journal: 'Orla has her son\'s boots. Rooke asked to know when it was done.' },
+      ],
+    },
+    crates: {
+      title: 'What the Crates Say', kind: 'Side',
+      stages: [
+        { obj: 'Listen at the crates in the Kestrel\'s hold, at the mooring mast.', journal: 'Hetty Bram thinks the crates in the skyship\'s hold are talking. She asked me to go up the mast-ladder and listen.' },
+        { obj: 'Tell Hetty what you heard.', journal: 'The crates are full of glass cores, and they say names. Hetty should hear it from me.' },
+        { obj: 'Make Captain Vane hear them too.', journal: 'Hetty paid me twenty sovereigns and wants the corsair to hear the names in his own hold.' },
+      ],
+    },
+    stones: {
+      title: 'The Grey Wethers', kind: 'Side',
+      stages: [
+        { obj: 'Knock the five raddled stones in the drovers\' call.', journal: 'Sable says the stones in the Grey Wethers answer a drover\'s call. The order is cut on the old gate-stone: 3, 1, 5, 2, 4.' },
+        { obj: 'Return to Sable.', journal: 'The stones sounded the whole flock at once. Sable will want to know.' },
+      ],
+    },
+    sap: {
+      title: "The Surgeon's List", kind: 'Side',
+      stages: [
+        { obj: 'Decide what to do with Rooke\'s list of sap-marks.', journal: 'Rooke keeps a list of every door the Grafters chalked. The Inquisitor has asked for it. He has been slow to find it.' },
+        { obj: 'The list is gone. Rooke will hear of it.', journal: 'I have done what I said I would. Rooke should know.' },
+      ],
+    },
+  };
+
+  // ---------------------------------------------------------------- people
+  // pos is in each zone's own pixels; look is the paper-puppet's palette.
+  const NPCS = {
+    lyra: {
+      name: 'Lyra Ashgrove', short: 'Lyra', role: 'Cantor of Oakhaven', portrait: 'lyra',
+      zone: 'oakhaven', pos: [1180, 1618], yaw: -1, tree: 'lyra', wander: 0,
+      look: { skin: '#d8a77f', hair: '#8f3f27', hairStyle: 'braid', coat: '#2f4a3b', trim: '#d9c9a2', cloak: '#3d5c4b', accent: '#d9a441', dress: '#4a5a42', tall: 1.0, female: true },
+      combat: { hp: 160, dmg: 8, speed: 2.2, range: 240, cooldown: 3.2, ability: 'tending' },
+      barks: ['Keep low. The Hedge is listening.', 'The dead hour is a door left open.', 'Sing inside the Narrow, never above it.'],
+    },
+    harrow: {
+      name: 'Old Harrow', short: 'Harrow', role: 'Gate-warden', portrait: 'harrow',
+      zone: 'oakhaven', pos: [1465, 335], yaw: 1, tree: 'harrow', wander: 0,
+      look: { skin: '#b98f6b', hair: '#a9a29a', beard: true, coat: '#4a3a2a', trim: '#7d6a49', cloak: '#5b4732', accent: '#a88a51', tall: 1.02 },
+      barks: ['Gate\'s shut after dusk. Keep it low.', 'I\'ve kept a gate in this town eleven years.', 'Don\'t answer the Hedge. Whatever it sounds like.'],
+    },
+    hetty: {
+      name: 'Hetty Bram', short: 'Hetty', role: 'The Boar & Dulcimer', portrait: 'hetty',
+      zone: 'oakhaven', pos: [1030, 1040], yaw: 1, tree: 'hetty', wander: 0,
+      look: { skin: '#c79a74', hair: '#6b5a42', hairStyle: 'bun', coat: '#5a3e2c', trim: '#c9b58f', apron: '#d8c9a8', tall: .98, female: true },
+      barks: ['Beer\'s a copper. Rooms are a sovereign.', 'We do not sing in here. Not since Davin.', 'Wipe your boots or I\'ll wipe them for you.'],
+    },
+    rooke: {
+      name: 'Anselm Rooke', short: 'Rooke', role: 'Surgeon-Grafter', portrait: 'rooke',
+      zone: 'oakhaven', pos: [1130, 760], yaw: 1, tree: 'rooke', wander: 0,
+      look: { skin: '#b58f72', hair: '#3a3530', hairStyle: 'short', beard: true, coat: '#2d2b2b', trim: '#7b7a70', apron: '#433f38', accent: '#8b8175', tall: 1.03 },
+      barks: ['The sap-mark means past cutting.', 'I hold the saws. Somebody has to.', 'Keep your voice down in my surgery.'],
+    },
+    bettany: {
+      name: 'Bettany', short: 'Bettany', role: 'Midwife & tonic-maker', portrait: 'bettany',
+      zone: 'oakhaven', pos: [1330, 1080], yaw: -1, tree: 'bettany', wander: 0, shop: true,
+      look: { skin: '#cfa47e', hair: '#8a6a48', hairStyle: 'bun', coat: '#5c4a35', apron: '#cdbb96', shawl: '#7a5b45', tall: .95, female: true },
+      barks: ['Softly, love. What ails?', 'Tonic\'s five. Honey\'s four. Shot\'s three the three.', 'I have hummed half this town into the world.'],
+    },
+    vosk: {
+      name: 'Factor Adela Vosk', short: 'Vosk', role: 'Consortium of Bores', portrait: 'vosk',
+      zone: 'oakhaven', pos: [1810, 1460], yaw: -1, tree: 'vosk', wander: 0,
+      look: { skin: '#c9a58a', hair: '#2e2a27', hairStyle: 'sleek', coat: '#2a2f33', trim: '#9aa3a8', cloak: '#1f2427', accent: '#b7c0c5', tall: 1.04, female: true },
+      barks: ['The Consortium pays this town\'s bread.', 'Pitch has a colour, through these lenses.', 'I have Legionnaires. You have a voice.'],
+    },
+    aldric: {
+      name: 'Governor Aldric Vance', short: 'Aldric', role: 'Governor of Oakhaven', portrait: 'aldric',
+      zone: 'oakhaven', pos: [1860, 1400], yaw: -1, tree: 'aldric', wander: 0,
+      look: { skin: '#b99272', hair: '#cfc6b4', hairStyle: 'short', beard: true, coat: '#3b2f2a', trim: '#b79a5f', cloak: '#2a2622', accent: '#d9a441', tall: 1.05 },
+      barks: ['The seal of Queen Maelis bids you welcome.', 'I have the Factor at one shoulder and the Church at the other.', 'Be brief.'],
+    },
+    orla: {
+      name: 'Orla Hale', short: 'Orla', role: 'Rooted', portrait: 'orla',
+      zone: 'oakhaven', pos: [700, 1160], yaw: 1, tree: 'orla', wander: 0,
+      look: { skin: '#b28d6c', hair: '#a8a194', hairStyle: 'long', coat: '#4a4235', shawl: '#5b5443', rooted: true, tall: .9, female: true },
+      barks: ['Mind the roots on the floor. They are mine.', 'I am a tree with a tongue.', 'I heard my son sing my harvest song.'],
+    },
+    pim: {
+      name: 'Pim Carder', short: 'Pim', role: 'Mill-hand', portrait: 'pim',
+      zone: 'oakhaven', pos: [2150, 1170], yaw: -1, tree: 'pim', wander: 1,
+      look: { skin: '#d6ad86', hair: '#7a5638', hairStyle: 'short', coat: '#6b5540', accent: '#8a6a48', tall: .8 },
+      barks: ['Mam says I\'m not to talk about my hands.', 'I\'m not supposed to be out.', 'Something whistled my whistle from the culvert.'],
+    },
+    vane: {
+      name: 'Captain Vane', short: 'Vane', role: 'The Drift-Kestrel', portrait: 'vane',
+      zone: 'oakhaven', pos: [2320, 690], yaw: -1, tree: 'vane', wander: 0,
+      look: { skin: '#a97b58', hair: '#2f2a26', hairStyle: 'short', beard: true, coat: '#3f5a63', trim: '#c8b083', cloak: '#7a3f2c', accent: '#d9a441', hat: true, tall: 1.02 },
+      barks: ['Every sailor dies, friend.', 'I\'ve been very carefully not asking for two years.', 'Children first, four to a line.'],
+    },
+    kaelen: {
+      name: 'Kaelen Vance', short: 'Kaelen', role: 'The Dissonant Blade', portrait: 'kaelen',
+      zone: 'reach', pos: [2620, 1010], yaw: -1, tree: 'kaelen', wander: 0,
+      look: { skin: '#b58d72', hair: '#2c2826', hairStyle: 'mess', coat: '#3a342d', trim: '#6f6758', cloak: '#2b2722', glassArm: true, accent: '#77e4d2', tall: 1.04 },
+      combat: { hp: 200, dmg: 20, speed: 2.5, range: 70, cooldown: 5.5, ability: 'dissonant' },
+      barks: ['No sound carries over that bed. Say what you came to say.', 'I don\'t build things anymore. I know how they break.', 'The hounds let you past. You came quietly. Good.'],
+    },
+    sable: {
+      name: 'Sable', short: 'Sable', role: 'Archivist of the Veil', portrait: 'sable',
+      zone: 'reach', pos: [2980, 1260], yaw: -1, tree: 'sable', wander: 0,
+      look: { skin: '#c4b3a2', hair: '#1f1d1e', hairStyle: 'long', coat: '#2b2a2f', trim: '#9b9686', cloak: '#232328', accent: '#c0a6ff', tall: 1.0, female: true },
+      barks: ['Names are the only things the Office cannot copy true.', 'A Hollow is a name with nowhere to go.', 'You are carrying more than you think.'],
+    },
+    tobiah: {
+      name: 'Tobiah Marsh', short: 'Tobiah', role: 'Junior Engineer', portrait: 'tobiah',
+      zone: 'depot', pos: [460, 720], yaw: 1, tree: 'tobiah', wander: 0,
+      look: { skin: '#b98d67', hair: '#4a3a2a', hairStyle: 'short', coat: '#48544f', trim: '#8c8f7f', apron: '#5d5342', tall: .97 },
+      barks: ['Night shift. Keep it under the pumps.', 'The Legionnaire in Depot Three walks when it hears boots.', 'I signed on to drill, not to whatever Stage Nine is.'],
+    },
+  };
+
+  // Ambient people, no trees: they give the town its breath.
+  const CROWD = [
+    { name: 'Hob the carter', zone: 'oakhaven', pos: [1390, 1260], look: { skin: '#b98d67', coat: '#4a3f33', apron: '#6b5c47', tall: .98 }, wander: 3, lines: ['Cart\'s stuck again. Third time this week.', 'They took the bells for bore-teeth, you know.', 'Mind the puddle. It\'s deeper than it looks.'] },
+    { name: 'Mags', zone: 'oakhaven', pos: [1730, 1210], look: { skin: '#cfa47e', female: true, hair: '#6b4a35', hairStyle: 'bun', coat: '#5b4a3a', shawl: '#8a6a50', tall: .95 }, wander: 2, lines: ['My fingernails grew a quarter-inch between dusk and dawn.', 'Nobody remarks on anything lately.', 'Keep your lamp lit, love.'] },
+    { name: 'Nell Carder', zone: 'oakhaven', pos: [2190, 1240], look: { skin: '#c79a74', female: true, hair: '#5a3e2c', hairStyle: 'braid', coat: '#4a3a2c', apron: '#b9a684', tall: .96 }, wander: 0, lines: ['He has a cough. It is not a cough.', 'The Grafters posted an inspection. I will not let them in.', 'Not today. Please.'] },
+    { name: 'Sexton Orrin', zone: 'oakhaven', pos: [1980, 1250], look: { skin: '#a98063', hair: '#8f8a80', beard: true, coat: '#2f2c2a', trim: '#6f6a60', tall: 1.0 }, wander: 1, lines: ['The dead are buried with bound jaws.', 'We have not rung a bell since the Synod took them.', 'Ask me quietly. I am used to quiet.'] },
+    { name: 'Parish watch', zone: 'oakhaven', pos: [1600, 620], look: { skin: '#b58d6b', coat: '#3a3b36', trim: '#7d7a63', kettle: true, tall: 1.02 }, wander: 2, lines: ['North Gate is that way. Harrow has it.', 'Keep the peace and there\'s no trouble.', 'Nothing to see. Move along.'] },
+    { name: 'Raft-hand', zone: 'reach', pos: [1890, 2020], look: { skin: '#a97b58', coat: '#4a5a4a', apron: '#5d5342', tall: 1.0 }, wander: 2, lines: ['The Flume runs sweeter every year. That\'s not good.', 'Watch the pack on the common after dark.', 'Sit at our fire if you\'re cold.'] },
+    { name: 'Pilgrim', zone: 'grove', pos: [1500, 1480], look: { skin: '#c4b3a2', coat: '#5a5460', cloak: '#3a3540', tall: 1.0 }, wander: 1, lines: ['The statues are not drowned. They are listening.', 'Do not touch the water at the dead hour.', 'The Spire still holds its note, they say.'] },
+  ];
+
+  // ---------------------------------------------------------------- dialogue
+  // Effects receive the game facade g. Every branch is reachable in play.
+  const D = {};
+
+  // ---- Lyra ---------------------------------------------------------------
+  D.lyra = {
+    start(g) {
+      if (g.flag('mq_stage') >= 6) return 'after';
+      if (g.flag('mq_stage') >= 5) return 'hearthday';
+      if (g.flag('mq_stage') >= 4) return 'coil_return';
+      if (g.flag('mq_stage') >= 3) return 'coil_waiting';
+      if (g.flag('mq_stage') >= 2) return 'past_hedge';
+      if (g.flag('lyra_met')) return 'again';
+      return 'first';
+    },
+    nodes: {
+      first: {
+        text: 'You came. Close the door — the latch sticks, it always sticks. Sit where the lamp can see you.\n\nI have a thing to ask that I should not ask anyone. The Consortium has set a Rite for Hearthday. Nine days. Stage Nine of a method called the Vance Sequence, and it wants a Cantor to hold the note at the casing. I am the local source.',
+        choices: [
+          { t: 'What happens at the Rite?', to: 'rite', tag: 'lore' },
+          { t: 'Why me?', to: 'why', tag: 'lore' },
+          { t: 'I will do it. What must I do?', to: 'ask', tag: 'quest', do: g => { g.flag('lyra_met', 1); } },
+          { t: 'You should find someone else.', to: 'refuse', tag: 'lore' },
+        ],
+      },
+      rite: {
+        text: 'A four-hour unison hold at 174. A collar at my throat and a wire through my voice, and the Root will sleep for them, and then they will drink it.\n\nThey did the same at the Dawning Spire in 412. The Light heard its own note held for it, and it asked a question, and it let go. Forty singers. Three hundred days. I have read the accounts. No one who was there calls it a triumph.',
+        choices: [
+          { t: 'And the Cantor — you — are the fuse?', to: 'fuse', tag: 'lore' },
+          { t: 'Then we break the Rite.', to: 'ask', tag: 'quest', do: g => { g.flag('lyra_met', 1); } },
+        ],
+      },
+      fuse: {
+        text: 'The margin of Revision Seven says: <i>on failure of the hold, slippage is to be absorbed by the source.</i> The source is the Cantor. It is a polite word for a wick.\n\nI would rather not be a martyr. A martyr is just a musician who gave up before the coda.',
+        choices: [
+          { t: 'Then we break the bore instead.', to: 'ask', tag: 'quest', do: g => { g.flag('lyra_met', 1); } },
+          { t: 'I need to think.', to: null },
+        ],
+      },
+      why: {
+        text: 'Because you walked in from outside the Hedge, and you are still asking questions instead of making a bargain. Everyone inside this town has something to lose that the Consortium can name.\n\nYou have a voice. That is the whole of it. Good voices are scarce in the Reach, and the ones that are left have learned to keep quiet.',
+        choices: [
+          { t: 'All right. Tell me what to do.', to: 'ask', tag: 'quest', do: g => { g.flag('lyra_met', 1); } },
+          { t: 'Not yet.', to: null },
+        ],
+      },
+      refuse: {
+        text: 'I could. There is a boy at the mill who has begun to put out roots, and a surgeon who is tired, and a Governor who sold us the hole we are standing in. Any of them would go if I asked, and every one of them would be dead before Hearthday.\n\nI am not asking for courage. I am asking for legs.',
+        choices: [
+          { t: 'Then I will go.', to: 'ask', tag: 'quest', do: g => { g.flag('lyra_met', 1); } },
+          { t: 'I am sorry.', to: null },
+        ],
+      },
+      ask: {
+        text: 'Kaelen Vance wrote the method. He lives outside the Hedge, north past the hound-beds, in a charcoal-burner\'s hut. The hounds do not touch him. People say that tells you something.\n\nHarrow will open the gate on my word. Take these — glass shot, and a tonic of Bettany\'s. Go quietly, and do not sing beyond the Hedge, whatever you hear. Not even if it sounds like me.',
+        choices: [
+          { t: 'I will bring him back.', to: 'setout', tag: 'quest', do: g => { g.startQuest('mq', 1); g.flag('need_gate', 1); g.give('pellets', 4); g.give('tonic', 2); g.companion('lyra'); g.unlock('lyra'); } },
+          { t: 'What did he do?', to: 'kaelenstory', tag: 'lore' },
+        ],
+      },
+      kaelenstory: {
+        text: 'He was my shadow when we were children. He left at seventeen for the Conservatory of Bores, and came back with an arm of glass and no words.\n\nHe calibrated the bore at the Dawning Spire. Forty singers held the note, and he was the hand at the wire. He has decided he does not deserve the inside of the Hedge. I have decided that is a child\'s arithmetic, but he is very good at arithmetic.',
+        choices: [
+          { t: 'I will bring him back.', to: 'setout', tag: 'quest', do: g => { g.startQuest('mq', 1); g.flag('need_gate', 1); g.give('pellets', 4); g.give('tonic', 2); g.companion('lyra'); g.unlock('lyra'); } },
+        ],
+      },
+      setout: {
+        text: 'I will walk as far as the gate with you. Past it, I am only a voice someone wants on a wire.\n\nOne thing. If you meet a woman in the mist east of his hut — pale, writing in a book by a lamp — do not tell the proctors. The Office has been asking at the gate for a woman with a ledger. Whatever she has, they want it back badly.',
+        next: null,
+      },
+      again: {
+        text: 'The gate is north. Harrow has it, and he is expecting you. I will keep the lamp lit.',
+        choices: [
+          { t: 'Tell me about the Rite again.', to: 'rite', tag: 'lore' },
+          { t: 'What is beyond the Hedge?', to: 'beyond', tag: 'lore' },
+          { t: 'I will come back.', to: null },
+        ],
+      },
+      beyond: {
+        text: 'The Long Common, then the quarry road, then Greenroot Wood if you walk far enough. Hound-beds in the hollows. A drover\'s halt at the Three Pines. And east of all of it, an arch of lilac marble that should not be standing, and beyond that the drowned capital.\n\nThe Reach is bigger than the Hedge. That is the trouble with walls.',
+        choices: [
+          { t: 'And the grey stones?', to: 'wethers', tag: 'lore' },
+          { t: 'I will come back.', to: null },
+        ],
+      },
+      wethers: {
+        text: 'The Grey Wethers. A flock of stones lying in the grass like sheep lying down. Every one gives a note when knocked. In a high wind the whole flock sounds by itself, and the drovers say that is the country remembering a road.\n\nThere is an old call cut on the gate-stone. Three, one, five, two, four. Do not ask me what it means. I only sing it.',
+        choices: [{ t: 'I will remember it.', to: null, do: g => g.unlock('wethers') }],
+      },
+      coil_waiting: {
+        text: 'You have not gone to the quarry yet. Kaelen will not come in from the cold for a promise.\n\nThe headframe stands west of his hut, over a green-lit shaft. Depot Three is inside. Whatever walks there used to be somebody, and it will murmur about a blue jug. Do not listen long.',
+        choices: [
+          { t: 'What is the coil?', to: 'coilstory', tag: 'lore' },
+          { t: 'I am going now.', to: null },
+        ],
+      },
+      coilstory: {
+        text: 'A reverse-phase coil throws the bit a quarter-tone wrong. The bore does not break; it corrects itself into a note it cannot hold, and snaps.\n\nKaelen builds things that break from the inside. It is the only way he knows to be useful.',
+        choices: [{ t: 'I am going now.', to: null }],
+      },
+      coil_return: {
+        text: 'You have it. I can hear it from here — the coil sings against the lamp.\n\nTake it to him. He will give you the pass, and then it is Hearthday, and I will be in white, and the town will hum under the Pure Note where they cannot punish it. When the lock throws, I will sing the falling fifth. You will need to be at the casing with him.',
+        choices: [{ t: 'I will be there.', to: null, do: g => { g.stage('mq', 5); } }],
+      },
+      hearthday: {
+        text: 'Go down by the shaft. The pass opens it. Kaelen will be at the casing with the needle, and his hands will be shaking, and that is all right.\n\nSeat the coil. Then run. If you hear me singing, keep going.',
+        choices: [
+          { t: 'What if I can save you instead?', to: 'save', tag: 'lore' },
+          { t: 'I will see you after.', to: null },
+        ],
+      },
+      save: {
+        text: 'Then you will have to be very quick and very loud, and I will have to trust you.\n\nI have spent my whole life keeping my voice inside the Narrow. It would be a strange thing to spend it all at once.',
+        choices: [{ t: 'I will come back for you.', to: null }],
+      },
+      after: {
+        text: 'The bore is quiet. The lamps are still lit. Whatever we chose, the Reach will have to live in it.\n\nThank you for coming through the door.',
+        choices: [
+          { t: 'What happens now?', to: 'epilogue' },
+          { t: 'Rest. I will keep watch.', to: null },
+        ],
+      },
+      epilogue: {
+        text: 'Now we eat, and mend the roof, and teach the children the Narrow again. There is no grand ending to a town. There is only the next morning, and whether the bread rises.\n\nGo on. The light is good.',
+        next: null,
+      },
+    },
+  };
+
+  // ---- Harrow -------------------------------------------------------------
+  D.harrow = {
+    start(g) {
+      if (g.flag('gate_open')) return 'open';
+      if (g.flag('need_gate')) return 'ask';
+      return 'first';
+    },
+    nodes: {
+      first: {
+        text: 'Keep your voice down, friend, and welcome to what\'s left of Oakhaven. Gate\'s shut after dusk. It is not to keep you in.\n\nYou want the Cantor. Cooper\'s Row, south side of the square, the house with the green door. Go on. And keep it low.',
+        choices: [
+          { t: 'What is on the other side of the gate?', to: 'otherside', tag: 'lore' },
+          { t: 'I will find her.', to: null, do: g => g.unlock('hedge') },
+        ],
+      },
+      otherside: {
+        text: 'The Long Common, and past it the quarry and the Greenroot road. Hound-beds in the hollows. Something that whistles the falling fifth at the dead hour and gets it exactly right, which nobody taught it.\n\nEleven years I\'ve kept a gate in this town. I do not open it after dark for anything with a voice I do not know.',
+        choices: [{ t: 'I will find the Cantor.', to: null, do: g => g.unlock('hedge') }],
+      },
+      ask: {
+        text: 'Lyra\'s word, is it. Then it is on her head.\n\nGo through, go quick, go quiet. His hut is north, past the hound-bed. You will smell the charcoal before you see it. Do not sing out there, and do not answer anything that sounds like him. The Hedge has been practising.',
+        choices: [
+          { t: 'Open it.', to: 'opened', tag: 'quest', do: g => { g.flag('gate_open', 1); g.stage('mq', 2); g.teleportHint('reach'); } },
+          { t: 'What is the hound-bed?', to: 'houndbed', tag: 'lore' },
+        ],
+      },
+      houndbed: {
+        text: 'A hollow in the common where the pack lies up. Walk the road and keep to the stones. If they come, do not run in a straight line, and do not stop to count them.',
+        choices: [{ t: 'Open the gate.', to: 'opened', tag: 'quest', do: g => { g.flag('gate_open', 1); g.stage('mq', 2); g.teleportHint('reach'); } }],
+      },
+      opened: {
+        text: 'There. The latch is stiff, and the third bar sticks, and if you are not back by the dead hour I will bar it anyway.\n\nGo on. And friend — if the Hedge says your name, it is not your name. It is only the shape of it.',
+        next: null,
+      },
+      open: {
+        text: 'Gate\'s open, and the town is quieter than it should be. That is the Rite coming. You can hear the censers on the road if you stand still.',
+        choices: [
+          { t: 'Anything on the road?', to: 'roads', tag: 'lore' },
+          { t: 'I will be back before the dead hour.', to: null },
+        ],
+      },
+      roads: {
+        text: 'An Office column walked the quarry road at noon, taking names. Hounds on the common after dark. The raft-hands have a fire on the Stride; they will share it.\n\nAnd there is a light in the trees east of the engineer\'s hut. A woman with a book. The proctors have been asking after her twice today.',
+        choices: [{ t: 'I will look.', to: null, do: g => g.unlock('sable') }],
+      },
+    },
+  };
+
+  // ---- Kaelen -------------------------------------------------------------
+  D.kaelen = {
+    start(g) {
+      if (g.flag('boss_down')) return 'after';
+      if (g.flag('coil_done')) return 'pass';
+      if (g.has('coil')) return 'coil';
+      if (g.flag('kaelen_met')) return 'waiting';
+      return 'first';
+    },
+    nodes: {
+      first: {
+        text: 'Mind the bed, twenty paces off the door. No sound carries over it for a day. Say what you came to say.\n\nShe sent you. Of course she did. The hounds let you past, which means you came quietly. Good.',
+        choices: [
+          { t: 'Lyra needs you to break the Rite.', to: 'ask', tag: 'quest' },
+          { t: 'What happened at the Dawning Spire?', to: 'spire', tag: 'lore' },
+          { t: 'That arm.', to: 'arm', tag: 'lore' },
+        ],
+      },
+      spire: {
+        text: 'Revision Seven. My method, improved in an Arbiterium hand. Stage Nine is a four-hour hold at 174 with a collar and a wire.\n\nThey did it at the Spire with forty singers for three hundred days. On the last morning the Light heard its own note held for it, and it asked a question, and it let go. I was there. I failed to stabilize it. That is the lie I tell. The truth is that I heard the question and I did not answer.',
+        choices: [
+          { t: 'What was the question?', to: 'question', tag: 'lore' },
+          { t: 'Then help me break the Rite.', to: 'ask', tag: 'quest' },
+        ],
+      },
+      question: {
+        text: 'It was not in words. It was a note held too long in a room with no one to hand it to.\n\nI have spent seven years deciding what it meant. I have not finished. I do know that the answer is not a collar and a wire.',
+        choices: [{ t: 'Then help me break the Rite.', to: 'ask', tag: 'quest' }],
+      },
+      arm: {
+        text: 'It drinks what it breaks. Every Legionnaire I put down, the ring gets fuller and the tideline climbs. Three fingers from the shoulder this morning. When it reaches the heart they call it Heartglass, and you become a humming statue, alive and aware.\n\nPeople ask if it hurts. It does not. That is the part I would like them to stop asking about.',
+        choices: [
+          { t: 'How do we break the bore?', to: 'ask', tag: 'quest' },
+          { t: 'I am sorry.', to: 'sorry', tag: 'lore' },
+        ],
+      },
+      sorry: {
+        text: 'Don\'t be. I am an engineer; I know a bad load path when I draw one. If I carry all of it, no one else has to. It sounds noble. It is arithmetic.',
+        choices: [{ t: 'Then let me carry some of it.', to: 'ask', tag: 'quest' }],
+      },
+      ask: {
+        text: 'The bore has a lock at the casing. Seat a reverse-phase coil in it and the bit goes a quarter-tone wrong and snaps itself.\n\nThere is a coil in Depot Three at the quarry, in the engineers\' stores, behind a Legionnaire that walked me across town last week. Bring it to me. And bring Tobiah Marsh\'s charts if you find them; a boy on the night shift keeps the only honest copy of my method.\n\nGo in at the headframe. Do not sing. Do not answer anything that sounds like me.',
+        choices: [
+          { t: 'I will go.', to: 'go', tag: 'quest', do: g => { g.flag('kaelen_met', 1); g.stage('mq', 3); g.startQuest('mq', 3); g.unlock('kaelen'); g.companion('kaelen'); g.flag('depot_open', 1); } },
+          { t: 'Why not come yourself?', to: 'why', tag: 'lore' },
+        ],
+      },
+      why: {
+        text: 'Because the Factor watched me at Depot Three, and I would rather she had nothing to find. Because the pass is in her hand, not mine. And because if I stand at that casing before Hearthday I will do the brave, stupid thing early, and the wire will be empty when it matters.\n\nYou are better at being seen than I am.',
+        choices: [{ t: 'I will go.', to: 'go', tag: 'quest', do: g => { g.flag('kaelen_met', 1); g.stage('mq', 3); g.startQuest('mq', 3); g.unlock('kaelen'); g.companion('kaelen'); g.flag('depot_open', 1); } }],
+      },
+      go: {
+        text: 'Take the road west. The headframe is a timber tower over a green-lit shaft; you cannot miss it. Depot Three is through the pump-hall.\n\nAnd take this. It is not a weapon. It is a way of listening. When the Legionnaire in there murmurs about a blue jug, it is not remembering. It is practising.',
+        choices: [{ t: 'I will bring it back.', to: null, do: g => g.give('tonic', 1) }],
+      },
+      waiting: {
+        text: 'Depot Three. The headframe, west. The Legionnaire walks when it hears boots.\n\nIf the coil is not there, come back and tell me, and we will think of something worse.',
+        choices: [
+          { t: 'Tell me about the Root.', to: 'root', tag: 'lore' },
+          { t: 'I am going.', to: null },
+        ],
+      },
+      root: {
+        text: 'I laid my hand on it once. The humming stopped, and something turned toward me. It is tired. It has been holding a lullaby for ten thousand years and it keeps losing the tune.\n\nThe Consortium calls that a resource. The Church calls it a god. I call it a very old thing in a very small room, and we are the ones who put the collar on it.',
+        choices: [{ t: 'I will go to the quarry.', to: null }],
+      },
+      coil: {
+        text: 'You got it out past the bell. Good. Keep the coil; it goes down in your bag, not mine. Nobody searches the supervising engineer\'s toolbag, they say, but the Factor watched me at Depot Three, and I would rather she had nothing to find.\n\nHere. The Consortium\'s pass. It opens the shaft from the quarry to the Root-vault.',
+        choices: [
+          { t: 'I have the charts too.', to: 'charts', tag: 'lore', if: g => g.has('charts') },
+          { t: 'What happens on Hearthday?', to: 'plan', tag: 'quest' },
+        ],
+      },
+      charts: {
+        text: 'Revision Seven, with the margin. <i>On failure of the hold, slippage is to be absorbed by the source.</i>\n\nYou understand what that means? She is not the steadying hand. She is the fuse. The Consortium has been very careful to call it a procedure.\n\nKeep them. If I keep them I will read them again, and I have read them enough.',
+        choices: [{ t: 'What happens on Hearthday?', to: 'plan', tag: 'quest' }],
+      },
+      plan: {
+        text: 'On Hearthday, when the Church is holding its note, go down and seat it in the lock while they are all looking at Lyra. I will be the hand at the wire.\n\nShe will sing the falling fifth against the bore. If it holds, the bit snaps and the Rite has nothing to drink. If it does not — run. Do not come back for me.',
+        choices: [
+          { t: 'I am not leaving either of you.', to: 'promise', tag: 'lore' },
+          { t: 'I will be there.', to: 'done', tag: 'quest', do: g => { g.flag('coil_done', 1); g.stage('mq', 5); g.give('pass'); g.finishQuest('coil'); } },
+        ],
+      },
+      promise: {
+        text: 'That is a good promise to make in a warm room.\n\nMake it again at the casing, when the glass is loud, and I will believe you.',
+        choices: [{ t: 'I will be there.', to: 'done', tag: 'quest', do: g => { g.flag('coil_done', 1); g.stage('mq', 5); g.give('pass'); } }],
+      },
+      done: {
+        text: 'Hearthday, then. The pass opens the shaft. I will be at the casing with the needle, and my hands will be shaking, and that is all right.\n\nSeat the coil. Then run.',
+        next: null,
+      },
+      pass: {
+        text: 'Hearthday. Go down by the shaft; the pass opens it. I will be at the casing.\n\nIf you hear Lyra singing, keep going. If you hear me, do not answer.',
+        choices: [
+          { t: 'What will you do with the wire?', to: 'wire', tag: 'lore' },
+          { t: 'I will see you at the casing.', to: null },
+        ],
+      },
+      wire: {
+        text: 'I will hold the note steady while she turns it. That is all. A hand at a wire, the way I was taught.\n\nThe last time I did it, forty people were singing. This time it will be two. I find I prefer the smaller number.',
+        choices: [{ t: 'I will see you there.', to: null }],
+      },
+      after: {
+        text: 'The bore is quiet. You did that.\n\nI do not know what to do with a morning that has no wire in it. I suppose I will learn, the way anyone learns a new instrument.',
+        choices: [
+          { t: 'Lyra is asking for you.', to: 'lyra_after' },
+          { t: 'Rest. I will keep watch.', to: null },
+        ],
+      },
+      lyra_after: {
+        text: 'Then I will go in. Through the gate, in daylight, like a person.\n\nEleven years I have been outside that Hedge. It is a longer walk than it looks.',
+        next: null,
+      },
+    },
+  };
+
+  // ---- Hetty --------------------------------------------------------------
+  D.hetty = {
+    start(g) {
+      if (g.flag('vane_told')) return 'done';
+      if (g.flag('crates_heard')) return 'heard';
+      if (g.flag('hetty_crates')) return 'waiting';
+      return 'first';
+    },
+    nodes: {
+      first: {
+        text: 'Sit anywhere that isn\'t broken. Small beer or smaller. We do not sing in here, not since Davin.\n\nYou look like you have a steady head. I have a favour, and it is a stupid one, and I would rather ask a stranger than a neighbour.',
+        choices: [
+          { t: 'What favour?', to: 'ask', tag: 'quest' },
+          { t: 'Who was Davin?', to: 'davin', tag: 'lore' },
+          { t: 'Just a beer.', to: 'beer' },
+        ],
+      },
+      davin: {
+        text: 'Davin Hale. Sang his mother\'s harvest song here on a Driftday, loud enough to make the rafters ring. The hounds sang it back, all the lines, even the fourth.\n\nThat was the last anyone saw of him. His mother is on the lane behind the tannery. She is rooted now. She cannot come for the boots.',
+        choices: [
+          { t: 'What is the favour?', to: 'ask', tag: 'quest' },
+          { t: 'I will ask after her.', to: null, do: g => g.unlock('orla') },
+        ],
+      },
+      beer: {
+        text: 'A copper. And listen — if you are going up the mast-ladder tonight, go before the dead hour. The corsair\'s crates are louder after dark.',
+        choices: [{ t: 'What crates?', to: 'ask', tag: 'quest' }],
+      },
+      ask: {
+        text: 'Go up the mast-ladder to the corsair\'s ship and listen at the crates in her hold. Tell me I am an old woman hearing things. Please tell me that.',
+        choices: [
+          { t: 'I will listen.', to: 'take', tag: 'quest', do: g => { g.flag('hetty_crates', 1); g.startQuest('crates', 0); } },
+          { t: 'Why not ask Vane yourself?', to: 'vane', tag: 'lore' },
+        ],
+      },
+      vane: {
+        text: 'Because he drinks in that corner and laughs too loud at nothing, and when I look at him I see a man who has been very carefully not asking a question for two years.\n\nI am an innkeeper. I know what a man is not saying.',
+        choices: [{ t: 'I will listen.', to: 'take', tag: 'quest', do: g => { g.flag('hetty_crates', 1); g.startQuest('crates', 0); } }],
+      },
+      take: {
+        text: 'The mooring mast is at the east end of the town, past the mill. Up the ladder, hatch on the port side. If the hatch is shut, knock twice and say you are from me.\n\nDo not open a crate. Just listen.',
+        next: null,
+      },
+      waiting: {
+        text: 'The mast is east, past the mill. Hatch on the port side. Two knocks.',
+        choices: [{ t: 'I am going now.', to: null }],
+      },
+      heard: {
+        text: 'You heard them. Names. Children\'s names. Gods.\n\nHere. Twenty sovereigns, and it isn\'t for the listening, it\'s for the forgetting. Go and talk to the corsair. Make him hear them too. I have held my tongue for two years and I am done holding it.',
+        choices: [
+          { t: 'I will make him hear it.', to: null, tag: 'quest', do: g => { g.gold(20); g.stage('crates', 2); g.flag('hetty_paid', 1); g.unlock('kestrel'); } },
+        ],
+      },
+      done: {
+        text: 'So he will not deliver. Good. Let him be frightened in company.\n\nSit down. The first one\'s on the house, and if anyone asks, I never said a word.',
+        choices: [
+          { t: 'What will happen on Hearthday?', to: 'hearthday', tag: 'lore' },
+          { t: 'Thank you, Hetty.', to: null },
+        ],
+      },
+      hearthday: {
+        text: 'The Church walks Lyra down in white, and the town hums under the Pure Note where they cannot punish it, and the Consortium takes the Root, and we all have bread for a year and something else for longer.\n\nThat is what they say. I have run this inn through three bad winters. Bread is not the only thing a town needs.',
+        choices: [{ t: 'I will do what I can.', to: null }],
+      },
+    },
+  };
+
+  // ---- Rooke --------------------------------------------------------------
+  D.rooke = {
+    start(g) {
+      if (g.flag('sap_done')) return 'sap_done';
+      if (g.flag('boots_returned')) return 'boots_done';
+      if (g.flag('rooke_boots')) return 'waiting';
+      return 'first';
+    },
+    nodes: {
+      first: {
+        text: 'I have cut more limbs than any butcher in the Reach and done every one with care. Sit. I will not chalk your door today.\n\nThe sap-mark means past cutting. Now it also means the Inquisitor\'s list. Keep that to yourself.',
+        choices: [
+          { t: 'You have a favour to ask.', to: 'boots', tag: 'quest' },
+          { t: 'What is the sap-sickness?', to: 'sap', tag: 'lore' },
+          { t: 'Tell me about the Grafters.', to: 'grafters', tag: 'lore' },
+        ],
+      },
+      sap: {
+        text: 'The burl-sick put out roots. Warmth first, then the name, then the outline. I have cut four this year and every one asked me to wait until morning.\n\nI do not know what it wants. I know it is not cruel. That is the part that keeps me awake.',
+        choices: [
+          { t: 'And the Inquisitor?', to: 'grafters', tag: 'lore' },
+          { t: 'You have a favour to ask.', to: 'boots', tag: 'quest' },
+        ],
+      },
+      grafters: {
+        text: 'The Synod sends the saws. I hold them. Somebody has to hold them who will stop when the patient asks.\n\nThe Inquisitor has asked for my list of sap-marks. I have been slow to find it. If he gets it, every door on that list gets a knock at the same hour, and not all of them are sick.',
+        choices: [
+          { t: 'I could take the list.', to: 'list', tag: 'quest', if: g => !g.flag('sap_done') },
+          { t: 'You have a favour to ask.', to: 'boots', tag: 'quest' },
+        ],
+      },
+      list: {
+        text: 'Could you. Then it is out of my hands, and I can be a surgeon again instead of a clerk.\n\nBurn it, or give it to the Inquisitor, or lose it in the Flume. I will not ask which. I will only ask that you decide before Hearthday.',
+        choices: [
+          { t: 'I will take it.', to: null, tag: 'quest', do: g => { g.give('sap_list', 1); g.startQuest('sap', 0); } },
+          { t: 'Not yet.', to: 'boots', tag: 'quest' },
+        ],
+      },
+      boots: {
+        text: 'These were Davin Hale\'s boots. His mother is rooted into her chair on the lane behind the tannery and cannot come for them. Take them to her. Do not sing. She may ask you to. Do not.',
+        choices: [
+          { t: 'I will take them to her.', to: 'take', tag: 'quest', do: g => { g.flag('rooke_boots', 1); g.give('boots', 1); g.startQuest('boots', 0); } },
+          { t: 'Why not go yourself?', to: 'cross', tag: 'lore' },
+        ],
+      },
+      cross: {
+        text: 'I could not cross her floor. I have tried. The roots come up through the boards and they know me.\n\nI cut her son out of a chair like that one. She does not blame me. That is worse than if she did.',
+        choices: [{ t: 'I will take them.', to: 'take', tag: 'quest', do: g => { g.flag('rooke_boots', 1); g.give('boots', 1); g.startQuest('boots', 0); } }],
+      },
+      take: {
+        text: 'The lane behind the tannery, the last door before the culvert. Tell her they were clean. They are. I washed them myself.\n\nAnd if she asks you to sing the harvest song, do not. Not even the first line.',
+        next: null,
+      },
+      waiting: {
+        text: 'The lane behind the tannery. Last door before the culvert.\n\nIf she asks you to sing, do not.',
+        choices: [{ t: 'I am going.', to: null }],
+      },
+      boots_done: {
+        text: 'She has them. Good. I could not cross her floor.\n\nTake these; Bettany\'s, not mine. Mine are for cutting.',
+        choices: [
+          { t: 'There is the matter of your list.', to: 'list', tag: 'quest', if: g => !g.flag('sap_done') },
+          { t: 'What happens on Hearthday?', to: 'hearthday', tag: 'lore' },
+          { t: 'Thank you, Rooke.', to: null },
+        ],
+      },
+      hearthday: {
+        text: 'The Church will walk the Cantor down in white, and the Consortium will take the Root, and I will be here with my saws, waiting to see which of us the winter brings.\n\nI have no good answer for you. Only the list, and the boots, and the door I will not chalk.',
+        choices: [{ t: 'That is enough.', to: null }],
+      },
+      sap_done: {
+        text: 'It is done, then. I find I do not want to know which way you took.\n\nSit. Let me look at that shoulder before you go back into the dark.',
+        choices: [{ t: 'Thank you, Rooke.', to: null, do: g => { g.heal(30); g.finishQuest('sap'); } }],
+      },
+    },
+  };
+
+  // ---- Orla ---------------------------------------------------------------
+  D.orla = {
+    start(g) { return g.has('boots') ? 'boots' : (g.flag('boots_delivered') ? 'done' : 'first'); },
+    nodes: {
+      first: {
+        text: 'Come closer, I cannot turn. Are you here about Davin?\n\nMind the roots on the floor. They are mine.',
+        choices: [
+          { t: 'I am sorry for your son.', to: 'sorry', tag: 'lore' },
+          { t: 'I have something of his.', to: 'boots', tag: 'quest', if: g => g.has('boots') },
+          { t: 'How long have you been rooted?', to: 'rooted', tag: 'lore' },
+        ],
+      },
+      sorry: {
+        text: 'Everyone is sorry. It is a good thing to be. It does not get you up the stairs.\n\nHe had big feet for a boy. He sang my harvest song at the Boar, and something with nobody inside it sang it back. All the lines. Even the fourth.',
+        choices: [{ t: 'I have something of his.', to: 'boots', tag: 'quest', if: g => g.has('boots') }, { t: 'Rest easy, Orla.', to: null }],
+      },
+      rooted: {
+        text: 'Since Rootday. Bettany hummed me through it, and the Grafters have not been told.\n\nI am a tree with a tongue. Shout at me if you like; I cannot leave.',
+        choices: [{ t: 'I have something of his.', to: 'boots', tag: 'quest', if: g => g.has('boots') }, { t: 'I will leave you be.', to: null }],
+      },
+      boots: {
+        text: 'His boots. He had big feet for a boy.\n\nWill you sing it? The harvest song, just the first line. I would like to hear it from a mouth that has somebody in it.\n\n...No. No, you are right. Lyra promised she would sing me down proper, before the fire. That is enough. Thank you for the boots.',
+        choices: [
+          { t: 'I will sing it, if you want.', to: 'sing', tag: 'lore' },
+          { t: 'I will tell Rooke.', to: 'close', tag: 'quest', do: g => { g.take('boots', 1); g.flag('boots_delivered', 1); g.flag('wiki_sang', 0); g.stage('boots', 1); g.give('sovereigns', 8); g.unlock('orla'); g.finishQuest('boots'); g.unlock('davin'); } },
+        ],
+      },
+      sing: {
+        text: 'You would? ... Not here. Not with the street listening. Sing it at the Boar, on a Driftday, when there is somebody to hear it who has not been told to be quiet.\n\nThat is what I would like. That is what he would have liked.',
+        choices: [
+          { t: 'I will sing it at the Boar.', to: 'close', tag: 'quest', do: g => { g.take('boots', 1); g.flag('boots_delivered', 1); g.flag('sang_promise', 1); g.stage('boots', 1); g.give('sovereigns', 8); g.unlock('orla'); g.finishQuest('boots'); g.unlock('davin'); g.affinity('hetty', 1); } },
+          { t: 'I will tell Rooke.', to: 'close', tag: 'quest', do: g => { g.take('boots', 1); g.flag('boots_delivered', 1); g.stage('boots', 1); g.give('sovereigns', 8); g.unlock('orla'); g.finishQuest('boots'); } },
+        ],
+      },
+      close: {
+        text: 'Go on. Mind the roots on the way out.\n\nAnd if you see the Cantor before Hearthday, tell her I am still saying the words. Badly, and out of order, but saying them.',
+        next: null,
+      },
+      done: {
+        text: 'The boots are by the door. They are the only thing in this room that still fits.\n\nMind the roots.',
+        choices: [{ t: 'Rest easy, Orla.', to: null }],
+      },
+    },
+  };
+
+  // ---- Bettany ------------------------------------------------------------
+  D.bettany = {
+    start(g) { return 'first'; },
+    nodes: {
+      first: {
+        text: 'Softly, love. What ails? I have tonic, I have honey for the throat, and I have shot, which I do not approve of and sell anyway.\n\nTonic\'s five. Honey\'s four. Shot\'s three the three. Keep your voice down while you count.',
+        choices: [
+          { t: 'Show me what you have.', to: 'shop', tag: 'shop' },
+          { t: 'Tell me about the town.', to: 'town', tag: 'lore' },
+          { t: 'What do you know of the Rite?', to: 'rite', tag: 'lore' },
+        ],
+      },
+      shop: {
+        text: 'There. Take what you need, and if you are going past the Hedge, take a whistle. The Hush does not knock.',
+        choices: [
+          { t: 'Tonic, two.', to: 'shop', tag: 'shop', do: g => g.buy('tonic', 5, 2) },
+          { t: 'Honey, one.', to: 'shop', tag: 'shop', do: g => g.buy('honey', 4, 1) },
+          { t: 'Glass shot, three.', to: 'shop', tag: 'shop', do: g => g.buy('pellets', 3, 3) },
+          { t: 'A hush-whistle.', to: 'shop', tag: 'shop', do: g => g.buy('whistle', 8, 1) },
+          { t: 'Nothing today.', to: null },
+        ],
+      },
+      town: {
+        text: 'I have hummed forty-one births through a clay jar so the hounds would not hear the mother. Forty-one. I keep the count on the stall-post, under the cloth.\n\nThey walked the Cantor past my stall this morning in white. I put a jar of honey in her hand. The proctor took it off her before the corner.',
+        choices: [{ t: 'Show me what you have.', to: 'shop', tag: 'shop' }, { t: 'I will see she eats.', to: null }],
+      },
+      rite: {
+        text: 'They say it is a blessing. A blessing that wants a collar and a wire, and a Cantor with a good throat.\n\nI have heard a woman scream through a birth and I have heard a town sing under its breath. I know which one I would call a blessing.',
+        choices: [{ t: 'Show me what you have.', to: 'shop', tag: 'shop' }, { t: 'I will do what I can.', to: null }],
+      },
+    },
+  };
+
+  // ---- Vosk ---------------------------------------------------------------
+  D.vosk = {
+    start(g) {
+      if (g.flag('mq_stage') >= 5 && !g.flag('vosk_deal')) return 'deal';
+      return 'first';
+    },
+    nodes: {
+      first: {
+        text: 'Pitch has a colour, through these lenses. Yours is an unremarkable brown. State your business.\n\nThe Consortium pays this town\'s bread. Remember that before you speak.',
+        choices: [
+          { t: 'What is Stage Nine?', to: 'stage', tag: 'lore' },
+          { t: 'You are bleeding the Root dry.', to: 'accuse', tag: 'lore' },
+          { t: 'I have business with the Governor.', to: null },
+        ],
+      },
+      stage: {
+        text: 'Stage Nine. Source: Cantor, local, one. Collar: standard. Wire: standard. It is a procedure, not a sacrifice.\n\nThe Church likes the robes. We like the yield. The town likes bread. I have never understood why anyone finds this difficult.',
+        choices: [
+          { t: 'The Cantor is the fuse.', to: 'fuse', tag: 'lore' },
+          { t: 'What is the yield?', to: 'yield', tag: 'lore' },
+        ],
+      },
+      fuse: {
+        text: 'The margin calls it a source. You are reading it as a person. That is a category error, and a very expensive one.\n\nIf the hold fails, the Root takes what is nearest. That is physics, not malice.',
+        choices: [{ t: 'You are lying to yourself.', to: 'accuse', tag: 'lore' }, { t: 'What is the yield?', to: 'yield', tag: 'lore' }],
+      },
+      yield: {
+        text: 'Enough glass to light the Reach for forty years, and a bore that does not have to be re-cut every decade. The alternative is a town that eats its seed corn and a Church that burns whoever is loudest.\n\nYou may hate me. I am used to it. But do the arithmetic before you burn the only engine.',
+        choices: [{ t: 'I have heard enough.', to: null }],
+      },
+      accuse: {
+        text: 'I am relieving a resource so that people can eat. You are comforting yourself with a story in which the hungry are innocent.\n\nThe Root is not a god. It is a very large instrument, and it is out of tune, and we are the only ones with a wrench.',
+        choices: [{ t: 'What is Stage Nine?', to: 'stage', tag: 'lore' }, { t: 'I have heard enough.', to: null }],
+      },
+      deal: {
+        text: 'You are the one who has been climbing around the quarry. Sit. I will be brief, because the Church is coming and I have a great deal to be brief about.\n\nThe bore will fail on Hearthday, one way or another. If it fails badly, the town loses its light and its bread. If it fails <i>well</i> — if a hand at the wire keeps it from taking anyone — the Consortium can re-cut it in a year, and Oakhaven eats through the winter.\n\nI will pay you more than the Cantor can. And I will not pretend it is a kindness.',
+        choices: [
+          { t: 'What do you want me to do?', to: 'deal2', tag: 'quest' },
+          { t: 'You want me to let her sing.', to: 'deal2', tag: 'quest' },
+          { t: 'No. Not for any price.', to: 'refuse', tag: 'lore' },
+        ],
+      },
+      deal2: {
+        text: 'Nothing dramatic. When the coil is seated, do not run to her. Keep the Kaelen boy off the wire and let the Rite finish its four hours. I will have a surgeon and a stretcher at the casing. She will come out hoarse, not hollow.\n\nTwo hundred sovereigns, and a Consortium writ that will keep you warm anywhere from here to Cinderhold. I am not asking you to be cruel. I am asking you to be an adult.',
+        choices: [
+          { t: 'I will take the writ.', to: 'accept', tag: 'quest', do: g => { g.flag('vosk_deal', 1); g.flag('ending_consortium', 1); g.gold(200); g.item('writ', 1); g.affinity('vosk', 3); g.finishQuest('mq'); } },
+          { t: 'I will decide at the casing.', to: 'later', tag: 'lore' },
+          { t: 'No. Not for any price.', to: 'refuse', tag: 'lore' },
+        ],
+      },
+      later: {
+        text: 'Of course. Take your time. It is the only thing anyone in this town has been allowed to take for free.\n\nWhen you decide, decide quickly. The dead hour is not a metaphor in this country.',
+        next: null,
+      },
+      accept: {
+        text: 'A pleasure. The writ is sealed. Do not lose it; the Consortium does not replace stationery.\n\nAnd traveler — if your conscience keeps you awake, remember that I paid you to keep a town fed, not to enjoy it.',
+        next: null,
+      },
+      refuse: {
+        text: 'Then we will both live with the arithmetic.\n\nDo not mistake my disappointment for surprise. I have met idealists before. They are generally thinner by spring.',
+        next: null,
+      },
+    },
+  };
+
+  // ---- Aldric -------------------------------------------------------------
+  D.aldric = {
+    start(g) { return 'first'; },
+    nodes: {
+      first: {
+        text: 'The seal of Queen Maelis bids you welcome. Her signature on the decrees is famously steady for a woman dead a hundred and forty years.\n\nYes? Be brief. I have the Factor at one shoulder and the Church at the other.',
+        choices: [
+          { t: 'You sold the Root.', to: 'sold', tag: 'lore' },
+          { t: 'What happens to Oakhaven on Hearthday?', to: 'hearthday', tag: 'lore' },
+          { t: 'I have no business with you.', to: null },
+        ],
+      },
+      sold: {
+        text: 'In the Cascade famine I had a town and no bread. The Consortium had bread and wanted a hole. I made the arithmetic. I have been making it ever since.\n\nMy son thinks penance is a thing you do alone, in a hut, in the smoke. It is not. It is a thing you do in a room full of people who need feeding.',
+        choices: [{ t: 'And if the arithmetic is wrong?', to: 'wrong', tag: 'lore' }, { t: 'What happens on Hearthday?', to: 'hearthday', tag: 'lore' }],
+      },
+      wrong: {
+        text: 'Then I will have been wrong in good company. Every governor in the Reach has a hole under his town and a purse from someone.\n\nYou are young enough to want a cleaner answer. I hope you keep it.',
+        choices: [{ t: 'What happens on Hearthday?', to: 'hearthday', tag: 'lore' }, { t: 'Goodbye, Governor.', to: null }],
+      },
+      hearthday: {
+        text: 'The Church sings. The Consortium drinks. The town eats. And somewhere under the quarry a very old thing either sleeps or does not.\n\nIf you are going down there, take a lamp. The dark in the Root-vault is not the ordinary kind.',
+        choices: [{ t: 'I will take a lamp.', to: null, do: g => g.unlock('root') }],
+      },
+    },
+  };
+
+  // ---- Pim ----------------------------------------------------------------
+  D.pim = {
+    start() { return 'first'; },
+    nodes: {
+      first: {
+        text: 'Shh. Mam says I\'m not to talk to anybody about my hands.\n\n...You\'re not a Grafter, are you?',
+        choices: [
+          { t: 'I am not a Grafter.', to: 'hands', tag: 'lore' },
+          { t: 'Why would I be a Grafter?', to: 'hands', tag: 'lore' },
+        ],
+      },
+      hands: {
+        text: 'They put a chalk mark on our door. Mam cried and then she stopped, and she hasn\'t been out since.\n\nSomething whistled my whistle from the culvert. Only me and Lyra know my whistle. I didn\'t go. I nearly went.',
+        choices: [{ t: 'Do not go. Not for anything.', to: 'end', tag: 'lore', do: g => { g.unlock('hush'); g.affinity('lyra', 1); } }],
+      },
+      end: {
+        text: 'I won\'t. ...Will you tell Lyra I kept it quiet? She said that\'s the whole trick. Keeping it quiet.',
+        next: null,
+      },
+    },
+  };
+
+  // ---- Vane ---------------------------------------------------------------
+  D.vane = {
+    start(g) {
+      if (g.flag('vane_told')) return 'done';
+      if (g.flag('crates_heard')) return 'heard';
+      return 'first';
+    },
+    nodes: {
+      first: {
+        text: 'Every sailor dies, friend. The trick is to be somewhere else when it happens. Sit; I\'m buying, because I\'m frightened.\n\nCorsair, Rust Coast, retired from the sea on account of the sea. What\'ll you have?',
+        choices: [
+          { t: 'You are carrying stolen cores.', to: 'accuse', tag: 'lore' },
+          { t: 'What is in the crates?', to: 'crates', tag: 'lore' },
+          { t: 'Just a drink.', to: 'drink' },
+        ],
+      },
+      drink: {
+        text: 'Rust Coast rum, cut with something the Reach calls water. It is not water.\n\nYou have the look of somebody about to tell me something I already know and have been drinking not to hear.',
+        choices: [{ t: 'The crates are talking.', to: 'heard', tag: 'quest', if: g => g.flag('crates_heard') }, { t: 'What is in the crates?', to: 'crates', tag: 'lore' }],
+      },
+      crates: {
+        text: 'Twelve crates of replacement cores for the quarry garrison. I don\'t ask what\'s in them. I have been very carefully not asking for two years. It is a skill.\n\nI bought this ship with money I\'d rather not discuss, from people I\'d rather not name. She holds eighteen if nobody\'s fat.',
+        choices: [{ t: 'They say names.', to: 'heard', tag: 'quest', if: g => g.flag('crates_heard') }, { t: 'And if I listen?', to: 'accuse', tag: 'lore' }],
+      },
+      accuse: {
+        text: 'Careful. I have a hold full of things I am not supposed to know about, and a crew who would rather I kept not knowing.\n\nIf you want to make me hear something, make it something I can put down.',
+        choices: [{ t: 'The crates say children\'s names.', to: 'heard', tag: 'quest', if: g => g.flag('crates_heard') }, { t: 'I have nothing to say to you.', to: null }],
+      },
+      heard: {
+        text: '...Annet Sowerby. Six years old. She asked the Carder boy his name through the side of a crate.\n\nI know. I\'ve known since the first run. One thousand three hundred and forty-two, if anyone\'s counting, and someone is. Right. Right. We are not delivering.',
+        choices: [
+          { t: 'Then help me. Tell the Cantor.', to: 'plan', tag: 'quest', do: g => { g.flag('vane_told', 1); g.stage('crates', 3); g.finishQuest('crates'); g.unlock('kestrel'); g.affinity('hetty', 1); g.gold(30); } },
+          { t: 'Get the ship ready.', to: 'plan', tag: 'quest', do: g => { g.flag('vane_told', 1); g.stage('crates', 3); g.finishQuest('crates'); g.unlock('kestrel'); g.affinity('hetty', 1); g.gold(30); } },
+        ],
+      },
+      plan: {
+        text: 'Children first, four to a line. I\'ll be at the mast. If this town comes apart on Hearthday — and towns do, I have seen it — the Kestrel lifts.\n\nGo and do your clever thing in the ground. When it goes wrong, run toward the ship, not away from the trees.',
+        next: null,
+      },
+      done: {
+        text: 'Crates are off. I put them in the Flume at the dead hour and watched them go down.\n\nI feel lighter. Also poorer. Mostly lighter.',
+        choices: [{ t: 'Keep the mast ready.', to: null }],
+      },
+    },
+  };
+
+  // ---- Sable --------------------------------------------------------------
+  D.sable = {
+    start(g) {
+      if (g.flag('stones_done')) return 'stones_done';
+      if (g.flag('studio_met')) return 'again';
+      return 'first';
+    },
+    nodes: {
+      first: {
+        text: 'You are loud. Not in the throat — in the ledger. Something has been writing you down since you came through the Hedge.\n\nSit, if you like. The lamp is the only thing here the Office cannot read.',
+        choices: [
+          { t: 'Who are you?', to: 'who', tag: 'lore' },
+          { t: 'What is that book?', to: 'book', tag: 'lore' },
+          { t: 'The proctors are looking for you.', to: 'proctors', tag: 'quest' },
+        ],
+      },
+      who: {
+        text: 'A scribe of the Veil, which should not be possible; the Veil was folded into the Catalogue years ago. I keep a copy-book of my own now. An ordinary one.\n\nI write down what I see before the Office can enter it as something else.',
+        choices: [
+          { t: 'What is that book?', to: 'book', tag: 'lore' },
+          { t: 'The proctors are looking for you.', to: 'proctors', tag: 'quest' },
+        ],
+      },
+      book: {
+        text: 'Names. The ones the crates say, the ones the Legion murmurs, the ones the Hedge has been practising. I have three hundred and six. I am missing one.\n\nA cracked core came out of the quarry last month. It said its own name three times and then stopped. The Office has it now. If you find a core like that, I would like to hear what it says.',
+        choices: [
+          { t: 'I will look for one.', to: 'core', tag: 'quest' },
+          { t: 'The proctors are looking for you.', to: 'proctors', tag: 'quest' },
+        ],
+      },
+      core: {
+        text: 'Then we have an understanding. Do not open it near a lamp. Names are shy.\n\nAnd traveler — the stones in the Grey Wethers answer a drover\'s call. I have the order from the old gate-stone. Knock them 3, 1, 5, 2, 4, and tell me what the flock sounds like. I have never heard it with someone else listening.',
+        choices: [{ t: 'I will do it.', to: 'wethers', tag: 'quest', do: g => { g.flag('studio_met', 1); g.startQuest('stones', 0); g.unlock('sable'); g.unlock('wethers'); } }],
+      },
+      wethers: {
+        text: 'Good. The flock is west of the road, in the hollow where the grass lies flat. Count them from the drover\'s stone, not from the road.\n\nThe order is cut on the gate-stone: three, one, five, two, four. Do not knock the tall one first; it is proud, and it will reset the rest.',
+        next: null,
+      },
+      proctors: {
+        text: 'They are always looking for me. It is the only steady employment in the Reach.\n\nIf they ask at the gate, tell them you saw a woman with a ledger. They will go east and search the trees, and I will be west, in the hollow, listening to stones. Truth is a matter of coordinates.',
+        choices: [
+          { t: 'I will not tell them.', to: 'ally', tag: 'quest', do: g => { g.flag('studio_met', 1); g.affinity('sable', 2); g.startQuest('stones', 0); g.unlock('sable'); g.unlock('wethers'); } },
+          { t: 'What do you want from me?', to: 'book', tag: 'lore' },
+        ],
+      },
+      ally: {
+        text: 'Then we are allies, which is a word I have not used since the Veil. You will find the Grey Wethers west of the road, in the hollow where the grass lies flat.\n\nKnock them three, one, five, two, four. Then come back and tell me what you heard. I will be here. I am always here.',
+        next: null,
+      },
+      again: {
+        text: 'The stones are west of the road, in the flat hollow. Three, one, five, two, four.\n\nIf you have found a core, bring it. Names are shy, but they are not silent.',
+        choices: [
+          { t: 'Tell me about the Reach.', to: 'reach', tag: 'lore' },
+          { t: 'I will come back.', to: null },
+        ],
+      },
+      reach: {
+        text: 'A province held together by a hedge, a song and a lie about a dead queen. The lie is the load-bearing one.\n\nYou can hear it if you stand still on the common at dusk: the whole Reach humming under its breath, one note under the Pure Note, too quiet to punish.',
+        choices: [{ t: 'I will listen.', to: null, do: g => g.unlock('narrow') }],
+      },
+      stones_done: {
+        text: 'You heard it. The whole flock at once, like a drover counting sheep in a language with no numbers.\n\nTake this. It is a fork tuned to 528. I have no use for it; I only write things down. You are the one who has to go and make a sound.',
+        choices: [
+          { t: 'Thank you, Sable.', to: null, tag: 'quest', do: g => { g.give('fork_charm', 1); g.give('silver', 2); g.xp(120); g.finishQuest('stones'); g.flag('stones_done', 1); g.unlock('wethers'); } },
+        ],
+      },
+    },
+  };
+
+  // ---- Tobiah -------------------------------------------------------------
+  D.tobiah = {
+    start(g) { return g.flag('tobiah_met') ? 'again' : 'first'; },
+    nodes: {
+      first: {
+        text: 'Night shift. Keep it under the pumps and the bells won\'t turn. Are you — are you with him? With Engineer Vance?\n\nNobody comes down here who isn\'t on the roster. Which you aren\'t.',
+        choices: [
+          { t: 'I am here for the coil.', to: 'coil', tag: 'quest' },
+          { t: 'What is Stage Nine?', to: 'stage', tag: 'lore' },
+        ],
+      },
+      stage: {
+        text: 'I learned the Vance Sequence at fourteen. I asked its author to sign my copy. He did. Then he looked at it for a long time and told me to keep the charts somewhere the Factor would not look.\n\nI have been keeping them under the pump-house floor for a year. I think about them every shift.',
+        choices: [{ t: 'I need the coil.', to: 'coil', tag: 'quest' }],
+      },
+      coil: {
+        text: 'Take the charts. The coil is in Depot Three, past the pump-hall. The Legionnaire there murmurs about a blue jug. Don\'t listen to it long.\n\nAnd if you see him — tell him I kept the copy. Tell him I read the margin.',
+        choices: [
+          { t: 'I will tell him.', to: 'give', tag: 'quest', do: g => { g.flag('tobiah_met', 1); g.give('charts', 1); g.stage('mq', 3); g.unlock('tobiah'); g.flag('depot_open', 1); } },
+          { t: 'What does the margin say?', to: 'margin', tag: 'lore' },
+        ],
+      },
+      margin: {
+        text: '<i>On failure of the hold, slippage is to be absorbed by the source.</i>\n\nSource: Cantor, local, one. He wrote it in his own hand and then he signed my copy. I keep thinking about the order of those two facts.',
+        choices: [{ t: 'I will get the coil.', to: 'give', tag: 'quest', do: g => { g.flag('tobiah_met', 1); g.give('charts', 1); g.stage('mq', 3); g.unlock('tobiah'); g.flag('depot_open', 1); } }],
+      },
+      give: {
+        text: 'Depot Three is through the pump-hall, west side. The Legionnaire walks when it hears boots.\n\nIf you break the lock on the stores, the bell will know. Do it quickly.',
+        next: null,
+      },
+      again: {
+        text: 'The stores are west, past the pump-hall. If the bell has started, it is already awake.\n\nI will keep the pumps running. It is what I am good for.',
+        choices: [{ t: 'Thank you, Tobiah.', to: null }],
+      },
+    },
+  };
+
+  // ---- Finale -------------------------------------------------------------
+  // Opens on its own when the Wearer falls.
+  D.finale = {
+    start() { return 'wake'; },
+    nodes: {
+      wake: {
+        text: 'The bore is silent. Green light leaks out of the casing and dies on the floor. Lyra comes down the shaft stairs with her collar still on, and Kaelen is at the wire with his glass arm shaking, and the whole Root-vault is holding its breath.\n\n<i>Choose. This is the one the Reach will remember.</i>',
+        choices: [
+          { t: 'Sing the fifth with Lyra. Break the bore and save them both.', to: 'save', tag: 'quest', do: g => { g.flag('ending_save', 1); } },
+          { t: 'Keep Kaelen off the wire. Let Lyra finish the Rite.', to: 'rite', tag: 'quest', do: g => { g.flag('ending_rite', 1); } },
+          { t: 'Take Vosk\'s writ. Keep the engine, and the town fed.', to: 'consortium', tag: 'quest', if: g => g.flag('vosk_deal'), do: g => { g.flag('ending_consortium', 1); } },
+          { t: 'Say nothing. Let them choose.', to: 'silent', tag: 'quest', do: g => { g.flag('ending_save', 1); } },
+        ],
+      },
+      save: {
+        text: 'You put your voice under hers. The fifth falls, and the bore takes the turn, and the bit snaps somewhere deep in the rock with a sound like a bell being unmade.\n\nKaelen pulls his hand off the wire. Lyra keeps singing until there is nothing left to sing against, and then she is hoarse, and alive, and holding your sleeve like a woman on a pier.',
+        next: null,
+      },
+      rite: {
+        text: 'You hold Kaelen back. He fights you for a moment, and then he does not. The Rite finishes its four hours. The Root goes quiet in the way a patient goes quiet.\n\nLyra comes off the wire hoarse and hollow-eyed. The Consortium\'s light burns in the Reach for another forty years. Oakhaven eats. You do not know what to do with your hands.',
+        next: null,
+      },
+      consortium: {
+        text: 'You show the writ. Kaelen looks at it, and then at you, and something in his face closes like a door.\n\nLyra finishes the Rite. The Root is bled to the edge of sleep. In the spring the Consortium re-cuts the bore and the town eats, and the Cantor does not sing again, and the Reach is very quiet in a way that has nothing to do with the Hush.',
+        next: null,
+      },
+      silent: {
+        text: 'Lyra looks at you. Kaelen looks at you. The moment stretches, and then Lyra makes the choice with her own mouth, the way she has made every other one.\n\nShe sings the fifth. The bore breaks. The Reach will say a traveler stood by and let a Cantor spend her voice. They will also say the town was still standing in the morning.',
+        next: null,
+      },
+    },
+  };
+
+  // ---------------------------------------------------------------- bestiary
+  const ENEMIES = {
+    hound: {
+      name: 'Cacophony Hound', kind: 'hound', hp: 70, dmg: 11, speed: 132, xp: 28,
+      aggro: 260, reach: 46, poise: 22, radius: 20, height: 52,
+      look: { body: '#2b2522', mane: '#6e2a22', ember: '#ff8a4a', eye: '#ffd27a' },
+      desc: 'Static with appetite. Up close you can hear screaming inside it.',
+      tell: 'It gathers itself low before it leaps. Sidestep, do not back away.',
+    },
+    legionnaire: {
+      name: 'Carillon Legionnaire', kind: 'humanoid', hp: 160, dmg: 18, speed: 66, xp: 55,
+      aggro: 230, reach: 78, poise: 46, radius: 24, height: 104,
+      look: { armor: '#8f8a7e', bell: '#a8863f', cloth: '#4a2e28', core: '#8ee6d2', weapon: 'halberd' },
+      desc: 'A bell-shaped helm. Stand close and you can hear someone murmuring inside.',
+      tell: 'The halberd comes around in a wide arc. Roll through it, not away.',
+    },
+    proctor: {
+      name: 'Catalogue Proctor', kind: 'caster', hp: 90, dmg: 13, speed: 74, xp: 42,
+      aggro: 330, reach: 210, poise: 26, radius: 22, height: 100,
+      look: { robe: '#4e4b48', mask: '#c9c6bd', silver: '#b7c0c5', press: '#8ee6d2' },
+      desc: 'Grey oilcloth, silver mesh, a hand-press tuned to 741.',
+      tell: 'It raises the press before it fires. Break line of sight or close the distance.',
+    },
+    golem: {
+      name: 'Steam Golem', kind: 'golem', hp: 280, dmg: 26, speed: 48, xp: 110,
+      aggro: 250, reach: 66, poise: 80, radius: 30, height: 118,
+      look: { iron: '#5a5650', brass: '#a8863f', steam: '#d8d2c4', gear: '#8c6a3a' },
+      desc: 'A boiler on legs. It vents when it is about to swing.',
+      tell: 'The vent is the tell. Step out of the ring before the slam lands.',
+    },
+    quiet: {
+      name: 'A Quiet', kind: 'quiet', hp: 150, dmg: 20, speed: 58, xp: 70,
+      aggro: 300, reach: 60, poise: 40, radius: 24, height: 108,
+      look: { void: '#141318', pale: '#cfc8bd', edge: '#8a7fd0' },
+      desc: 'A hole in the world. Glass shot cannot ring inside it. Iron can.',
+      tell: 'It silences voice within its reach. Fight it with the blade.',
+    },
+    mite: {
+      name: 'Cacophony Swarm', kind: 'swarm', hp: 26, dmg: 6, speed: 126, xp: 12,
+      aggro: 190, reach: 34, poise: 8, radius: 14, height: 26,
+      look: { body: '#2a211e', ember: '#ff9a5a' },
+      desc: 'Mites and leeches. They strip a room of sound.',
+      tell: 'They come in numbers. Keep moving.',
+    },
+    wearer: {
+      name: 'The Wearer', kind: 'boss', hp: 1600, dmg: 30, speed: 82, xp: 900,
+      aggro: 900, reach: 96, poise: 140, radius: 34, height: 128,
+      look: { body: '#2a2724', coat: '#3f3a34', glass: '#77e4d2', mask: '#cfc8bd', core: '#c0a6ff' },
+      desc: 'It wears Tobin Ashgrove. It has been practising your voice.',
+      tell: 'When it stops moving, it is listening for you. Break the line.',
+    },
+  };
+
+  const SPAWNS = [
+    { zone: 'reach', type: 'hound', pos: [1770, 2180], pack: 3, elite: false },
+    { zone: 'reach', type: 'hound', pos: [980, 1260], pack: 3 },
+    { zone: 'reach', type: 'legionnaire', pos: [620, 1700], patrol: 130 },
+    { zone: 'reach', type: 'proctor', pos: [2450, 1820] },
+    { zone: 'reach', type: 'mite', pos: [1500, 900], pack: 4 },
+    { zone: 'reach', type: 'quiet', pos: [3230, 1320] },
+    { zone: 'depot', type: 'legionnaire', pos: [980, 470], elite: true, name: 'Tamsin Reed' },
+    { zone: 'depot', type: 'mite', pos: [640, 820], pack: 4 },
+    { zone: 'grove', type: 'quiet', pos: [2010, 1520] },
+    { zone: 'grove', type: 'quiet', pos: [1120, 780] },
+    { zone: 'grove', type: 'hound', pos: [2460, 1980], pack: 2 },
+    { zone: 'deepgrove', type: 'hound', pos: [1420, 1320], pack: 3 },
+    { zone: 'deepgrove', type: 'wearer', pos: [1100, 470], boss: true },
+  ];
+
+  // ---------------------------------------------------------------- world anchors
+  const ZONES = {
+    oakhaven: {
+      name: 'Oakhaven', sub: 'inside the Hedge', kicker: 'The Resonant Reach',
+      w: 3000, h: 2200, ambience: 'town', music: 'town', light: 0.42, weather: 'clear',
+      entry: [1500, 1980], lamp: [1500, 1140],
+    },
+    reach: {
+      name: 'The Long Common', sub: 'beyond the Hedge', kicker: 'The Resonant Reach',
+      w: 3800, h: 2900, ambience: 'meadow', music: 'wild', light: 0.38, weather: 'leaves',
+      entry: [1900, 2700], lamp: [1900, 2620],
+    },
+    depot: {
+      name: 'Depot Three', sub: 'the Oakhaven works', kicker: 'Consortium of Bores',
+      w: 1600, h: 1200, ambience: 'cave', music: 'cave', light: 0.04, weather: 'none',
+      entry: [220, 1040], lamp: [210, 1000],
+    },
+    grove: {
+      name: 'Whisper-Grove', sub: 'the drowned marble capital', kicker: 'The Spectral Woods',
+      w: 3200, h: 2600, ambience: 'grove', music: 'grove', light: 0.3, weather: 'petals',
+      entry: [240, 2260], lamp: [380, 2180],
+    },
+    deepgrove: {
+      name: 'The Deep Grove', sub: 'the Stool and the Casing', kicker: 'Greenroot Wood',
+      w: 2400, h: 2200, ambience: 'deep', music: 'deep', light: 0.14, weather: 'fireflies',
+      entry: [1180, 2020], lamp: [1160, 1900],
+    },
+  };
+
+  const LAMPS = [
+    { zone: 'oakhaven', pos: [1500, 1140], name: 'Oakhaven square' },
+    { zone: 'oakhaven', pos: [1190, 1470], name: "Lyra's house" },
+    { zone: 'oakhaven', pos: [1465, 250], name: 'North Gate' },
+    { zone: 'reach', pos: [1900, 2620], name: 'The Hedge gate' },
+    { zone: 'reach', pos: [2610, 1080], name: "Kaelen's hut" },
+    { zone: 'reach', pos: [640, 2010], name: 'The quarry adit' },
+    { zone: 'reach', pos: [910, 880], name: 'The Grey Wethers' },
+    { zone: 'depot', pos: [210, 1000], name: 'Depot stair' },
+    { zone: 'grove', pos: [400, 2180], name: 'The marble arch' },
+    { zone: 'grove', pos: [1600, 1580], name: 'The Sunken Court' },
+    { zone: 'deepgrove', pos: [1160, 1900], name: 'The gap in Greenroot' },
+    { zone: 'deepgrove', pos: [1100, 760], name: 'The Casing' },
+  ];
+
+  const GATES = [
+    { zone: 'oakhaven', pos: [1500, 170], to: 'reach', tx: 1900, ty: 2700, label: 'North Gate', need: 'gate_open', lockedText: 'The gate is barred. Harrow keeps the key.' },
+    { zone: 'reach', pos: [1900, 2790], to: 'oakhaven', tx: 1500, ty: 2050, label: 'Oakhaven', back: true },
+    { zone: 'reach', pos: [520, 2070], to: 'depot', tx: 240, ty: 1040, label: 'Depot Three', need: 'depot_open', lockedText: 'The adit is sealed with a Consortium lock. Kaelen spoke of a headframe.' },
+    { zone: 'depot', pos: [130, 1060], to: 'reach', tx: 640, ty: 2050, label: 'The headframe', back: true },
+    { zone: 'reach', pos: [3580, 2380], to: 'grove', tx: 260, ty: 2240, label: 'The marble arch', need: 'grove_open', lockedText: 'The arch is cold and sings a note you cannot hold. Perhaps Sable knows it.' },
+    { zone: 'grove', pos: [150, 2300], to: 'reach', tx: 3480, ty: 2360, label: 'Back to the Reach', back: true },
+    { zone: 'reach', pos: [1900, 160], to: 'deepgrove', tx: 1180, ty: 2040, label: 'The Deep Grove', need: 'deepgrove_open', lockedText: 'The gap in the oaks closes as you approach. The wood is not letting you in.' },
+    { zone: 'deepgrove', pos: [1180, 2100], to: 'reach', tx: 1900, ty: 300, label: 'Out of the wood', back: true },
+  ];
+
+  const PICKUPS = [
+    // oakhaven
+    { zone: 'oakhaven', item: 'herb', n: 1, pos: [860, 760], respawn: 2 },
+    { zone: 'oakhaven', item: 'herb', n: 1, pos: [2010, 1320], respawn: 2 },
+    { zone: 'oakhaven', item: 'tallow', n: 1, pos: [740, 1380], respawn: 3 },
+    { zone: 'oakhaven', item: 'thread', n: 1, pos: [980, 900], respawn: 3 },
+    { zone: 'oakhaven', item: 'sovereigns', n: 6, pos: [2320, 640], respawn: 5 },
+    // reach
+    { zone: 'reach', item: 'reed', n: 2, pos: [2540, 1920], respawn: 2 },
+    { zone: 'reach', item: 'herb', n: 1, pos: [1440, 1320], respawn: 2 },
+    { zone: 'reach', item: 'herb', n: 1, pos: [2220, 2360], respawn: 2 },
+    { zone: 'reach', item: 'flint', n: 2, pos: [820, 1980], respawn: 3 },
+    { zone: 'reach', item: 'flint', n: 1, pos: [1150, 2260], respawn: 3 },
+    { zone: 'reach', item: 'tallow', n: 1, pos: [2860, 1720], respawn: 3 },
+    { zone: 'reach', item: 'hide', n: 1, pos: [980, 1460], respawn: 3 },
+    { zone: 'reach', item: 'hushwool', n: 1, pos: [3150, 880], respawn: 4 },
+    { zone: 'reach', item: 'brass', n: 1, pos: [640, 1820], respawn: 4 },
+    { zone: 'reach', item: 'sovereigns', n: 12, pos: [2110, 640], respawn: 6 },
+    { zone: 'reach', item: 'glass', n: 1, pos: [520, 2140], respawn: 5 },
+    // grove
+    { zone: 'grove', item: 'glass', n: 1, pos: [2210, 1420], respawn: 5 },
+    { zone: 'grove', item: 'silver', n: 1, pos: [1180, 1700], respawn: 5 },
+    { zone: 'grove', item: 'herb', n: 2, pos: [2420, 1900], respawn: 2 },
+    { zone: 'grove', item: 'sovereigns', n: 18, pos: [1820, 820], respawn: 6 },
+    // deep grove
+    { zone: 'deepgrove', item: 'glass', n: 2, pos: [1460, 900], respawn: 6 },
+    { zone: 'deepgrove', item: 'herb', n: 2, pos: [820, 1300], respawn: 3 },
+  ];
+
+  const BENCH = { zone: 'oakhaven', pos: [740, 1300] };
+  const STONES = {
+    zone: 'reach', center: [900, 900],
+    list: [
+      { pos: [820, 840], note: 'C', n: 1 },
+      { pos: [900, 790], note: 'E', n: 2 },
+      { pos: [980, 850], note: 'G', n: 3 },
+      { pos: [860, 960], note: 'A', n: 4 },
+      { pos: [950, 970], note: 'D', n: 5 },
+    ],
+    order: [3, 1, 5, 2, 4],
+  };
+  const CRATES = { zone: 'oakhaven', pos: [2380, 760] };
+  const BOSS_GATE = { zone: 'deepgrove', pos: [1100, 560], need: 'coil_done' };
+
+  const SIGNS = [
+    { zone: 'oakhaven', pos: [1550, 1700], text: 'OAKHAVEN. North Gate, and the road beyond.' },
+    { zone: 'reach', pos: [1860, 2480], text: 'THE LONG COMMON. Quarry road west. Greenroot north. Hold the Narrow.' },
+    { zone: 'grove', pos: [360, 2180], text: 'WHISPER-GROVE. Walk softly. The water remembers.' },
+  ];
+
+  // ---------------------------------------------------------------- codex
+  const CODEX = {
+    oakhaven: { title: 'Oakhaven', body: 'Capital of the Resonant Reach, under the seal of a queen who has been dead a hundred and forty years. Since 417 the Consortium has milked the Growth Anchor\'s root from the quarry, and the law has gone soft. Saplings split cobbles overnight.' },
+    hedge: { title: 'The Hedge', body: 'Planted in 417 after the first hounds came. Three men deep of thorn and packed wool. It keeps the Narrow for us. But at the dead hour it has started to speak in the voices of our dead. Never answer it. Answering tells it you are there.' },
+    narrow: { title: 'The Narrow', body: 'Too loud brings the hounds, too still brings the Hush. Mortals live in the band between two predators. Speak in a murmur. Keep a hush-lamp lit so no room ever goes silent.' },
+    cacophony: { title: 'The Cacophony', body: 'What song becomes when the Hush bites it. They hunt voices because every voice is a small song, and they wear what they eat. Aether-Glass breaks them. They will not cross the glassed.' },
+    hush: { title: 'The Hush', body: 'It is not empty. It is a silence that is alive, patient, and hungry, and it does not kill what it takes. It digests. Where a law thins, the Hush leans in.' },
+    root: { title: 'The Root', body: 'The Root of the Growth Anchor, 174 Hz. The Spire is the tower you can see; the Anchor is what is inside it, and the Root is where it drinks. There is something singing down there, a lullaby, and it keeps losing the tune.' },
+    glass: { title: 'Aether-Glass', body: 'Crystallized song: a Chorister\'s voice bled out and set. Every tanker of fuel is part god. Raw glass crystallizes flesh in four stages: ringing, frost, set, heartglass.' },
+    rite: { title: 'The Rite of Pure Unison', body: 'A four-hour unison hold at 174 Hz, sung at the casing with a collar and a wire. The Vance Sequence, Revision Seven, Stage Nine. Source: Cantor, local. They did the same thing at the Dawning Spire in 412 and the Light let go.' },
+    lyra: { title: 'Lyra Ashgrove', body: 'Cantor of Oakhaven. She sings the births and the burials. Her father was taken in 417. A martyr, she says, is just a musician who gave up before the coda.' },
+    kaelen: { title: 'Kaelen Vance', body: 'Chief Resonant Engineer of the Consortium by twenty-seven. He calibrated the bore at the Dawning Spire. His left arm is Light-glass, Stage Three and spreading; anyone who knows glass can read his past off his skin.' },
+    sable: { title: 'Sable', body: 'A scribe of the Silent Veil, which should not exist; the Veil was folded into the Catalogue years ago. She keeps a copy-book of names the Office has not entered yet. The proctors want it back.' },
+    catalogue: { title: 'The Catalogue', body: 'Formerly the Silent Veil. Registrar-General Quist runs the harvest-houses where people are Unnamed: a hand-press tuned to 741, eight seconds of contact. What remains is a Hollow, repeating the last thing it did.' },
+    flume: { title: 'The Chlorophyll Flume', body: 'The green river. It carries Growth-water down from the Anchor\'s country to the orchards. It has been running sweeter and faster since 417, which is not good news. What it carries, it also carries voices in.' },
+    wethers: { title: 'The Grey Wethers', body: 'A flock of grey stones in the grass, each with a note of its own. Knock them in the drovers\' call and the whole flock answers. In a high wind, it sounds by itself.' },
+    grove: { title: 'Whisper-Grove', body: 'The drowned marble capital of the Spectral Woods. Lilac stone, shallow water, statues that are not quite drowned. The Dawning Spire still holds its note above the Sunken Court.' },
+    kestrel: { title: 'The Drift-Kestrel', body: 'A skyship at the mooring mast. Captain Vane, late of the Wave-Cutter, Rust Coast. Twelve crates in his hold for the quarry garrison, and at the dead hour the crates say names.' },
+    orla: { title: 'Orla Hale', body: 'Rooted into her chair on the lane behind the tannery. Her son Davin sang a harvest song at the Boar and something with nobody inside it sang it back.' },
+    davin: { title: 'The Fourth Line', body: 'Davin Hale sang his mother\'s harvest song at the Boar on a Driftday. The hounds sang it back, all the lines, even the fourth. That was the last anyone saw of him.' },
+  };
+
+  // ---------------------------------------------------------------- endings
+  const ENDINGS = {
+    save: {
+      kicker: 'Chronicle I · The Fifth',
+      title: 'The Bore Is Broken',
+      paras: [
+        'The bit snaps at the root of the world, and the note it was holding lets go all at once. Green light goes up the shaft like a flock startled out of grass. In Oakhaven, every window rattles and every dog barks once and then thinks better of it.',
+        'Lyra comes home hoarse. She cannot hold the tending note for six weeks, and when it comes back it is lower than it was, and she says that is fitting: the Reach has a new register now, one the Consortium did not write down.',
+        'Kaelen walks through the North Gate in daylight for the first time in eleven years. Harrow does not bar it after him. The Hedge says his name that night, very softly, and he does not answer.',
+        'The Consortium does not re-cut the bore. The Church does not hold the Rite. Oakhaven eats its seed corn, and then its neighbours\' seed corn, and then— in the spring— something new. Springs do that.',
+      ],
+    },
+    rite: {
+      kicker: 'Chronicle I · The Long Hold',
+      title: 'The Rite Is Kept',
+      paras: [
+        'Four hours is a long time to listen to a town hold its breath. At the end of it the Root is quiet, and the light in the Reach is steady, and the Consortium\'s engines go on turning.',
+        'Lyra comes off the wire with a hand at her throat. She does not sing at the burial that week. She stands at the back with the collar still in her pocket, and when the cantor from Greenroot offers to take the note, she lets her.',
+        'Oakhaven eats through the winter. The Rite is written down as a success. In the accounts, Stage Nine has no margin, and the margin was the only honest sentence in the book.',
+        'You did what an adult would do. You keep telling yourself that. On quiet evenings, the telling is louder than the wind.',
+      ],
+    },
+    consortium: {
+      kicker: 'Chronicle I · The Yield',
+      title: 'The Engine Is Kept',
+      paras: [
+        'The writ is sealed in red wax. The Consortium re-cuts the bore in the spring, and the lights of the Reach burn brighter than they have in a decade, and the Factor sends you a case of Rust Coast rum with a note that says <i>arithmetic</i>.',
+        'Kaelen does not come through the gate. He sends his tools up to the Conservatory in a crate and stays in the hut, and when the glass reaches his heart they say he hums. They say it is almost in tune.',
+        'Lyra keeps her voice. She uses it for the burials. She does not use it for the Rite again, and when the Consortium asks, the Governor says the Cantor is resting, and the Governor is not lying.',
+        'Oakhaven is fed. The Reach is lit. Somewhere under the quarry the Root learns the shape of the collar, and holds the note it is given, and does not ask its question again.',
+      ],
+    },
+  };
+
+  // ---------------------------------------------------------------- misc
+  const AMBIENT = {
+    oakhaven: [
+      'A bell rings somewhere, once, and is cut off.',
+      'Two children run past with a hoop and a stick, laughing until they remember to be quiet.',
+      'The smell of the tannery crosses the square, then the smell of bread.',
+      'A proctor stands very still at the corner, writing in a book.',
+      'Somewhere a woman hums the root note, under her breath, too low to punish.',
+    ],
+    reach: [
+      'The Flume runs overhead in its grown channel, a green line against the dusk.',
+      'A hawk turns over the common, and the grass bends away from the wind.',
+      'Something moves in the hound-bed hollow and then stops moving.',
+      'The stones stand in the grass like sheep lying down.',
+    ],
+    grove: [
+      'The water takes the light and gives it back a different colour.',
+      'A statue turns its head a fraction, or the light does.',
+      'Petals come down from nowhere and settle on the Sunken Court.',
+      'The Spire hums a note you feel in your teeth.',
+    ],
+    deepgrove: [
+      'The oaks lean in, listening.',
+      'A ring of pale mushrooms has come up around the Stool in the last hour.',
+      'Something under the roots is sending in no key the Octave uses.',
+    ],
+  };
+
+  const CONTROLS = [
+    ['Move', 'W A S D'], ['Look / aim', 'Mouse'], ['Strike', 'Left mouse'], ['Heavy', 'Hold left mouse'],
+    ['Guard / parry', 'Right mouse'], ['Dodge roll', 'Space'], ['Songs', 'Q'], ['Interact', 'E'],
+    ['Lock on', 'Tab'], ['Tonic', '1'], ['Honey', '2'], ['Companion', 'F / X'], ['Menu', 'Esc'], ['Map', 'M'],
+  ];
+
+  return {
+    CALLINGS, ITEMS, RECIPES, SKILLS, QUESTS, NPCS, CROWD, DIALOGUES: D, ENEMIES, SPAWNS,
+    ZONES, LAMPS, GATES, PICKUPS, BENCH, STONES, CRATES, BOSS_GATE, SIGNS, CODEX, ENDINGS,
+    AMBIENT, CONTROLS,
+  };
+})();

@@ -1,0 +1,187 @@
+[
+  {
+    "id": "blade",
+    "name": "Glass-Hand",
+    "hz": "174 Hz",
+    "desc": "A bore-hand of the Consortium, from a works far from the Reach, whose left hand took raw seam glass in a bad hour underground. The glass drinks what it breaks, and the tideline climbs for it. You keep the hand wrapped. It does not help as much as you would like.",
+    "bio": "You worked a bore-head for the Consortium at a works far from the Reach. One night shift a seam broke wrong, and the glass came out of the rock raw and found your left hand before you could take it back. By morning the hand was ringing. By the month's end the glass had climbed past the wrist, and the works paid you off in scrip and wrote it down as an accident. Then word came that the Oakhaven works had lost two shifts and would take on anybody who knew a bore. You came up the Greenroot road with the hand wrapped in sacking and a works chit in your coat.",
+    "summary": "Front-line fighter and living tuning fork. High Strength and Endurance, an innate glass arm that breaks the Cacophony, and a short song-list. Close the distance, keep the noise down, and let the tideline pay for every victory.",
+    "attrs": {
+      "Strength": 60,
+      "Intelligence": 55,
+      "Willpower": 50,
+      "Agility": 45,
+      "Endurance": 60,
+      "Personality": 35,
+      "Speed": 45,
+      "Luck": 40
+    },
+    "hp": 30,
+    "voice": 10,
+    "glass": true,
+    "weapons": [
+      "sword",
+      "glass"
+    ],
+    "songs": [
+      "murmur"
+    ],
+    "pellets": 4,
+    "skills": "Long Blade, Glasswork, Engineering"
+  },
+  {
+    "id": "cantor",
+    "name": "Cantor",
+    "hz": "174 Hz",
+    "desc": "A cantor of a parish down the Greenroot road, taught by an old orchard-cantor before the reeds went. You sing the dead down, the fevers out and the lost home, always inside the Narrow. You have never picked up a sword and you will not start now.",
+    "bio": "An old orchard-cantor taught you, in a parish down the Greenroot road: the tending note, the falling fifth, the jar against the throat, and how to hold a note under your breath where the hounds cannot hear it. She is buried there now. So, one house at a time, is most of the parish; the ones who lived went north to the work. You followed them, because they had nobody else to sing for them. You have never carried a blade. When people ask what you do, you say you keep the door open between the living and the rest.",
+    "summary": "Singer, healer and crowd-quieter. High Willpower and Personality, the deepest song-list and the most Voice, but little health. Stay behind the blade, mend what is broken, and spend your voice where it changes the room.",
+    "attrs": {
+      "Strength": 35,
+      "Intelligence": 55,
+      "Willpower": 70,
+      "Agility": 45,
+      "Endurance": 45,
+      "Personality": 65,
+      "Speed": 45,
+      "Luck": 45
+    },
+    "hp": 20,
+    "voice": 40,
+    "glass": false,
+    "weapons": [
+      "hands",
+      "pistol"
+    ],
+    "songs": [
+      "murmur",
+      "tending",
+      "fifth",
+      "root"
+    ],
+    "pellets": 9,
+    "skills": "Law-song, Mending, Etiquette"
+  },
+  {
+    "id": "corsair",
+    "name": "Corsair",
+    "hz": "639 Hz",
+    "desc": "Rust Coast, by way of the air. A hand off a Free Captains' crew, put down inland and not sent for. You count, you judge rope and angles, and you carry glass shot that costs a sovereign a pellet.",
+    "bio": "You have signed on with seven crews and left six of them in ports you cannot pronounce. The seventh lent you to a Consortium freighter for one inland run, green and black and in a hurry, and the freighter put you down at a mast in the Reach and lifted without you. Nobody has come back for you. You count because counting is the only prayer that has ever answered you: casks, cartridges, shares, the miles to salt water. The glass shot in your pouch is worth more than the clothes you stand in.",
+    "summary": "Skirmisher and gunhand. High Agility and Speed, a short sword and a pistol, and the largest pouch of glass shot of any calling. Hit first, move often, and never let anything corner you in a corridor.",
+    "attrs": {
+      "Strength": 50,
+      "Intelligence": 45,
+      "Willpower": 40,
+      "Agility": 65,
+      "Endurance": 50,
+      "Personality": 55,
+      "Speed": 60,
+      "Luck": 55
+    },
+    "hp": 25,
+    "voice": 12,
+    "glass": false,
+    "weapons": [
+      "sword",
+      "pistol"
+    ],
+    "songs": [
+      "murmur"
+    ],
+    "pellets": 12,
+    "skills": "Short Blade, Firearms, Streetwise"
+  },
+  {
+    "id": "archivist",
+    "name": "Catalogue Clerk",
+    "hz": "741 Hz",
+    "desc": "A conscripted clerk of the Office of the Catalogue who walked away from a harvest-house. You know what the glass cores are. You can read a Legionnaire's name off its bell. You know the forms, because you filled them in.",
+    "bio": "The Office took you young, gave you a clean coat and a desk, and taught you to copy a name without reading it. You read them anyway. The first was a woman of sixty-one, entered as a subject, whose hand you recognised from a letter in your mother's kitchen. You copied for two more years. Then one morning you left the pen on the desk and the coat on its peg, and walked out of the harvest-house gate with nothing of the Office's but what you remember. You keep a copy-book of your own now, an ordinary one, and write in it what you saw.",
+    "summary": "Lore-keeper and debuffer. The highest Intelligence, three glass fragments at the start, and songs that name what is hunting you. Fragile in a stand-up fight, invaluable before one: read the room before it reads you.",
+    "attrs": {
+      "Strength": 35,
+      "Intelligence": 75,
+      "Willpower": 60,
+      "Agility": 45,
+      "Endurance": 40,
+      "Personality": 50,
+      "Speed": 45,
+      "Luck": 50
+    },
+    "hp": 18,
+    "voice": 30,
+    "glass": false,
+    "weapons": [
+      "hands",
+      "pistol"
+    ],
+    "songs": [
+      "murmur",
+      "tending",
+      "name"
+    ],
+    "pellets": 7,
+    "skills": "Ledger-craft, Lore, Resonance"
+  },
+  {
+    "id": "penitent",
+    "name": "Flambeau Penitent",
+    "hz": "285 Hz",
+    "desc": "You carried for the Flambeaux, at a chapter far from the Reach, and held no rank. You walked behind the fire for eleven years. After one Rite you stopped. You still know every word of the Pure Note, and you say none of them.",
+    "bio": "You were the one who carried, not the one who decided where the fire went. That was the comfort, and you took it for eleven years. Then a Rite in a far parish went wrong, and the chapter wrote it down as right, and you stood in the ash with a child's shoe in your hand and the Pure Note still ringing in your teeth. You keep the ash in a jar. You have not decided whether it is a relic or a confession. You left the chapter that week and came west by the back roads.",
+    "summary": "Armoured zealot and glass-fire caster. Strong Willpower and Endurance, a bell-bronze mace that rings against the Cacophony, and Doctrine to hold a party together. Slow and loud, but hard to put down.",
+    "attrs": {
+      "Strength": 55,
+      "Intelligence": 50,
+      "Willpower": 65,
+      "Agility": 40,
+      "Endurance": 55,
+      "Personality": 45,
+      "Speed": 40,
+      "Luck": 35
+    },
+    "hp": 26,
+    "voice": 25,
+    "glass": false,
+    "weapons": [
+      "sword",
+      "hands"
+    ],
+    "songs": [
+      "murmur",
+      "fifth"
+    ],
+    "pellets": 3,
+    "skills": "Blunt Weapon, Doctrine, Glass-fire"
+  },
+  {
+    "id": "quarry",
+    "name": "Quarry-Hand",
+    "hz": "396 Hz",
+    "desc": "A stonecutter from another quarry, come to the Oakhaven works because they have lost two shifts and are taking on hands. Strong back, short list of friends.",
+    "bio": "You cut millstones and lintels in a quarry down the Flume until the Consortium bought it and stopped wanting stone. You know the sound rock makes before it goes, the smell of wet clay, and how to read a face for the line it will split on. Then word came that the Oakhaven works had lost two shifts and three bore-heads, and were paying scrip to anyone who would ride the cage. Nobody said what had happened to the two shifts. You came anyway. Scrip is scrip.",
+    "summary": "The tank. The highest Strength and Endurance and the biggest health pool, with a sword and a head for climbing. No pistol, few pellets and almost no songs: solve it with muscle and let the singers handle the rest.",
+    "attrs": {
+      "Strength": 70,
+      "Intelligence": 40,
+      "Willpower": 45,
+      "Agility": 50,
+      "Endurance": 70,
+      "Personality": 40,
+      "Speed": 50,
+      "Luck": 40
+    },
+    "hp": 36,
+    "voice": 8,
+    "glass": false,
+    "weapons": [
+      "sword"
+    ],
+    "songs": [
+      "murmur"
+    ],
+    "pellets": 2,
+    "skills": "Axe, Climbing, Endurance"
+  }
+]

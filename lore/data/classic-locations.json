@@ -1,0 +1,110 @@
+{
+  "PLACES": {
+    "The Boar & Dulcimer": "tavern",
+    "Lyra's house": "lyra_house",
+    "The Greenhall": "greenhall",
+    "Rooke's surgery": "surgery",
+    "The North Gate": "gate",
+    "The mooring mast": "mast",
+    "Orla Hale's house": "orla_house",
+    "The market": "market",
+    "The Carders' mill": "mill",
+    "The Chapel of the Carillon": "chapel",
+    "The Flume crossing": "flume",
+    "Tannery Row": "tannery",
+    "The tannery culvert": "culvert"
+  },
+  "PLACES_WG": {
+    "The Kestrel's mast-ladder": [
+      24.5,
+      45
+    ],
+    "The Sunken Court": [
+      24.5,
+      22.5
+    ],
+    "The Cloister of the Lost Choir": [
+      19.5,
+      8.5
+    ],
+    "The Malting (the Office's harvest-house)": [
+      31,
+      5.5
+    ],
+    "Halder Wick's table": [
+      32.5,
+      22.5
+    ],
+    "The Sunken Stair (the Catacombs)": [
+      8.5,
+      20.5
+    ],
+    "The Wick house": [
+      37.5,
+      15.5
+    ]
+  },
+  "PLACES_DW": {
+    "The Kestrel (the crash)": [
+      27.5,
+      42.5
+    ],
+    "The Mausoleum of Chords": [
+      27.5,
+      10.5
+    ],
+    "The Office cutter": [
+      45.5,
+      24.5
+    ],
+    "The weaver nests": [
+      9.5,
+      40.5
+    ],
+    "The sexton's yard": [
+      10.5,
+      16.5
+    ],
+    "The hush-lamp shrine": [
+      45.5,
+      45.5
+    ],
+    "The bell-tower (in the Mausoleum)": [
+      27.5,
+      10.5
+    ],
+    "The singing child (north-west, past the pools)": [
+      6,
+      5
+    ],
+    "The north-east cart-track": [
+      47,
+      8
+    ]
+  },
+  "RUMOURS": [
+    "The grey men at the gate are proctors from the Catalogue. They are looking for a woman with a book. She is outside the Hedge, east of Kaelen's hut. Do not tell them I said so.",
+    "There's a scribe in the mist reading names off the dead Legion. They say she can give a Hollow its name back. They say it costs her something.",
+    "Jabez Barker on Tannery Row oils his leather so it never creaks. Worth it, if you mean to walk anywhere at night.",
+    "Captain Vane will sell you anything off the Kestrel that isn't nailed down. Crossbows. Axes. Opinions.",
+    "The Factor keeps Consortium brigandine and a steam-maul in Greenhall. At Consortium prices, naturally.",
+    "Orrin Pale the sexton sells what the old watch left in the crypt. Ask him quietly; he is used to quiet.",
+    "Old Tam has a coat of the Hedge's own wool. You walk in it like a held breath. He doesn't sell it to just anyone.",
+    "Pim Carder put out roots on Rootday. Bettany hummed him through it. The Grafters have not been told. Do not tell them.",
+    "Old Harrow swears the Hedge whistled the falling fifth last night. Exactly right. Nobody taught it that.",
+    "The baker says her bread rose until the oven split. Burl-sickness in the dough, she says, as if dough could sicken.",
+    "A skyship came in off the Rust Coast with twelve crates for the garrison. The crew drink at the Boar and do not talk about the cargo.",
+    "They say the Church is coming up the Greenroot road under glass-fire, singing. Hymns bring hounds. The Church does not care.",
+    "My fingernails grew a quarter-inch between dusk and dawn. Nobody's remarked on it. Nobody remarks on anything.",
+    "Davin Hale sang his mother's harvest song at the Boar. The hounds sang it back. That was the last anyone saw of Davin.",
+    "The Governor took the Consortium's purse. Again. We eat, and the Root is bled, and the oaks ring like bronze when the wind moves.",
+    "Keep your voice in your chest. Keep your lamp lit. Do not go to the Hedge at the dead hour, whatever it says, whoever it sounds like.",
+    "Tam the night-hummer listens to his dead wife at the Flume crossing. We all know. None of us has the heart to tell him what she is.",
+    "Bettany at the market stall takes coin for tonic but she would rather take eggs. Nobody has eggs. The hens went quiet first.",
+    "The Barker twins went down the culvert after their dog on Driftday last. Jabez Barker still sets a lamp in their window. He keeps the culvert key on a nail.",
+    "The Cantor sang the Tanner boys into the ground side by side, after the bore head went on the platform. Marten and Old Coyle with them. She has not been the same since.",
+    "Nell Carder has not let the boy out of the mill since the Grafters posted the inspection. She says he has a cough. It is not a cough.",
+    "Red was redder when I was a girl. Summers were warmer. Everyone over thirty says so. The young ones think we are mad.",
+    "The dead are buried with bound jaws and a stone on the tongue so they cannot ring. We have not rung a bell in this town since the Synod took them."
+  ]
+}

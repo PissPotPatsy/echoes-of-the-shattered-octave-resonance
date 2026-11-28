@@ -1,0 +1,882 @@
+{
+  "harrow": {
+    "name": "Old Harrow, gate-warden",
+    "sprite": "harrow",
+    "portrait": "harrow",
+    "tier": "low",
+    "scale": 0.93,
+    "greet": {
+      "polite": "Keep your voice down, friend, and welcome to what's left of Oakhaven.",
+      "normal": "Gate's shut after dusk. Keep it low.",
+      "blunt": "You shout like that again and I'll put you out through the thorn myself."
+    },
+    "topics": {
+      "The Hedge": "I've kept a gate in this town eleven years, and this one since they planted the Hedge. Last night it whistled a tune only the Cantor and the Carder boy know. Whistled it exactly right."
+    }
+  },
+  "lyra": {
+    "name": "Lyra Ashgrove, Cantor of Oakhaven",
+    "sprite": "lyra",
+    "portrait": "lyra",
+    "tier": "high",
+    "greet": {
+      "polite": "You came. Sit, keep your voice in your chest. I've a thing to ask that I should not ask anyone.",
+      "normal": "Come in, close the door. The lamp's lit; we can talk.",
+      "blunt": "Lower. Please. There are things in this town that learn from every sound."
+    },
+    "topics": {
+      "Kaelen Vance": "He was my shadow when we were children. He left at seventeen for the Conservatory of Bores and came back with an arm of glass and no words. He lives outside the Hedge because the hounds will not touch him, and because he has decided he does not deserve the inside.",
+      "The Rite": "Stage Nine: a four-hour unison hold at the casing. Source: Cantor, local. That is me. They will put a collar on my throat and a wire through my voice and I will sing the Root to sleep for them, and then they will drink it. Unless we break the bore first.",
+      "Lyra Ashgrove": "A martyr is just a musician who gave up before the coda. I would rather not be either."
+    }
+  },
+  "kaelen": {
+    "name": "Kaelen Vance, the Dissonant Blade",
+    "sprite": "kaelen",
+    "portrait": "kaelen",
+    "tier": "high",
+    "greet": {
+      "polite": "Mind the bed, twenty paces off the door. No sound carries over it for a day. Say what you came to say.",
+      "normal": "The hounds let you past. That means you came quietly. Good.",
+      "blunt": "I don't build things anymore. I just know how they break. What do you want broken?"
+    },
+    "topics": {
+      "The Rite": "Revision Seven. My method, improved in an Arbiterium hand. Stage Nine is a four-hour hold at 174 with a collar and a wire. They did it at the Dawning Spire with forty singers for three hundred days. On the last morning the Light heard its own note held for it, and it asked a question, and it let go. I was there. I failed to stabilize it. That is the lie I tell.",
+      "Aether-Glass": "It drinks what it breaks. Every Legionnaire I put down, the ring gets fuller and the tideline climbs. Three fingers from the shoulder, this morning. When it reaches the heart they call it Heartglass, and you become a humming statue, alive and aware.",
+      "Kaelen Vance": "If I carry all of it, no one else has to. I know what that sounds like. I'm an engineer; I know a bad load path when I draw one.",
+      "The Root": "I laid my hand on it once. The humming stopped and something turned toward me. It is tired. It has been holding a lullaby for ten thousand years and it keeps losing the tune."
+    }
+  },
+  "hetty": {
+    "name": "Hetty Bram of the Boar & Dulcimer",
+    "sprite": "hetty",
+    "portrait": "hetty",
+    "tier": "low",
+    "scale": 0.95,
+    "greet": {
+      "polite": "Sit anywhere that isn't broken. Small beer or smaller. We do not sing in here, not since Davin.",
+      "normal": "Beer's a copper. Rooms are a sovereign. Singing is free and it will get you killed.",
+      "blunt": "I've put bigger men than you out of here for raising their voice. Sit."
+    },
+    "topics": {
+      "The Drift-Kestrel": "Her captain drinks in the corner and laughs too loud at nothing. His crates for the garrison are in his ship's hold, at the mast. I send his supper up the mast-ladder of an evening, and last night, with the hatch open, I swear to you one of them said a name."
+    }
+  },
+  "vane": {
+    "name": "Captain Vane of the Drift-Kestrel",
+    "sprite": "vane",
+    "portrait": "vane",
+    "tier": "high",
+    "greet": {
+      "polite": "Every sailor dies, friend. The trick is to be somewhere else when it happens. Sit; I'm buying, because I'm frightened.",
+      "normal": "Corsair, Rust Coast, retired from the sea on account of the sea. What'll you have?",
+      "blunt": "Ha! You have the look of somebody about to tell me something I already know and have been drinking not to hear."
+    },
+    "topics": {
+      "The Drift-Kestrel": "Bought with money I'd rather not discuss, from people I'd rather not name. She holds eighteen if nobody's fat and she lifts with three tanks.",
+      "Vox-bottles": "I carry one. Labelled with a name I won't say. Almost certainly a fake. I have never unstopped it, and I think about it every night.",
+      "The Catalogue": "Twelve crates of replacement cores for the quarry garrison. I don't ask what's in them. I have been very carefully not asking for two years. It is a skill."
+    },
+    "shop": [
+      {
+        "item": "w_axe"
+      },
+      {
+        "item": "w_crossbow"
+      },
+      {
+        "item": "bolts",
+        "price": 5
+      },
+      {
+        "item": "pellets",
+        "price": 3
+      },
+      {
+        "item": "w_sword"
+      },
+      {
+        "item": "a_buckler"
+      },
+      {
+        "item": "a_hobnails"
+      },
+      {
+        "item": "bottle",
+        "price": 8
+      }
+    ],
+    "markup": 1.1,
+    "shopTalk": {
+      "hello": "Everything off the Kestrel that isn't nailed down, and two things that were. Coin first, friend, I'm superstitious.",
+      "broke": "That's not enough coin for that much sea.",
+      "thanks": [
+        "A fine choice. A worse one would have killed you.",
+        "Drink to it.",
+        "Mind the spike on that; it's for hatches."
+      ],
+      "buys": [
+        "armor",
+        "weapon",
+        "valuable",
+        "consumable"
+      ]
+    }
+  },
+  "rooke": {
+    "name": "Surgeon-Grafter Anselm Rooke",
+    "sprite": "rooke",
+    "portrait": "rooke",
+    "tier": "high",
+    "greet": {
+      "polite": "I have cut more limbs than any butcher in the Reach and done every one with care. Sit. I will not chalk your door today.",
+      "normal": "The sap-mark means past cutting. Now it also means the Inquisitor's list. Keep that to yourself.",
+      "blunt": "Lower your voice in my surgery or I will lower it for you with a needle."
+    },
+    "topics": {
+      "The Grafters": "The Synod sends the saws. I hold them. Somebody has to hold them who will stop when the patient asks. The Inquisitor has asked for my list of sap-marks. I have been slow to find it."
+    }
+  },
+  "orla": {
+    "name": "Orla Hale",
+    "sprite": "orla",
+    "portrait": "orla",
+    "tier": "low",
+    "scale": 0.8,
+    "greet": {
+      "polite": "Come closer, I cannot turn. Are you here about Davin?",
+      "normal": "Mind the roots on the floor. They are mine.",
+      "blunt": "I am a tree with a tongue; shout at me if you like, I cannot leave."
+    },
+    "topics": {
+      "Oakhaven": "I heard my son sing my harvest song at the Boar. And then I heard it sung back by something with nobody inside it. All the lines. Even the fourth."
+    }
+  },
+  "pim": {
+    "name": "Pim Carder",
+    "sprite": "pim",
+    "portrait": "pim",
+    "tier": "low",
+    "scale": 0.75,
+    "greet": {
+      "polite": "Shh. Mam says I'm not to talk to anybody about my hands.",
+      "normal": "I'm not supposed to be out. Don't tell.",
+      "blunt": "..."
+    },
+    "topics": {
+      "The Hedge": "Something whistled my whistle from the culvert. Only me and Lyra know my whistle. I didn't go. I nearly went."
+    }
+  },
+  "vosk": {
+    "name": "Factor Adela Vosk, Consortium of Bores",
+    "sprite": "vosk",
+    "portrait": "vosk",
+    "tier": "high",
+    "scale": 1.03,
+    "greet": {
+      "polite": "Pitch has a colour, through these lenses. Yours is an unremarkable brown. State your business.",
+      "normal": "The Consortium pays this town's bread. Remember that before you speak.",
+      "blunt": "I have Legionnaires. You have a voice. One of those is replaceable."
+    },
+    "topics": {
+      "The Rite": "Stage Nine. Source: Cantor, local, one. Collar: standard. Wire: standard. It is a procedure, not a sacrifice. The Church likes the robes; we like the yield.",
+      "The Root": "A resource. It will yield without limit if correctly relieved. That is the Arbiterium's phrasing, not mine, and I confess I do not entirely follow it."
+    },
+    "shop": [
+      {
+        "item": "a_brig"
+      },
+      {
+        "item": "a_chain"
+      },
+      {
+        "item": "a_kettle"
+      },
+      {
+        "item": "a_gauntlets"
+      },
+      {
+        "item": "a_greaves"
+      },
+      {
+        "item": "a_kite"
+      },
+      {
+        "item": "w_longsword"
+      },
+      {
+        "item": "w_maul"
+      },
+      {
+        "item": "w_pistol"
+      },
+      {
+        "item": "pellets",
+        "price": 4
+      }
+    ],
+    "markup": 1.3,
+    "shopTalk": {
+      "hello": "The company store. Consortium plate and Synod surplus, at Consortium prices. I will buy salvage at Consortium prices too.",
+      "broke": "Your credit is not extended. It was never extended.",
+      "thanks": [
+        "Signed for. Stage Nine thanks you.",
+        "Serial noted.",
+        "Do try to return it intact."
+      ],
+      "buys": [
+        "armor",
+        "weapon",
+        "valuable"
+      ]
+    }
+  },
+  "aldric": {
+    "name": "Governor Aldric Vance",
+    "sprite": "aldric",
+    "portrait": "aldric",
+    "tier": "high",
+    "scale": 1.06,
+    "greet": {
+      "polite": "The seal of Queen Maelis bids you welcome. Her signature on the decrees is famously steady for a woman dead a hundred and forty years.",
+      "normal": "Yes? Be brief. I have the Factor at one shoulder and the Church at the other.",
+      "blunt": "You sold them, my son says. I fed them, I say. Which of us do you think is lying?"
+    },
+    "topics": {
+      "Governor Vance": "In the Cascade famine I had a town and no bread. The Consortium had bread and wanted a hole. I made the arithmetic. I have been making it ever since.",
+      "Kaelen Vance": "My son thinks penance is a thing you do alone, in a hut, in the smoke. It is not. It is a thing you do in a room full of people who need feeding."
+    }
+  },
+  "tobiah": {
+    "name": "Junior Engineer Tobiah Marsh",
+    "sprite": "tobiah",
+    "portrait": "tobiah",
+    "tier": "high",
+    "scale": 0.94,
+    "greet": {
+      "polite": "Night shift. Keep it under the pumps and the bells won't turn. Are you — are you with him? With Engineer Vance?",
+      "normal": "Nobody comes down here who isn't on the roster. Which you aren't.",
+      "blunt": "Quiet! The Legionnaire in Depot Three walks when it hears boots."
+    },
+    "topics": {
+      "The Quarry": "I learned the Vance Sequence at fourteen. I asked its author to sign my copy. He did. Then he looked at it for a long time and told me to keep the charts somewhere the Factor would not look."
+    }
+  },
+  "bettany": {
+    "name": "Bettany, midwife and tonic-maker",
+    "sprite": "bettany",
+    "portrait": "bettany",
+    "tier": "low",
+    "scale": 0.92,
+    "greet": {
+      "polite": "Softly, love. What ails? I have tonic, I have honey for the throat, and I have shot, which I do not approve of and sell anyway.",
+      "normal": "Tonic's five. Honey's four. Shot's three the three. Keep your voice down while you count.",
+      "blunt": "I hummed half this town into the world. I will not be barked at in my own stall."
+    },
+    "topics": {
+      "Oakhaven": "I have hummed forty-one births through a clay jar so the hounds would not hear the mother. Forty-one. I keep the count on the stall-post, under the cloth.",
+      "The Rite": "They walked her past my stall this morning in white. I put a jar of honey in her hand. The proctor took it off her before the corner."
+    },
+    "shop": [
+      {
+        "item": "tonic",
+        "price": 5
+      },
+      {
+        "item": "honey",
+        "price": 4
+      },
+      {
+        "item": "pellets",
+        "price": 3
+      }
+    ],
+    "shopTalk": {
+      "hello": "Tonic, honey, and shot I don't approve of. I'll take your bits and bobs too, if they're clean.",
+      "broke": "Not for what you have in your purse, love.",
+      "thanks": [
+        "There. Keep it wrapped.",
+        "Softly with the coin; it rings.",
+        "Blessings of the Narrow."
+      ],
+      "buys": [
+        "valuable",
+        "consumable"
+      ]
+    }
+  },
+  "tam": {
+    "name": "Old Tam, the night-hummer",
+    "sprite": "tam",
+    "portrait": "tam",
+    "tier": "low",
+    "scale": 0.9,
+    "greet": {
+      "polite": "Sit if you like. She comes on the water about this time. You will hear her if you keep still.",
+      "normal": "Hm. You are standing where I listen.",
+      "blunt": "Lower your voice. She will not come if you shout."
+    },
+    "topics": {
+      "The Flume": "My Essa. Forty years dead, near enough; the pox took her the year the old king went into the glass. She used to call me Tammy. Nobody else ever did, before or since. And now something out past the thorn calls me Tammy, three or four nights in the eight, and three nights ago it came up the Flume in her voice, singing The Miller's Daughter, which is ours. Mine and hers.",
+      "The Hedge": "Everyone says never answer it. I know what they say. I say she gets the second verse right, and the Hedge could not know the second verse."
+    },
+    "shop": [
+      {
+        "item": "a_hushcoat"
+      },
+      {
+        "item": "a_hood"
+      },
+      {
+        "item": "a_softboots"
+      },
+      {
+        "item": "whistle",
+        "price": 6
+      }
+    ],
+    "markup": 1,
+    "shopTalk": {
+      "hello": "Essa's mother wove for the Hedge. I kept her coats. You can have one if you can keep still in it.",
+      "broke": "Not enough. It is all right. Sit and listen a while instead.",
+      "thanks": [
+        "Walk soft in it.",
+        "She would have liked that you had it.",
+        "Hm."
+      ],
+      "buys": [
+        "valuable"
+      ]
+    }
+  },
+  "hob": {
+    "name": "Jabez Barker, tanner",
+    "sprite": "hob",
+    "portrait": "hob",
+    "tier": "low",
+    "scale": 1.08,
+    "greet": {
+      "polite": "Evening. Mind the vats; the lime does not care who you are.",
+      "normal": "Tannery's shut. Nobody wants leather off a town that is turning to wood.",
+      "blunt": "I have buried two apprentices this year. Try me."
+    },
+    "topics": {
+      "The Hedge": "The twins went down the culvert after their dog. Driftday last. I set a lamp in their window of a night. The key to the grate is on the nail inside; I have not had the stomach to turn it.",
+      "Oakhaven": "A tannery is the one trade that gets quieter the harder you work it. Should have been safe. Should have been."
+    },
+    "shop": [
+      {
+        "item": "a_synodrobe"
+      },
+      {
+        "item": "a_jerkin"
+      },
+      {
+        "item": "a_gambeson"
+      },
+      {
+        "item": "a_cap"
+      },
+      {
+        "item": "a_gloves"
+      },
+      {
+        "item": "a_softboots"
+      },
+      {
+        "item": "a_hobnails"
+      },
+      {
+        "item": "w_knife"
+      }
+    ],
+    "markup": 1,
+    "shopTalk": {
+      "hello": "Leather, then. Oiled so it never creaks; a creak is a word, out there. I'll buy hides and gear if it's sound.",
+      "broke": "Come back with the coin. The leather will wait. It is good at waiting.",
+      "thanks": [
+        "Wear it in slowly.",
+        "Keep it oiled. Neatsfoot, not lard.",
+        "It fits. They always fit, in the end."
+      ],
+      "buys": [
+        "armor",
+        "weapon",
+        "valuable"
+      ]
+    }
+  },
+  "nell": {
+    "name": "Nell Carder",
+    "sprite": "nell",
+    "portrait": "nell",
+    "tier": "low",
+    "greet": {
+      "polite": "He is not to be looked at. Whoever you are. He has a cough.",
+      "normal": "The mill is shut. Say what you want through the door next time.",
+      "blunt": "Get out of my mill."
+    },
+    "topics": {
+      "Oakhaven": "The Grafters posted the inspection on the Greenhall door. Every child under twelve, hands and feet, Rootday week. Rooke chalks the mark. After the mark they come for you with the saw, and they are kind about it.",
+      "The Rite": "Lyra hummed him through the night it started. Spent her whole voice on his hands. She had nothing left for Orla Hale in the morning, and Orla put out roots in her chair while Lyra sat there with her mouth open and nothing coming out."
+    }
+  },
+  "ignatius": {
+    "name": "Ignatius Crane, Flambeau of the Pure Note",
+    "sprite": "flambeau",
+    "portrait": "flambeau",
+    "tier": "high",
+    "greet": {
+      "polite": "The Note is held. You may speak under it. Quietly, and in tune.",
+      "normal": "This chapel had bells once. The Synod took them for bore-teeth, and it was right to. A bell is a voice with nobody inside it.",
+      "blunt": "I have burned men for less than that tone. I am tired, and the Note is long, and you will not try me again."
+    },
+    "topics": {
+      "The Church": "Seven years I have held that it let go because one voice shouted. Vance's voice. The engineer says it let go because we held. I have thought about his answer every night since he gave it. I do not know yet which of us I would rather be right.",
+      "The Rite": "The warrant is read. The Pure Note is held over Oakhaven day and night until the casing. The Hollow behind the tannery is to be burned at the hour of the Rite. The Cantor is in the Church's protection, which is a phrase I chose myself, and I meant it, and it is a cell.",
+      "Kaelen Vance": "He has a glass arm that sings with the Note whether he wills it or not. I envied him that, for a moment, before I remembered what it is doing to him."
+    }
+  },
+  "townsman": {
+    "name": "Oakhaven orchardman",
+    "sprite": "townsman",
+    "portrait": "townsman",
+    "tier": "low",
+    "greet": {
+      "polite": "Evening. Keep it low.",
+      "normal": "Hm?",
+      "blunt": "Lower your voice before something hears you."
+    },
+    "topics": {},
+    "rumour": true
+  },
+  "townswoman": {
+    "name": "Oakhaven goodwife",
+    "sprite": "townswoman",
+    "portrait": "townswoman",
+    "tier": "low",
+    "greet": {
+      "polite": "Blessings of the Narrow on you. Softly, now.",
+      "normal": "Yes? Quietly.",
+      "blunt": "Hush! The children."
+    },
+    "topics": {},
+    "rumour": true
+  },
+  "umber": {
+    "name": "Umber, a runaway of the Veil",
+    "sprite": "sable",
+    "portrait": "townswoman",
+    "tier": "high",
+    "greet": {
+      "polite": "Entry: a stranger, polite, at the wrong end of the continent. Sit. Not there. That is where the proctors will come from.",
+      "normal": "I am a day-book, not a cure. Say what you came to say.",
+      "blunt": "Precision, please. I was trained to record everything, including the tone."
+    },
+    "topics": {
+      "The Catalogue": "I copied the harvest schedule fair, fourteen times, in a straight hand. Sable designed it. I only made it legible. That is what I was good at.",
+      "The Hush": "Entry: the Hush does not take names. It takes the people and leaves the names lying about, like coats. The Catalogue only learned to pick them up.",
+      "Kaelen Vance": "I have seen his calibration records; Sable kept them. Two percent survival at Stage Nine, in a very steady hand. He lives outside a hedge now, and I am told the hounds will not touch him.",
+      "The Drift-Kestrel": "Eleven consignments to Whisper-Grove. The archivist there holds the manifests and knows the total. I copied the totals and did not add them up. One day she will read it to him, one name at a time.",
+      "The Rite": "Stage Nine of the Vance Sequence. Sable filed it. I ruled the lines on the form. 'In white' is in her hand, so that the Cantor would not be mistaken for staff.",
+      "The scribe in the mist": "Umber is a Veil designation, as Sable is. She is the last archivist of the Silent Veil, and she is in Whisper-Grove, reading names to the drowned, twenty a night. I was her junior. I could not stay and read with her, and I could not leave either, so I am here, which is neither.",
+      "Aether-Glass": "Crystallized song. A voice, bled out and set. I can read the name off a core the way you would read a label off a jar. That is what the Veil trained me for."
+    }
+  },
+  "orrin": {
+    "name": "Orrin Pale, sexton",
+    "sprite": "townsman",
+    "portrait": "townsman",
+    "tier": "low",
+    "greet": {
+      "polite": "Evening. If it is about a burial, I keep the book. If it is about anything else, I keep my voice down.",
+      "normal": "Salt for the paths, a spade for the rest. What do you need?",
+      "blunt": "He looks you up and down the way a sexton measures."
+    },
+    "topics": {},
+    "shop": [
+      {
+        "item": "w_mace"
+      },
+      {
+        "item": "w_spear"
+      },
+      {
+        "item": "a_bellhelm"
+      },
+      {
+        "item": "tonic",
+        "price": 5
+      }
+    ],
+    "markup": 1.1,
+    "shopTalk": {
+      "hello": "What the old watch left in the crypt, and what the dead have no more use for. The Synod took the bells. It did not think to take the rest.",
+      "broke": "Not enough. The dead can wait; I am afraid I cannot.",
+      "thanks": [
+        "Mind the salt on the paths.",
+        "Use it quietly.",
+        "I will write it in the book."
+      ],
+      "buys": [
+        "weapon",
+        "valuable"
+      ]
+    }
+  },
+  "vane_wg": {
+    "name": "Captain Vane of the Drift-Kestrel",
+    "sprite": "vane",
+    "portrait": "vane",
+    "tier": "high",
+    "greet": {
+      "polite": "Mind the ladder; the third rung is a liar. She'll hold at the mast-height as long as the tanks do, and the tanks are not what they were.",
+      "normal": "OK-114, under two coats of paint. She's initialled it eleven times, your scribe. I can tell by the way she looks at my hull.",
+      "blunt": "Say it quick. I don't like a city that doesn't fall down."
+    },
+    "topics": {
+      "The Drift-Kestrel": "Twenty-one souls, a hold that murmurs, and a lift-tank with a weep in the seam. She'll get us off this water. Further than that I won't promise anybody.",
+      "The Catalogue": "One thousand three hundred and forty-two. I know the number now. I didn't want to; somebody made me hear it. The Office has me in a file under \"reliable, does not ask questions.\" I am asking questions now. Loudly.",
+      "Whisper-Grove": "I've flown over it twice with cargo. Never put down. You don't, here. The Hollows walk out across the water toward the ladder like they've been waiting for a ship, and then they walk back."
+    },
+    "shop": [
+      {
+        "item": "w_axe"
+      },
+      {
+        "item": "w_crossbow"
+      },
+      {
+        "item": "bolts",
+        "price": 5
+      },
+      {
+        "item": "pellets",
+        "price": 3
+      },
+      {
+        "item": "w_sword"
+      },
+      {
+        "item": "a_buckler"
+      },
+      {
+        "item": "a_hobnails"
+      },
+      {
+        "item": "bottle",
+        "price": 8
+      }
+    ],
+    "markup": 1.1,
+    "shopTalk": {
+      "hello": "Same stock, higher prices. We are a long way from anywhere that sells bolts.",
+      "broke": "Credit's the Office's game. Not mine.",
+      "thanks": [
+        "Keep it dry. Everything here is wet.",
+        "Done. Don't tell the scribe what I charged.",
+        "There. Now get off my ladder."
+      ],
+      "buys": [
+        "armor",
+        "weapon",
+        "valuable"
+      ]
+    }
+  },
+  "lyra_wg": {
+    "name": "Lyra Ashgrove, Cantor of Oakhaven",
+    "sprite": "lyra",
+    "portrait": "lyra",
+    "tier": "high",
+    "greet": {
+      "polite": "She has no voice at all. She writes on a slate, and turns it to you.",
+      "normal": "She has no voice at all. She writes on a slate, and turns it to you.",
+      "blunt": "She looks at you for a long moment, and does not write anything."
+    },
+    "topics": {
+      "Whisper-Grove": "She writes: SEVENTY-FOUR THOUSAND. She underlines it. Then she rubs it out with her sleeve, because it is not a thing you can leave written down.",
+      "Kaelen Vance": "She writes: HE KEEPS A LIST ON A DECK-BEAM NOW. Then, smaller: SO DID THEY."
+    }
+  },
+  "kaelen_wg": {
+    "name": "Kaelen Vance, the Dissonant Blade",
+    "sprite": "kaelen",
+    "portrait": "kaelen",
+    "tier": "high",
+    "greet": {
+      "polite": "Listen. Under the water. Seven forty-one, very faint. The presses.",
+      "normal": "This is a dead city that never fell down. That is a statistical anomaly. I do not like anomalies.",
+      "blunt": "My arm locks when that note is struck near it. Keep me away from the grey men, or keep them away from me."
+    },
+    "topics": {
+      "Whisper-Grove": "The Memory Anchor. I calibrated its sister in the Dawning. Two percent survival at Stage Nine; I wrote the number down myself. I did not write down Whisper-Grove. I did not have to. It was in the next column.",
+      "The Catalogue": "Every press in the Office is tuned to a note I specified. I would like to see one. I would like to know how it works, so that I can learn how to stop one, and so that I stop dreaming about how it works."
+    }
+  },
+  "sable_wg": {
+    "name": "Sable, Archivist of the Veil",
+    "sprite": "sable",
+    "portrait": "sable",
+    "tier": "high",
+    "greet": {
+      "polite": "Entry: the stranger is polite in a drowned city. Noted.",
+      "normal": "I am a list, not a cure.",
+      "blunt": "Precision, please. I record everything, including the tone."
+    },
+    "topics": {
+      "The Catalogue": "I did not merely sign the catalogue. I designed the harvest schedule. I made it efficient. That is what I was good at.",
+      "The Hush": "Entry: the Hush does not take names. It takes the people and leaves the names lying about, like coats. The Catalogue only learned to pick them up.",
+      "Kaelen Vance": "I have read his calibration records. Two percent survival at Stage Nine. He wrote that number himself, in a very steady hand, and then he went and lived outside a hedge.",
+      "The Drift-Kestrel": "I hold the manifests for every core that captain has carried. Eleven consignments. I know the total. He does not want to. One day I will read it to him, one name at a time.",
+      "The Rite": "Stage Nine of the Vance Sequence. I filed it. The Cantor goes down in white because I wrote 'in white' on the form, so that she would not be mistaken for staff.",
+      "The scribe in the mist": "Entry: the subject asks the subject about the subject. Sable is a Veil designation. My own name is one of the three things I have left, and I do not spend it on strangers.",
+      "Aether-Glass": "Crystallized song. A voice, bled out and set. I can read the name off a core the way you would read a label off a jar. That is what the Veil trained me for.",
+      "Whisper-Grove": "Two hundred and six Hollows in the Sunken Court. I read twenty names a night. Ten years and two hundred and twenty days to finish, and then you start again, because by then the first ones have stopped answering to them."
+    }
+  },
+  "halder": {
+    "name": "Halder Wick",
+    "sprite": "halder",
+    "portrait": "halder",
+    "tier": "low",
+    "greet": {
+      "polite": "...four plates. The blue one goes there...",
+      "normal": "...they will be in directly...",
+      "blunt": "...sit, sit, there's four..."
+    },
+    "topics": {}
+  },
+  "quist": {
+    "name": "Registrar-General Quist",
+    "sprite": "quist",
+    "portrait": "quist",
+    "tier": "high",
+    "greet": {
+      "polite": "Hot water? There is always hot water. Sit; the chair is clean. People hesitate less when the chair is clean.",
+      "normal": "You are not on my list, which means you are on someone else's. Sit down.",
+      "blunt": "Lower your voice. There are people being registered in the next room, and it upsets them."
+    },
+    "topics": {
+      "The Catalogue": "We do not harvest, whatever the pamphlets in the Reach say. We relieve. A man walks out of the Greening with his whole life on his back and nowhere to put it down. We take it from him. Most of them look relieved at six seconds.",
+      "Whisper-Grove": "Seventy-four thousand, and not one of them filed. The Hush did that, not us. We are the only people who ever came back to write them down.",
+      "The scribe in the mist": "Sable. I taught her to rule a page. Ruler, nib, blotter; she had the straightest hand I ever saw. She designed the harvest schedule herself, you know. I only signed it."
+    }
+  },
+  "aegis_wg": {
+    "name": "The Aegis Sentinel",
+    "sprite": "aegis",
+    "portrait": "aegis",
+    "tier": "low",
+    "scale": 1.2,
+    "greet": {
+      "polite": "DEFEND THE SINGERS.",
+      "normal": "DEFEND THE SINGERS.",
+      "blunt": "Its torso-plates shiver. Then, very softly, it chimes the alto line."
+    },
+    "topics": {}
+  },
+  "cat": {
+    "name": "A cat",
+    "sprite": "cat",
+    "portrait": "townsman",
+    "tier": "low",
+    "scale": 0.38,
+    "greet": {
+      "polite": "The cat does not care.",
+      "normal": "The cat does not care.",
+      "blunt": "The cat does not care."
+    },
+    "topics": {}
+  },
+  "lamplighter": {
+    "name": "The lamplighter",
+    "sprite": "hollow",
+    "portrait": "townsman",
+    "tier": "low",
+    "greet": {
+      "polite": "...the lamps are late tonight...",
+      "normal": "...the lamps are late tonight...",
+      "blunt": "...the lamps are late tonight..."
+    },
+    "topics": {}
+  },
+  "bettis": {
+    "name": "A Hollow with a basket",
+    "sprite": "hollow",
+    "portrait": "townswoman",
+    "tier": "low",
+    "greet": {
+      "polite": "...I will go second...",
+      "normal": "...I will go second...",
+      "blunt": "...I will go second..."
+    },
+    "topics": {}
+  },
+  "vane_dw": {
+    "name": "Captain Vane of the Drift-Kestrel",
+    "sprite": "vane",
+    "portrait": "vane",
+    "tier": "high",
+    "greet": {
+      "polite": "Ten heartbeats. I counted. This time I didn't cut.",
+      "normal": "She's on her side in the willows with a hole in her number-three tank you could post a sheep through. We are not leaving by air today.",
+      "blunt": "Don't. I know. I put a tree through an Office cutter. It seemed like the thing to do."
+    },
+    "topics": {
+      "The Drift-Kestrel": "She'll fly. Forty-mile hops, if Tobiah can close the tank and stop the seam weeping. Further than that, she needs a whole new lift-tank, and there's only one coast that sells them without asking whose ship it is.",
+      "The Office cutter": "She went down east of here with the willow-crown in her bow. Her listening-horn will still be working; those things outlive their crews. It was our hold she was listening to. Four hundred and thirty-two, murmuring. We're a bell. I've been ringing it for two years.",
+      "The Mausoleum of Chords": "North. Big marble thing in a ring of graves. The Cantor wants to go there. I'm not going to be the man who tells the Cantor no."
+    }
+  },
+  "tobiah_dw": {
+    "name": "Tobiah Marsh, second engineer",
+    "sprite": "tobiah",
+    "portrait": "tobiah",
+    "tier": "high",
+    "scale": 0.94,
+    "greet": {
+      "polite": "Don't touch that. Or that. That one you can touch, it's already broken.",
+      "normal": "Number-three tank. Look at it. I could weep. I nearly have.",
+      "blunt": "I'm an engine man in a forest. Say something useful or hold this."
+    },
+    "topics": {
+      "The Drift-Kestrel": "Three bolts of silk to close the hole and a relief valve to stop her bursting the patch the first time Vane gets clever. Then hops. Forty miles, down, cool the tank, forty miles. It'll be like crossing a river on stepping-stones, if the stones were on fire."
+    }
+  },
+  "mags_dw": {
+    "name": "Mags Tennant, bosun",
+    "sprite": "mags",
+    "portrait": "mags",
+    "tier": "high",
+    "greet": {
+      "polite": "She watches your mouth, not your eyes, and nods once.",
+      "normal": "She watches your mouth. \"Slower,\" she says. \"I read lips, not minds.\"",
+      "blunt": "She looks at you for a long moment and goes back to splicing one-handed."
+    },
+    "topics": {
+      "The Office cutter": "\"It hunts by sound. That horn on the bow hears a man breathe at a hundred yards. I don't make any.\" She grins. \"Go quiet, or go fast, and kill the horn first. When it hears you, everybody hears you.\"",
+      "The Drift-Kestrel": "\"My collarbone and her number-three tank. One of us will be flying in a week.\""
+    }
+  },
+  "lyra_dw": {
+    "name": "Lyra Ashgrove, Cantor of Oakhaven",
+    "sprite": "lyra",
+    "portrait": "lyra",
+    "tier": "high",
+    "greet": {
+      "polite": "She is sitting on a crate with her slate on her knees, listening to the trees.",
+      "normal": "She is listening north, toward the Mausoleum, with her whole body.",
+      "blunt": "She does not look up."
+    },
+    "topics": {
+      "The Mausoleum of Chords": "She writes: MY FATHER'S OFFICE IS IN THE BOOK THERE. THEY BURIED THE TUNE WITH THE CANTORS."
+    }
+  },
+  "kaelen_dw": {
+    "name": "Kaelen Vance, the Dissonant Blade",
+    "sprite": "kaelen",
+    "portrait": "kaelen",
+    "tier": "high",
+    "greet": {
+      "polite": "He is sitting with his back to the wreck, his glass arm across his knees, not looking at Lyra.",
+      "normal": "Seven forty-one is gone. I can hear the woods instead. They are very loud.",
+      "blunt": "Not now."
+    },
+    "topics": {
+      "The Mausoleum of Chords": "Tuned stone. Every Cantor of the Memory Anchor, each in a tomb that rings the note they kept. Ring them in the order you would sing them home, high to low, and the choir opens. I know because I read the specification. I read all the specifications."
+    }
+  },
+  "sable_dw": {
+    "name": "Sable, Archivist of the Veil",
+    "sprite": "sable",
+    "portrait": "sable",
+    "tier": "high",
+    "greet": {
+      "polite": "Entry: the Deep Woods. One wreck, twenty-six souls, a press, and me.",
+      "normal": "Two things left in the inventory, and the third does not feel like a gap. It feels like a shelf.",
+      "blunt": "I am counting. Wait."
+    },
+    "topics": {
+      "The Office cutter": "A courier-cutter cannot carry anything heavier than paper and proctors. She was not carrying; she was listening, to four hundred and thirty-two cores murmuring in our hold. If there is anything under her hatch it is evidence: the Office seizes vox-bottles off the Rust Coast boats. If you open that hold, do not unstopper them in the dark. Quiets come through an open bottle like water through a sluice."
+    }
+  },
+  "aegis_dw": {
+    "name": "The Aegis Sentinel",
+    "sprite": "aegis",
+    "portrait": "aegis",
+    "tier": "low",
+    "scale": 1.2,
+    "greet": {
+      "polite": "DEFEND THE SINGERS.",
+      "normal": "DEFEND THE SINGERS.",
+      "blunt": "Its torso-plates shiver. Then, very softly, it chimes the alto line."
+    },
+    "topics": {}
+  },
+  "sexton": {
+    "name": "A Hollow sexton",
+    "sprite": "sexton",
+    "portrait": "townsman",
+    "tier": "low",
+    "greet": {
+      "polite": "\"...one more before the light goes... one more...\"",
+      "normal": "\"...deep enough... not deep enough... one more...\"",
+      "blunt": "He does not stop digging."
+    },
+    "topics": {}
+  },
+  "herald": {
+    "name": "A Synod herald",
+    "sprite": "herald",
+    "portrait": "herald",
+    "tier": "high",
+    "greet": {
+      "polite": "He has walked nine miles alone, and he is going to read it aloud, because the form requires it.",
+      "normal": "He unrolls the writ. His hands shake the entire time, and he does not let it get into his reading.",
+      "blunt": "He waits for you to finish, and then he unrolls the writ."
+    },
+    "topics": {}
+  },
+  "mourner": {
+    "name": "A Hollow mourner",
+    "sprite": "mourner",
+    "portrait": "townswoman",
+    "tier": "low",
+    "greet": {
+      "polite": "\"...lilies for the Cantor... lilies...\"",
+      "normal": "\"...we're late... the bell hasn't gone...\"",
+      "blunt": "She walks past you with her lilies."
+    },
+    "topics": {}
+  },
+  "wren": {
+    "name": "A child, singing",
+    "sprite": "wren",
+    "portrait": "wren",
+    "tier": "low",
+    "scale": 0.72,
+    "greet": {
+      "polite": "She does not stop singing.",
+      "normal": "She does not stop singing.",
+      "blunt": "She does not stop singing."
+    },
+    "topics": {}
+  },
+  "wren_dw": {
+    "name": "Pipit",
+    "sprite": "wren",
+    "portrait": "wren",
+    "tier": "low",
+    "scale": 0.72,
+    "greet": {
+      "polite": "\"Hello,\" she says, very loudly, and then, remembering, much more quietly: \"hello.\"",
+      "normal": "\"Hello,\" she says, very loudly, and then, remembering, much more quietly: \"hello.\"",
+      "blunt": "She looks at you, and at your weapon, and decides you are all right."
+    },
+    "topics": {
+      "The Quiet Faith": "\"They don't talk. Mam said that's holy. Mam said if I sang nice the Quiet would come and be kind to me.\" She thinks about it. \"It wasn't going to be kind, was it.\"",
+      "Lyra Ashgrove": "\"She's teaching me the skipping one. Too loud brings the hounds, too still brings the Hush.\" She hops, twice, very softly. \"You have to be in the middle. That's called the Narrow.\""
+    }
+  }
+}

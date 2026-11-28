@@ -1,0 +1,19 @@
+{
+  "name": "Echoes of the Shattered Octave \u2014 Resonance",
+  "short_name": "Resonance",
+  "description": "A standalone HD-2D chronicle in the Resonant Reach.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#140f0c",
+  "theme_color": "#140f0c",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
