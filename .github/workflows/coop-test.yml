@@ -27,4 +27,4 @@ jobs:
       - name: Install Xvfb
         run: sudo apt-get update && sudo apt-get install -y xvfb
       - name: Run co-op browser test
-        run: HEADED=1 xvfb-run -a -s "-screen 0 1280x800x24" npm test
+        run: xvfb-run -a -s "-screen 0 1280x800x24" npm test

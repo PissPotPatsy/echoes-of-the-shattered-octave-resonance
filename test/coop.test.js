@@ -6,7 +6,7 @@
 //
 // Run from this repository's root (the test starts its own static server on a free port):
 //   xvfb-run -a -s "-screen 0 1280x800x24" npm test
-//   HEADED=1 DISPLAY=:99 node test/coop.test.js
+//   DISPLAY=:99 node test/coop.test.js
 //   PREVIEW_URL=http://127.0.0.1:8080 xvfb-run -a npm test
 //   PLAYWRIGHT_MODULE=/path/to/playwright xvfb-run -a npm test
 //
@@ -33,6 +33,21 @@ function ok(condition, label) {
 }
 function until(page, fn, arg, timeout) {
   return page.waitForFunction(fn, arg, { timeout: timeout || 15000 });
+}
+async function untilStable(page, fn, timeout, stableMs) {
+  const deadline = Date.now() + (timeout || 15000);
+  const needed = stableMs || 500;
+  let stableSince = 0;
+  while (Date.now() < deadline) {
+    if (await page.evaluate(fn)) {
+      if (!stableSince) stableSince = Date.now();
+      if (Date.now() - stableSince >= needed) return;
+    } else {
+      stableSince = 0;
+    }
+    await page.waitForTimeout(50);
+  }
+  throw new Error('timed out waiting for a stable browser condition');
 }
 async function shot(page, name) {
   if (!SHOTS) return;
@@ -275,12 +290,14 @@ async function checkLobbyLayout(page, label, width) {
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const layout = await page.evaluate(() => {
     const grid = document.querySelector('.coop-grid');
+    const wrap = document.querySelector('.coop-wrap').getBoundingClientRect();
     const cards = [...document.querySelectorAll('.coop-card')].map((el) => {
       const box = el.getBoundingClientRect();
       return { top: box.top, bottom: box.bottom, left: box.left, right: box.right };
     });
     return {
       display: getComputedStyle(grid).display,
+      wrap: { left: wrap.left, width: wrap.width },
       cards,
       viewport: innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
@@ -288,6 +305,8 @@ async function checkLobbyLayout(page, label, width) {
   });
   ok(layout.display === 'flex', label + ': the lobby cards use flex layout');
   ok(layout.cards.length === 2, label + ': both lobby cards are rendered');
+  ok(Math.abs(layout.wrap.left - (layout.viewport - layout.wrap.width) / 2) < 2,
+    label + ': the lobby shell is centered');
   if (width > 900) {
     ok(Math.abs(layout.cards[0].top - layout.cards[1].top) < 2 &&
       layout.cards[0].right <= layout.cards[1].left + 1,
@@ -324,9 +343,8 @@ async function checkLobbyLayout(page, label, width) {
       giveUpMs: 30000,
     };
 
-    const headed = process.env.HEADED === '1' || !!process.env.DISPLAY;
-    if (!headed) {
-      throw new Error('This test types into the lobby and needs a headed browser; run it under xvfb-run or set HEADED=1 with DISPLAY.');
+    if (!process.env.DISPLAY) {
+      throw new Error('This test types into the lobby and needs a headed browser; run it under xvfb-run or set DISPLAY to a headed X server.');
     }
     browser = await chromium.launch({ headless: false, args: [
       '--no-sandbox',
@@ -411,28 +429,24 @@ async function checkLobbyLayout(page, label, width) {
     await shot(guest, 'coop-guest-battle-banner.png');
 
     // --- force the WebRTC data channel down; NET19 must come back on its own and re-sync the banner.
-    const dropped = await guest.evaluate(() => {
+    const guestReconnectsBefore = await guest.evaluate(() => {
       const net = window.__coopNet;
-      if (!net || !net._state || !net._state.link) return false;
-      window.__beforeDrop = net.stats();
+      if (!net || !net._state || !net._state.link) return null;
+      const before = net.stats().reconnects;
       net._state.link.close();
-      return true;
+      return before;
     });
-    ok(dropped, 'forced a real data-channel drop from the guest');
-    await until(host, () => !RES.NET.connected(), null, 6000);
-    await until(guest, () => window.__coopNet && window.__coopNet.stats().reconnects >= 1, null, 15000);
-    await until(host, () => RES.NET.connected(), null, 15000);
-    await until(guest, () => RES.NET.connected(), null, 15000);
-    // A reconnected data channel can briefly report a second close while ICE settles.
-    await guest.waitForTimeout(400);
-    await until(host, () => RES.NET.connected(), null, 10000);
-    await until(guest, () => RES.NET.connected(), null, 10000);
+    ok(guestReconnectsBefore !== null, 'forced a real data-channel drop from the guest');
+    await until(guest, (before) => window.__coopNet &&
+      window.__coopNet.stats().reconnects > before, guestReconnectsBefore, 15000);
+    await untilStable(host, () => RES.NET.connected());
+    await untilStable(guest, () => RES.NET.connected());
     const reconnected = await Promise.all([
       host.evaluate(() => [RES.NET.role(), RES.NET.connected(), RES.NET.peer()]),
       guest.evaluate(() => [RES.NET.role(), RES.NET.connected(), window.__coopNet.stats().reconnects]),
     ]);
     ok(reconnected[0][0] === 'host' && reconnected[0][1] && reconnected[1][0] === 'guest' &&
-      reconnected[1][1] && reconnected[1][2] >= 1,
+      reconnected[1][1] && reconnected[1][2] > guestReconnectsBefore,
       'auto-reconnect: the same guest returned through the broker without a new join (' +
       JSON.stringify(reconnected) + ')');
     await until(guest, () => {
@@ -445,7 +459,7 @@ async function checkLobbyLayout(page, label, width) {
 
     // --- a fresh guest joins while the host is already mid-battle, not from the lobby.
     // A clean host page keeps the scenario independent of the first guest and its actor.
-    // Close the first pair first: four live game canvases at once can starve headless Chromium.
+    // Close the first pair first: four live game canvases at once can starve Chromium.
     await hostContext.close();
     await guestContext.close();
     const lateHostContext = await makeContext(browser, base, broker.port, external);
@@ -541,24 +555,25 @@ async function checkLobbyLayout(page, label, width) {
       'mid-battle movement: the late guest walks its own Reach and the host sees the guest actor move (' +
       guestTravel.toFixed(1) + 'px, ' + mirrorTravel.toFixed(1) + 'px)');
 
-    const lateDropped = await lateGuest.evaluate(() => {
+    const lateGuestReconnectsBefore = await lateGuest.evaluate(() => {
       const net = window.__coopNet;
-      if (!net || !net._state || !net._state.link) return false;
+      if (!net || !net._state || !net._state.link) return null;
+      const before = net.stats().reconnects;
       net._state.link.close();
-      return true;
+      return before;
     });
-    ok(lateDropped, 'mid-battle reconnect: forced the late guest\'s data channel down');
-    await until(lateHost, () => !RES.NET.connected(), null, 6000);
-    await until(lateGuest, () => window.__coopNet && window.__coopNet.stats().reconnects >= 1, null, 15000);
-    await until(lateHost, () => RES.NET.connected(), null, 15000);
-    await until(lateGuest, () => RES.NET.connected(), null, 15000);
+    ok(lateGuestReconnectsBefore !== null, 'mid-battle reconnect: forced the late guest\'s data channel down');
+    await until(lateGuest, (before) => window.__coopNet &&
+      window.__coopNet.stats().reconnects > before, lateGuestReconnectsBefore, 15000);
+    await untilStable(lateHost, () => RES.NET.connected());
+    await untilStable(lateGuest, () => RES.NET.connected());
     const lateReconnected = await Promise.all([
       lateHost.evaluate(() => [RES.NET.role(), RES.NET.connected(), RES.NET.peer(), RES.GAME.G.mode]),
       lateGuest.evaluate(() => [RES.NET.role(), RES.NET.connected(), window.__coopNet.stats().reconnects]),
     ]);
     ok(lateReconnected[0][0] === 'host' && lateReconnected[0][1] && lateReconnected[0][2] === 'Latecomer' &&
       lateReconnected[0][3] === 'battle' && lateReconnected[1][0] === 'guest' &&
-      lateReconnected[1][1] && lateReconnected[1][2] >= 1,
+      lateReconnected[1][1] && lateReconnected[1][2] > lateGuestReconnectsBefore,
       'mid-battle reconnect: the late guest returned automatically and the host stayed in battle (' +
       JSON.stringify(lateReconnected) + ')');
     await until(lateGuest, () => {
