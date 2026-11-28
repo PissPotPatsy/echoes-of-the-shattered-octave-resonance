@@ -24,6 +24,7 @@ RES.UI = (function () {
   let playerPortrait = '';
   let dialogueNode = null;
   let battleUI = null, battleEls = {};
+  let coopBattleSig = '';
 
   // ---------------------------------------------------------------- options
   function loadOptions() {
@@ -53,6 +54,7 @@ RES.UI = (function () {
       compName: $('comp-name'), compState: $('comp-state'), compFace: $('comp-face'), compHp: $('comp-hp'),
       compVoice: $('comp-voice'), songWheel: $('song-wheel'), wheelVoice: $('wheel-voice'), bossbar: $('bossbar'),
       bossName: $('boss-name'), bossFill: $('boss-fill'), bossDelay: $('boss-delay'), bossPips: $('boss-pips'),
+      coopBattle: $('coop-battle'), coopBattleTitle: $('coop-battle-title'), coopBattleSub: $('coop-battle-sub'),
       lock: $('lock-on'), lockName: $('lock-name'), area: $('area-title'), areaKicker: $('area-kicker'),
       areaName: $('area-name'), areaSub: $('area-sub'), toasts: $('toasts'), vite: $('vitals'),
       npcPortrait: $('dlg-img'), dlgName: $('dlg-name'), dlgRole: $('dlg-role'), dlgText: $('dlg-text'),
@@ -297,6 +299,30 @@ RES.UI = (function () {
     setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 500); toastList = toastList.filter(x => x !== d); }, 3600);
   }
   function ambient(text) { if (G.mode === 'play') toast(text, 'voice'); }
+
+  function tickCoop() {
+    const b = RES.NET && RES.NET.hostBattle ? RES.NET.hostBattle() : null;
+    const show = !!(b && G.net.role === 'guest' && RES.NET.connected && RES.NET.connected());
+    if (!show) {
+      if (coopBattleSig) { coopBattleSig = ''; if (el.coopBattle) el.coopBattle.classList.add('hidden'); }
+      return;
+    }
+    const host = (RES.NET.peer && RES.NET.peer()) || 'Your friend';
+    const round = b.round || 1;
+    const phase = b.phase || '';
+    const line = phase === 'victory' ? 'the host is finishing the fight'
+      : phase === 'defeat' ? "the host's line has broken"
+      : phase === 'fled' ? 'the host is breaking away'
+      : (phase === 'anim' || phase === 'between') ? 'blows are being traded'
+      : 'the host is choosing the line';
+    const sig = host + '|' + round + '|' + phase;
+    if (sig !== coopBattleSig) {
+      coopBattleSig = sig;
+      if (el.coopBattleTitle) el.coopBattleTitle.textContent = host + ' is in battle';
+      if (el.coopBattleSub) el.coopBattleSub.textContent = 'Round ' + round + ' · ' + line + '. The Reach is still yours to walk.';
+    }
+    if (el.coopBattle) el.coopBattle.classList.remove('hidden');
+  }
 
   function targetLabel(t) {
     if (!t) return null;
@@ -1268,6 +1294,7 @@ RES.UI = (function () {
     if (hudT > .14) {
       hudT = 0;
       if (G.mode === 'play' || G.mode === 'battle') refreshHUD();
+      tickCoop();
       drawNarrow();
     }
     if (promptT > .1) { promptT = 0; tickPrompt(); }
