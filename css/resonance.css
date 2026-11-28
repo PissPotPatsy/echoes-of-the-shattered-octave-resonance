@@ -451,6 +451,8 @@ body.cinema #cine .bar { height: 7.4vh; }
 .coop-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: 18px; }
 .coop-note { max-width: 720px; margin: 0; padding-left: 12px; border-left: 1px solid rgba(224,168,78,.2); font: italic 11px/1.65 var(--font-body); color: rgba(236,220,186,.42); }
 .coop-foot .btn { flex: none; }
+/* The in-game Together tab renders its own copy of the cards inside the menu, without .coop-foot. */
+.menu-main .coop-grid { margin-bottom: 18px; }
 @media (max-width: 900px) {
   .coop-grid { flex-direction: column; }
   .coop-card { flex: 0 0 auto; }
