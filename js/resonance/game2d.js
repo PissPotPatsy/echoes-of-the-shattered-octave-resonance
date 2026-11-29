@@ -413,6 +413,7 @@ RES.GAME = (function () {
 
   function damageEnemy(en, dmg, opts) {
     opts = opts || {};
+    if (G.battle && G.battle.encounter && G.battle.encounter.indexOf(en) >= 0) return;
     en.hp -= dmg;
     en.hitFlash = .12;
     en.poise -= dmg * (opts.heavy ? .9 : .42);
@@ -1327,7 +1328,7 @@ RES.GAME = (function () {
   //  close, y-sorted stage. Party, songs, items, guard, flee, boss.
   // ================================================================
   const BATTLE_LAYOUT = {
-    party: [[94, 22], [148, -42]],
+    party: [[94, 22], [148, -42], [196, 34]],
     enemy: [[-96, 14], [-152, -50], [-62, -82], [-158, 74]],
   };
   // Battles are staged on open ground, not wherever a doorway happens to be.
@@ -1344,7 +1345,7 @@ RES.GAME = (function () {
     const call = C.CALLINGS[p.callingId] || C.CALLINGS.blade;
     const ab = ABILITY[p.callingId] || ABILITY.blade;
     return {
-      side: 'party', id: 'p_player', role: 'player', isPlayer: true, name: G.name,
+      side: 'party', id: 'p_player', role: 'player', isPlayer: true, ctrl: 'host', name: G.name,
       look: p.look, weapon: p.weapon, level: p.level,
       hp: Math.max(0, p.hp), maxHp: p.maxHp, voice: p.voice, maxVoice: p.maxVoice,
       atk: Math.round(weaponDef().dmg * 1.35 + p.level * 2.4),
@@ -1359,12 +1360,19 @@ RES.GAME = (function () {
   function startBattle(worldEnemies, opts) {
     if (!G.player || G.player.dead || G.battle) return false;
     const o = opts || {};
+    const by = o.by === 'guest' ? 'guest' : 'host';
     const group = (worldEnemies || []).filter(e => e && !e.dead).slice(0, 4);
     if (!group.length) return false;
     const p = G.player;
     const boss = !!group.find(e => e.boss);
-    const party = [makePartyMember()];
-    if (G.companion && G.companion.hp > 0) {
+    const gm = guestBattleMember();
+    const guestAtStart = by === 'host' && gm && G.net.guestActor && Math.hypot(G.net.guestActor.x - p.x, G.net.guestActor.y - p.y) <= 150;
+    const party = [];
+    if (by === 'host') {
+      party.push(makePartyMember());
+      if (guestAtStart) party.push(gm); // the guest was already inside the ring
+    } else if (gm) party.push(gm);
+    if (by === 'host' && G.companion && G.companion.hp > 0) {
       const c = G.companion;
       const pl = BATTLE_LAYOUT.party[1];
       party.push({
@@ -1388,7 +1396,10 @@ RES.GAME = (function () {
         phase2: false, intent: null,
       };
     });
-    const stage = BATTLE_STAGE[G.zoneKey] || [p.x, p.y];
+    const anchor = by === 'guest' && G.net.guestActor ? { x: G.net.guestActor.x, y: G.net.guestActor.y } : { x: p.x, y: p.y };
+    // Solo keeps the painted open-ground stage; a co-op fight is staged where it happened.
+    const coopFight = by === 'guest' || (G.net.role === 'guest') || (G.net.role === 'host' && G.net.connected);
+    const stage = coopFight ? [anchor.x, anchor.y] : (BATTLE_STAGE[G.zoneKey] || [anchor.x, anchor.y]);
     party.forEach((c, i) => {
       const lay = BATTLE_LAYOUT.party[Math.min(i, BATTLE_LAYOUT.party.length - 1)];
       c.pos = { x: stage[0] + lay[0], y: stage[1] + lay[1], bx: stage[0] + lay[0], by: stage[1] + lay[1] };
@@ -1400,21 +1411,211 @@ RES.GAME = (function () {
     G.battle = {
       party, foes, all: party.concat(foes), round: 1, queue: [], turn: 0, phase: 'intro', t: 0,
       active: null, anim: null, log: [], pending: null, boss, encounter: group, result: null,
-      saved: { x: p.x, y: p.y, zone: G.zoneKey }, stage, started: Date.now(), notice: '',
+      saved: { x: by === 'host' ? p.x : anchor.x, y: by === 'host' ? p.y : anchor.y, zone: G.zoneKey }, stage, started: Date.now(), notice: '',
+      coop: { by, anchor: { x: anchor.x, y: anchor.y }, ring: 150, participants: guestAtStart ? ['host', 'guest'] : (by === 'guest' ? ['guest'] : ['host']) },
     };
-    G.mode = 'battle'; G.lockTarget = null; G.encounterCd = 2;
-    p.action = ''; p.guarding = false; p.speed = 0; p.vel = 0;
-    if (G.companion) { G.companion.action = ''; G.companion.speed = 0; }
+    G.encounterCd = 2;
+    if (by === 'host') {
+      G.mode = 'battle'; G.lockTarget = null;
+      p.action = ''; p.guarding = false; p.speed = 0; p.vel = 0;
+      if (G.companion) { G.companion.action = ''; G.companion.speed = 0; }
+    }
     rollBattleQueue(G.battle);
     E.audio.init();
-    E.screenFlash(255, 236, 196, .18, .7);
-    E.shake(boss ? .45 : .18, boss ? .8 : .35);
-    E.cameraTo(stage[0] + 8, stage[1] - 42, (E.view && E.view.cssW < 720) ? .92 : 1.26, true);
-    sfx(boss ? 'boss' : 'tell');
+    if (by === 'host') {
+      E.screenFlash(255, 236, 196, .18, .7);
+      E.shake(boss ? .45 : .18, boss ? .8 : .35);
+      E.cameraTo(stage[0] + 8, stage[1] - 42, (E.view && E.view.cssW < 720) ? .92 : 1.26, true);
+      sfx(boss ? 'boss' : 'tell');
+    }
     G.battle.log.push(boss ? 'The Wearer turns toward you. It has been practising.' : 'Cacophony. The air goes tight and bright.');
-    G.battle.log.push('Round 1 — choose your opening.');
-    if (RES.UI) { RES.UI.battleStart(G.battle); RES.UI.refreshHUD(); }
+    G.battle.log.push(by === 'guest' ? gm.name + ' takes the line. Round 1.' : 'Round 1 — choose your opening.');
+    if (RES.UI) { if (by === 'host') RES.UI.battleStart(G.battle); RES.UI.refreshHUD(); }
     return true;
+  }
+
+  // ---- co-op battles -------------------------------------------------
+  // A fight belongs to whoever walked into it. The host referees; anyone who
+  // reaches the ring joins at the top of the next round on their own sheet.
+  function guestBattleMember() {
+    const a = G.net.guestActor;
+    if (!a) return null;
+    const level = a.level || 1;
+    return {
+      side: 'party', id: 'p_guest', role: 'player', isPlayer: false, isGuest: true, ctrl: 'guest',
+      name: a.name || 'Traveller', look: a.look || G.player.look, weapon: a.weapon || 'sword',
+      level, hp: Math.max(0, Math.round(a.hp || 100)), maxHp: Math.max(1, Math.round(a.maxHp || 100)),
+      voice: 40, maxVoice: 40, atk: Math.round(18 + level * 2.4), def: 6, spd: Math.round(96 + level),
+      alive: (a.hp || 100) > 0, guard: 0, ward: 0, hurtT: 0, songs: [], ability: null, abilityName: '',
+      pos: { x: a.x, y: a.y }, height: 96, seed: 5,
+    };
+  }
+
+  function battleInRing(x, y) {
+    const b = G.battle; if (!b || !b.coop || !b.coop.anchor) return false;
+    return Math.hypot(x - b.coop.anchor.x, y - b.coop.anchor.y) <= b.coop.ring;
+  }
+
+  function battleLayout(b) {
+    b.party.forEach((c, i) => {
+      const lay = BATTLE_LAYOUT.party[Math.min(i, BATTLE_LAYOUT.party.length - 1)];
+      c.pos = { x: b.stage[0] + lay[0], y: b.stage[1] + lay[1], bx: b.stage[0] + lay[0], by: b.stage[1] + lay[1] };
+    });
+  }
+
+  function battleJoinCheck() {
+    const b = G.battle; if (!b || !b.coop || !b.coop.participants) return;
+    if (b.phase === 'victory' || b.phase === 'defeat' || b.phase === 'fled') return;
+    const parts = b.coop.participants;
+    if (parts.indexOf('guest') < 0 && G.net.guestActor && battleInRing(G.net.guestActor.x, G.net.guestActor.y)) {
+      const gm = guestBattleMember();
+      if (gm) {
+        b.party.push(gm); b.all.push(gm); b.queue.push(gm); parts.push('guest');
+        battleLayout(b);
+        b.log.push(gm.name + ' joins the line.');
+        if (RES.UI) { RES.UI.refreshHUD(); RES.UI.toast(gm.name + ' joins the fight.', 'good'); }
+        RES.NET.sendEvent({ kind: 'toast', text: 'You step into the line.', cls: 'good' });
+      }
+    }
+    if (parts.indexOf('host') < 0 && battleInRing(G.player.x, G.player.y)) {
+      const m = makePartyMember(); m.ctrl = 'host';
+      b.party.push(m); b.all.push(m); b.queue.push(m); parts.push('host');
+      battleLayout(b);
+      b.saved = { x: G.player.x, y: G.player.y, zone: G.zoneKey };
+      b.log.push(G.name + ' steps into the line.');
+      G.mode = 'battle'; G.lockTarget = null; G.encounterCd = 2;
+      G.player.action = ''; G.player.speed = 0; G.player.vel = 0; G.player.guarding = false;
+      if (RES.UI) { RES.UI.battleStart(b); RES.UI.refreshHUD(); }
+      E.screenFlash(255, 236, 196, .14, .55);
+      E.cameraTo(b.stage[0] + 8, b.stage[1] - 42, (E.view && E.view.cssW < 720) ? .92 : 1.26, true);
+    }
+  }
+
+  function guestEngageCheck(dt) {
+    if (G.net.role !== 'guest' || !G.net.connected || G.battle) return;
+    G.net.engageCd = Math.max(0, (G.net.engageCd || 0) - dt);
+    if (G.net.engageCd > 0) return;
+    const p = G.player; if (!p) return;
+    for (const en of G.enemies) {
+      if (!en || en.dead) continue;
+      if (dist(en, p) < (en.radius || 14) + 28) {
+        RES.NET.sendCmd({ kind: 'engage', id: en.seed, x: Math.round(p.x), y: Math.round(p.y) });
+        G.net.engageCd = 2.5;
+        return;
+      }
+    }
+  }
+
+  function applyNetCommand(p) {
+    if (!p || G.net.role !== 'host') return;
+    if (p.kind === 'engage') return guestEngage(p);
+    if (p.kind === 'battle') return guestBattleCommand(p);
+  }
+
+  function guestEngage(p) {
+    if (G.battle || !G.net.guestActor) return;
+    if ((G.net.hostEngageCd || 0) > 0) return;
+    const en = G.enemies.find(e => !e.dead && e.seed === p.id);
+    if (!en || dist(en, G.net.guestActor) > 130) return;
+    G.net.hostEngageCd = 1.5;
+    startBattle([en], { by: 'guest' });
+  }
+
+  function guestBattleCommand(p) {
+    const b = G.battle; if (!b || !b.coop) return;
+    const a = b.active;
+    if (!a || a.ctrl !== 'guest' || b.phase !== 'command') return;
+    const target = p.targetId ? b.all.find(c => c.id === p.targetId && c.alive) : null;
+    if (p.op === 'attack' && target && target.side === 'enemy') battleAction(a, { kind: 'attack', target });
+    else if (p.op === 'guard') battleAction(a, { kind: 'guard' });
+    else if (p.op === 'flee') battleAction(a, { kind: 'flee' });
+    else if (p.op === 'ability') battleAction(a, { kind: 'ability', target });
+  }
+
+  function sendGuestBattle(p) {
+    if (RES.NET && RES.NET.sendCmd) RES.NET.sendCmd(Object.assign({ kind: 'battle' }, p));
+  }
+
+  function battleSnapshot() {
+    const b = G.battle; if (!b || !b.coop) return null;
+    return {
+      round: b.round, phase: b.phase, activeId: b.active ? b.active.id : null,
+      coop: { by: b.coop.by, anchor: b.coop.anchor, ring: b.coop.ring, participants: b.coop.participants.slice() },
+      stage: b.stage, boss: !!b.boss, result: b.result || null, notice: b.notice,
+      party: b.party.map(c => ({
+        id: c.id, name: c.name, role: c.role || '', ctrl: c.ctrl || 'host', isPlayer: !!c.isPlayer,
+        hp: Math.round(c.hp), maxHp: Math.round(c.maxHp), voice: c.voice, maxVoice: c.maxVoice, alive: !!c.alive,
+        guard: c.guard || 0, look: c.look, weapon: c.weapon, level: c.level, seed: c.seed || 2,
+        songs: c.songs || [], ability: c.ability || null, abilityName: c.abilityName || '',
+        x: Math.round(c.pos.x), y: Math.round(c.pos.y), height: c.height || 96,
+      })),
+      foes: b.foes.map(c => ({
+        id: c.id, name: c.name, type: c.type, scale: c.scale || 1, boss: !!c.boss,
+        hp: Math.round(c.hp), maxHp: Math.round(c.maxHp), alive: !!c.alive, guard: c.guard || 0,
+        x: Math.round(c.pos.x), y: Math.round(c.pos.y), height: c.height || 96,
+      })),
+      anim: b.anim ? { id: b.anim.actor.id, kind: b.anim.action.kind, t: +b.anim.t.toFixed(2), dur: b.anim.dur, hit: b.anim.hit } : null,
+      log: b.log.slice(-5),
+    };
+  }
+
+  function battleView(s) {
+    if (!s) return null;
+    const party = (s.party || []).map(c => ({
+      side: 'party', id: c.id, role: c.role, isPlayer: c.id === 'p_guest', isGuest: c.id === 'p_guest', ctrl: c.ctrl,
+      name: c.name, look: c.look, weapon: c.weapon, level: c.level, hp: c.hp, maxHp: c.maxHp,
+      voice: c.voice, maxVoice: c.maxVoice, alive: c.alive, guard: c.guard || 0, ward: 0, hurtT: 0,
+      songs: c.songs || [], ability: c.ability, abilityName: c.abilityName || '', seed: c.seed || 2,
+      pos: { x: c.x, y: c.y, bx: c.x, by: c.y }, height: c.height || 96,
+    }));
+    const foes = (s.foes || []).map(c => ({
+      side: 'enemy', id: c.id, name: c.name, type: c.type, scale: c.scale || 1, boss: !!c.boss,
+      hp: c.hp, maxHp: c.maxHp, alive: c.alive, guard: c.guard || 0, ward: 0, hurtT: 0,
+      pos: { x: c.x, y: c.y, bx: c.x, by: c.y }, height: c.height || 96, seed: 11,
+    }));
+    const all = party.concat(foes);
+    const active = all.find(c => c.id === s.activeId) || null;
+    const anim = s.anim && all.find(c => c.id === s.anim.id)
+      ? { actor: all.find(c => c.id === s.anim.id), action: { kind: s.anim.kind }, t: s.anim.t, dur: s.anim.dur, hit: s.anim.hit, hitDone: true }
+      : null;
+    const phase = s.phase === 'command' && s.activeId !== 'p_guest' ? 'between' : (s.phase || 'intro');
+    return {
+      party, foes, all, round: s.round || 1, phase, active, anim,
+      log: s.log || [], notice: s.notice || '', pending: null, boss: !!s.boss, result: s.result || null,
+      coop: s.coop, stage: s.stage || [0, 0], t: 0, queue: [], turn: 0,
+    };
+  }
+
+  function updateBattleView(v, s) {
+    if (!v || !s) return;
+    v.round = s.round; v.phase = s.phase === 'command' && s.activeId !== 'p_guest' ? 'between' : s.phase; v.boss = !!s.boss; v.result = s.result || v.result;
+    v.notice = s.notice || '';
+    if (s.log && s.log.length) v.log = s.log.slice();
+    v.coop = s.coop;
+    // Someone walked into the ring mid-fight: rebuild the roster, keep the view.
+    const sig = (s.party || []).map(c => c.id).join(',') + '|' + (s.foes || []).map(c => c.id).join(',');
+    const vsig = v.party.map(c => c.id).join(',') + '|' + v.foes.map(c => c.id).join(',');
+    if (sig !== vsig) {
+      const fresh = battleView(s);
+      v.party = fresh.party; v.foes = fresh.foes; v.all = fresh.all;
+      if (RES.UI) RES.UI.battleRefresh();
+    }
+    const prevActive = v.active && v.active.id;
+    const active = v.all.find(c => c.id === s.activeId) || null;
+    v.active = active;
+    const merge = (view, next) => {
+      view.hp = next.hp; view.maxHp = next.maxHp; view.alive = next.alive; view.guard = next.guard || 0;
+      view.voice = next.voice; view.maxVoice = next.maxVoice;
+      view.pos.x = next.x; view.pos.y = next.y;
+    };
+    (s.party || []).forEach(c => { const view = v.party.find(x => x.id === c.id); if (view) merge(view, c); });
+    (s.foes || []).forEach(c => { const view = v.foes.find(x => x.id === c.id); if (view) merge(view, c); });
+    const animActor = s.anim ? v.all.find(c => c.id === s.anim.id) : null;
+    v.anim = animActor ? { actor: animActor, action: { kind: s.anim.kind }, t: s.anim.t, dur: s.anim.dur, hit: s.anim.hit, hitDone: true } : null;
+    if (v.phase !== 'command') v.pending = null;
+    if (active && active.id !== prevActive && RES.UI) { RES.UI.battleRefresh(); }
+    if (v.phase === 'victory' && v.result && !v._resultShown) { v._resultShown = true; if (RES.UI) RES.UI.battleVictory(v.result); }
+    if (v.phase === 'defeat' && !v._defeatShown) { v._defeatShown = true; if (RES.UI) RES.UI.battleDefeat(); }
   }
 
   function rollBattleQueue(b) {
@@ -1439,8 +1640,9 @@ RES.GAME = (function () {
     b.active.hurtT = 0;
     if (b.active.side === 'party') {
       b.phase = 'command'; b.t = 0; b.pending = null;
-      b.notice = b.active.isPlayer ? 'Your turn.' : b.active.name + '\'s turn.';
-      if (RES.UI) RES.UI.battleCommand(b.active);
+      if (b.active.ctrl === 'guest') b.notice = b.active.name + ' is choosing.';
+      else b.notice = b.active.isPlayer ? 'Your turn.' : b.active.name + '\'s turn.';
+      if (RES.UI) { if (b.active.ctrl === 'guest') RES.UI.battleRefresh(); else RES.UI.battleCommand(b.active); }
     } else {
       b.phase = 'think'; b.t = 0; b.active.action = enemyActionFor(b.active, b);
       b.notice = b.active.name + ' is ' + b.active.action.foretell + '.';
@@ -1491,7 +1693,15 @@ RES.GAME = (function () {
 
   function battleCommand(kind) {
     const b = G.battle; if (!b || b.phase !== 'command' || !b.active) return;
+    if (G.net.role === 'guest') {
+      if (b.active.id !== 'p_guest') return;
+      if (kind === 'attack') { b.pending = { kind: 'attack' }; if (RES.UI) RES.UI.battleTargeting(); return; }
+      if (kind === 'guard') { sendGuestBattle({ op: 'guard' }); return; }
+      if (kind === 'flee') { sendGuestBattle({ op: 'flee' }); return; }
+      return;
+    }
     const a = b.active;
+    if (a.ctrl === 'guest') return; // the guest calls their own line
     if (kind === 'attack') { b.pending = { kind: 'attack' }; b.notice = 'Choose a target.'; if (RES.UI) RES.UI.battleTargeting(); return; }
     if (kind === 'guard') { battleAction(a, { kind: 'guard' }); return; }
     if (kind === 'flee') { battleAction(a, { kind: 'flee' }); return; }
@@ -1506,7 +1716,8 @@ RES.GAME = (function () {
   }
 
   function battleSong(id) {
-    const b = G.battle; if (!b || b.phase !== 'command' || !b.active) return;
+    if (G.net.role === 'guest') return; // visiting sheets carry no songs yet
+    const b = G.battle; if (!b || b.phase !== 'command' || !b.active || b.active.ctrl === 'guest') return;
     const a = b.active, s = SONGS[id];
     if (!s || !a.songs.includes(id)) return;
     const cost = Math.round(s.cost * (G.skills.s_breath ? .8 : 1) * (G.equip.charm === 'fork_charm' ? .9 : 1));
@@ -1517,7 +1728,8 @@ RES.GAME = (function () {
   }
 
   function battleItem(id) {
-    const b = G.battle; if (!b || b.phase !== 'command' || !b.active) return;
+    if (G.net.role === 'guest') return;
+    const b = G.battle; if (!b || b.phase !== 'command' || !b.active || b.active.ctrl === 'guest') return;
     if (!hasItem(id)) return;
     const it = item(id);
     if (!it.heal && !it.voice) { b.notice = 'That has no use here.'; if (RES.UI) RES.UI.battleRefresh(); return; }
@@ -1528,6 +1740,12 @@ RES.GAME = (function () {
 
   function battleTarget(id) {
     const b = G.battle; if (!b || !b.pending || b.phase !== 'command') return;
+    if (G.net.role === 'guest') {
+      const pend = b.pending; b.pending = null;
+      sendGuestBattle({ op: pend.kind, id: pend.id, targetId: id });
+      return;
+    }
+    if (b.active && b.active.ctrl === 'guest') return;
     const target = b.all.find(c => c.id === id);
     if (!target) return;
     const pend = b.pending;
@@ -1667,11 +1885,14 @@ RES.GAME = (function () {
     if (pl) { G.player.hp = pl.hp; G.player.voice = pl.voice; }
     const co = b.party.find(c => c.role === 'companion');
     if (co && G.companion) { G.companion.hp = co.hp; G.companion.voice = co.voice; }
+    const gm = b.party.find(c => c.ctrl === 'guest');
+    if (gm && G.net.guestActor) { G.net.guestActor.hp = gm.hp; G.net.guestActor.maxHp = gm.maxHp; }
     if (RES.UI) RES.UI.refreshHUD();
   }
 
   function battleVictory(b) {
     if (!b || b.phase === 'victory') return;
+    const wasHost = !b.coop || b.coop.participants.indexOf('host') >= 0;
     b.phase = 'victory'; b.t = 0;
     let xp = 0, gold = 0; const loot = {};
     G.meta.kills = (G.meta.kills || 0) + b.foes.length;
@@ -1683,9 +1904,8 @@ RES.GAME = (function () {
       if (f.type === 'wearer') { loot.glass = (loot.glass || 0) + 2; loot.silver = (loot.silver || 0) + 2; }
       if (f.worldRef) { f.worldRef.dead = true; f.worldRef.fade = 1; f.worldRef.state = 'dead'; }
     }
-    for (const id in loot) { G.inv[id] = (G.inv[id] || 0) + loot[id]; }
-    G.player.gold += gold;
-    addXp(xp);
+    for (const id in loot) { if (wasHost) G.inv[id] = (G.inv[id] || 0) + loot[id]; }
+    if (wasHost) { G.player.gold += gold; addXp(xp); }
     // no one stays dead after a victory
     b.party.forEach(c => { if (c.hp <= 0) { c.hp = 1; c.alive = true; } });
     battleSync();
@@ -1698,7 +1918,7 @@ RES.GAME = (function () {
       if (RES.UI) RES.UI.cinema(false);
     }
     sfx('banner');
-    if (RES.UI) { RES.UI.battleVictory(b.result); RES.UI.refreshHUD(); }
+    if (RES.UI) { if (wasHost) RES.UI.battleVictory(b.result); RES.UI.refreshHUD(); }
   }
 
   function battleDefeat(b) {
@@ -1706,7 +1926,8 @@ RES.GAME = (function () {
     b.phase = 'defeat'; b.t = 0;
     b.log.unshift('The line breaks.');
     sfx('death'); E.screenFlash(90, 8, 6, .5, 1.2);
-    if (RES.UI) RES.UI.battleDefeat();
+    const wasHost = !b.coop || b.coop.participants.indexOf('host') >= 0;
+    if (RES.UI && wasHost) RES.UI.battleDefeat();
   }
 
   function finishBattleAnim(b) {
@@ -1721,20 +1942,31 @@ RES.GAME = (function () {
   function endBattle() {
     if (!G.battle) return;
     const b = G.battle;
+    const wasHost = !b.coop || b.coop.participants.indexOf('host') >= 0;
     G.battle = null;
     G.mode = 'play';
     G.encounterCd = 3.2;
     G.player.action = ''; G.player.speed = 0; G.player.vel = 0; G.player.guarding = false; G.player.dodging = 0;
     if (G.companion) { G.companion.action = ''; G.companion.speed = 0; }
+    if (G.net.guestActor && G.net.guestActor.hp <= 0) G.net.guestActor.hp = 1;
     G.enemies = G.enemies.filter(e => !e.dead);
-    if (RES.UI) { RES.UI.battleEnd(); RES.UI.refreshHUD(); }
-    E.cameraTo(G.player.x, G.player.y - 30, 1.04);
+    if (RES.UI) { if (wasHost) RES.UI.battleEnd(); RES.UI.refreshHUD(); }
+    if (wasHost) E.cameraTo(G.player.x, G.player.y - 30, 1.04);
     save();
   }
 
   function updateBattle(dt) {
     const b = G.battle; if (!b) return;
     b.t += dt;
+    // A guest on the command line gets a turn's worth of silence, then guards.
+    if (b.phase === 'command' && b.active && b.active.ctrl === 'guest') {
+      b.guestWait = (b.guestWait || 0) + dt;
+      if (b.guestWait > 16) {
+        b.guestWait = 0;
+        b.log.push(b.active.name + ' holds their guard.');
+        battleAction(b.active, { kind: 'guard' });
+      }
+    } else b.guestWait = 0;
     if (b.phase === 'intro') {
       if (b.t > 1.0) { b.phase = 'start'; b.t = 0; beginBattleTurn(b); }
       return;
@@ -1759,16 +1991,24 @@ RES.GAME = (function () {
       return;
     }
     if (b.phase === 'defeat') {
-      if (b.t > 1.7) { b.t = 0; G.battle = null; G.mode = 'play'; if (RES.UI) RES.UI.battleEnd(); playerDeath(); }
+      if (b.t > 1.7) {
+        b.t = 0;
+        const wasHost = !b.coop || b.coop.participants.indexOf('host') >= 0;
+        if (G.net.guestActor && G.net.guestActor.hp <= 0) G.net.guestActor.hp = 1;
+        G.battle = null; G.mode = 'play';
+        if (wasHost) { if (RES.UI) RES.UI.battleEnd(); playerDeath(); }
+      }
       return;
     }
     if (b.phase === 'fled') {
       if (b.t > .9) {
-        const s = b.saved;
-        G.player.x = clamp(G.player.x - 70, 40, G.zone.w - 40);
-        G.player.y = clamp(G.player.y + 50, 40, G.zone.h - 40);
+        const fledGuest = b.active && b.active.ctrl === 'guest';
+        if (!fledGuest) {
+          G.player.x = clamp(G.player.x - 70, 40, G.zone.w - 40);
+          G.player.y = clamp(G.player.y + 50, 40, G.zone.h - 40);
+          toast('You get clear of them.', 'good');
+        }
         endBattle();
-        toast('You get clear of them.', 'good');
       }
     }
   }
@@ -1787,7 +2027,19 @@ RES.GAME = (function () {
       E.update(dt, G);
       return;
     }
-    if (G.mode === 'battle') { updateBattle(dt); if (G.net.role === 'host') netHostTick(dt); cameraUpdate(dt); E.update(dt, G); return; }
+    if (G.mode === 'battle') {
+      if (G.net.role === 'host') battleJoinCheck();
+      if (G.net.role !== 'guest') updateBattle(dt);
+      if (G.net.role === 'host') netHostTick(dt);
+      if (G.net.role !== 'guest') cameraUpdate(dt);
+      E.update(dt, G); return;
+    }
+    if (G.battle && G.net.role === 'host') {
+      // A fight is running somewhere in the Reach; the host keeps walking.
+      updateBattle(dt);
+      netHostTick(dt);
+      if (G.mode === 'battle') { cameraUpdate(dt); E.update(dt, G); return; }
+    }
     if (G.mode === 'creation' || G.mode === 'coop' || G.mode === 'dead' || G.mode === 'ending') { E.update(dt, G); return; }
     if (G.mode === 'menu') { E.update(dt, G); return; }
     if (G.mode === 'dialogue') {
@@ -1805,6 +2057,7 @@ RES.GAME = (function () {
       G.world.night = 1 - E.sunAmount(G.world.tod);
       if (G.player) updatePlayer(dt);
       updateNPCs(dt); updateAmbient(dt);
+      guestEngageCheck(dt);
       netGuestTick(dt);
       cameraUpdate(dt); E.update(dt, G);
       return;
@@ -1814,7 +2067,10 @@ RES.GAME = (function () {
     if (G.hitstop > 0) { G.hitstop -= dt; dt = dt * .08; }
     G.input.attack = false; G.input.heavy = false; G.input.dodge = false; G.input.lock = false;
     if (G.player) updatePlayer(dt);
-    for (const en of G.enemies) updateRoamer(en, dt);
+    for (const en of G.enemies) {
+      if (G.battle && G.battle.encounter && G.battle.encounter.indexOf(en) >= 0) continue;
+      updateRoamer(en, dt);
+    }
     for (let i = G.enemies.length - 1; i >= 0; i--) if (G.enemies[i].dead && G.enemies[i].fade > 1.4) G.enemies.splice(i, 1);
     updateCompanion(dt);
     updateProjectiles(dt);
@@ -1831,7 +2087,11 @@ RES.GAME = (function () {
     G.saveT = (G.saveT || 0) + dt;
     if (G.saveT > 20) { G.saveT = 0; save(); }
     // coop
-    if (G.net.role === 'host') netHostTick(dt);
+    if (G.net.role === 'host') {
+      G.net.hostEngageCd = Math.max(0, (G.net.hostEngageCd || 0) - dt);
+      battleJoinCheck();
+      netHostTick(dt);
+    }
     if (G.net.role === 'guest') netGuestTick(dt);
     cameraUpdate(dt);
     E.update(dt, G);
@@ -2004,6 +2264,7 @@ RES.GAME = (function () {
       enemies: G.enemies.filter(e => !e.dead && e.fade < 1).map(e => ({ id: e.seed, type: e.type, x: Math.round(e.x), y: Math.round(e.y), fx: +e.fx.toFixed(2), fy: +e.fy.toFixed(2), hp: Math.round(e.hp), maxHp: Math.round(e.maxHp), state: e.state, phase: e.phase, scale: e.scale, boss: !!e.boss, phase2: !!e.phase2 })),
       companion: G.companion ? { id: G.companion.id, x: Math.round(G.companion.x), y: Math.round(G.companion.y), hp: G.companion.hp, maxHp: G.companion.maxHp, name: G.companion.name } : null,
       flags: { gate_open: G.flags.gate_open || 0, boss_down: G.flags.boss_down || 0, bossActive: G.bossActive ? 1 : 0 },
+      battle: battleSnapshot(),
     };
   }
   function applyGuestIntent(intent) {
@@ -2016,6 +2277,10 @@ RES.GAME = (function () {
     const dt = clamp((performance.now() - a.last) / 1000, .016, .12);
     a.last = performance.now();
     a.lastIntent = intent;
+    if (G.battle && G.battle.coop && G.battle.coop.participants.indexOf('guest') >= 0) {
+      a.speed = 0; a.action = ''; a.actionT = 0;
+      return;
+    }
     if (intent.zone && intent.zone !== G.zoneKey) { RES.NET.sendWelcome(snapshotState()); return; }
     const sp = 168 * .95;
     const l = Math.hypot(intent.mx || 0, intent.my || 0);
@@ -2061,7 +2326,7 @@ RES.GAME = (function () {
     startBattle, battleCommand, battleSong, battleItem, battleTarget, battleBack, battleLog,
     get battle() { return G.battle; },
     get zoneKey() { return G.zoneKey; }, setMode(m) { G.mode = m; },
-    setGuestIntent: applyGuestIntent, snapshotState, resolveSongs: SONGS, setCompanion,
+    setGuestIntent: applyGuestIntent, snapshotState, applyNetCommand, battleSnapshot, battleView, updateBattleView, resolveSongs: SONGS, setCompanion,
     item, weaponDef, armorDef, SONGS, xpNeed,
   };
   return API;

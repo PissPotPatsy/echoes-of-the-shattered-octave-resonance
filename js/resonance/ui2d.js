@@ -302,7 +302,8 @@ RES.UI = (function () {
 
   function tickCoop() {
     const b = RES.NET && RES.NET.hostBattle ? RES.NET.hostBattle() : null;
-    const show = !!(b && G.net.role === 'guest' && RES.NET.connected && RES.NET.connected());
+    const inFight = !!(G.battle && G.battle.coop && G.battle.coop.participants && G.battle.coop.participants.indexOf('guest') >= 0);
+    const show = !!(b && G.net.role === 'guest' && RES.NET.connected && RES.NET.connected() && !inFight);
     if (!show) {
       if (coopBattleSig) { coopBattleSig = ''; if (el.coopBattle) el.coopBattle.classList.add('hidden'); }
       return;

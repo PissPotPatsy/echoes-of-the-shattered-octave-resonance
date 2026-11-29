@@ -134,7 +134,8 @@ RES.NET = (function () {
       RES.GAME.setGuestIntent(p);
     });
     net.on('res.cmd', p => {
-      // reserved for a future guest-led battle; the host currently calls the line
+      if (!p) return;
+      RES.GAME.applyNetCommand(p);
     });
   }
 
@@ -145,9 +146,13 @@ RES.NET = (function () {
 
   function hostSnapshot(state) {
     if (!net || role() !== 'host' || !connected()) return;
-    // include a small battle flag so the guest knows why the host has stopped
-    const s = Object.assign({}, state, { battle: G.battle ? { phase: G.battle.phase, round: G.battle.round, boss: !!G.battle.boss } : null });
-    net.send('res.snap', s, { reliable: false });
+    net.send('res.snap', state, { reliable: false });
+  }
+
+  function sendCmd(payload) {
+    if (!net || role() !== 'guest' || !connected()) return false;
+    net.send('res.cmd', payload, { reliable: true });
+    return true;
   }
 
   function sendEvent(e) {
@@ -184,6 +189,22 @@ RES.NET = (function () {
     if (!data || !G.player) return;
     G.net.snap = data;
     hostBattle = data.battle || null;
+    const bs = data.battle;
+    const inBattle = !!(bs && bs.coop && bs.coop.participants && bs.coop.participants.indexOf('guest') >= 0);
+    if (inBattle) {
+      if (!G.battle) {
+        G.battle = RES.GAME.battleView(bs);
+        G.mode = 'battle';
+        if (RES.UI) RES.UI.battleStart(G.battle);
+        if (G.battle && G.battle.stage && E) E.cameraTo(G.battle.stage[0] + 8, G.battle.stage[1] - 42, 1.1, true);
+      } else {
+        RES.GAME.updateBattleView(G.battle, bs);
+      }
+    } else if (G.battle && role() === 'guest') {
+      G.battle = null;
+      if (G.mode === 'battle') G.mode = 'play';
+      if (RES.UI) RES.UI.battleEnd();
+    }
     if (full || (data.zone && data.zone !== G.zoneKey)) {
       const mine = data.players && data.players.find(p => p.id === 'guest');
       const spawn = mine || (data.players && data.players[0]);
@@ -229,6 +250,7 @@ RES.NET = (function () {
   function leave(reason) {
     if (net && net.role && net.role()) net.leave(reason || 'left');
     G.net.role = null; G.net.connected = false; G.net.code = null; G.net.status = 'idle'; G.net.guestActor = null; G.net.hostActor = null; G.net.hostCompanion = null;
+    if (G.battle && RES.UI && G.battle.coop) { G.battle = null; if (G.mode === 'battle') G.mode = 'play'; RES.UI.battleEnd(); }
     code = null; guestProfile = null; peerName = '';
     if (RES.UI) RES.UI.toast('You are travelling alone again.', 'voice');
   }
@@ -238,7 +260,7 @@ RES.NET = (function () {
   function guestWeapon() { return guestProfile ? guestProfile.weapon : null; }
 
   return {
-    host, join, leave, guestTick, hostSnapshot, sendWelcome, sendEvent,
+    host, join, leave, guestTick, hostSnapshot, sendWelcome, sendEvent, sendCmd,
     hostEvent: sendEvent, role, connected, guestName, guestLook, guestWeapon,
     code: () => code, status: () => status, peer: () => peerName, hostBattle: () => hostBattle,
     get lastError() { return lastErr; },
