@@ -245,7 +245,7 @@ RES.CONTENT = (function () {
     harrow: {
       name: 'Old Harrow', short: 'Harrow', role: 'Gate-warden', portrait: 'harrow',
       zone: 'oakhaven', pos: [1410, 390], yaw: 1, tree: 'harrow', wander: 0,
-      look: { skin: '#b98f6b', hair: '#a9a29a', beard: true, coat: '#4a3a2a', trim: '#7d6a49', cloak: '#5b4732', accent: '#a88a51', tall: 1.02 },
+      look: { skin: '#b98f6b', hair: '#a9a29a', beard: true, coat: '#4a3a2a', trim: '#7d6a49', cloak: '#5b4732', accent: '#a88a51', helm: '#8b918a', horn: '#c2ab84', eye: '#5c6155', age: .85, tall: 1.02 },
       barks: ['Gate\'s shut after dusk. Keep it low.', 'I\'ve kept a gate in this town eleven years.', 'Don\'t answer the Hedge. Whatever it sounds like.'],
     },
     hetty: {
@@ -293,13 +293,13 @@ RES.CONTENT = (function () {
     vane: {
       name: 'Captain Vane', short: 'Vane', role: 'The Drift-Kestrel', portrait: 'vane',
       zone: 'oakhaven', pos: [2320, 690], yaw: -1, tree: 'vane', wander: 0,
-      look: { skin: '#a97b58', hair: '#2f2a26', hairStyle: 'short', beard: true, coat: '#3f5a63', trim: '#c8b083', cloak: '#7a3f2c', accent: '#d9a441', hat: true, tall: 1.02 },
+      look: { skin: '#a97b58', hair: '#2f2a26', hairStyle: 'short', beard: true, coat: '#3f5a63', trim: '#c8b083', cloak: '#7a3f2c', accent: '#d9a441', tricorn: '#33332f', beltAxe: true, cloakFront: true, eye: '#3d4d55', tall: 1.02 },
       barks: ['Every sailor dies, friend.', 'I\'ve been very carefully not asking for two years.', 'Children first, four to a line.'],
     },
     kaelen: {
       name: 'Kaelen Vance', short: 'Kaelen', role: 'The Dissonant Blade', portrait: 'kaelen',
       zone: 'reach', pos: [2620, 1100], yaw: -1, tree: 'kaelen', wander: 0,
-      look: { skin: '#b58d72', hair: '#2c2826', hairStyle: 'mess', coat: '#3a342d', trim: '#6f6758', cloak: '#2b2722', glassArm: true, accent: '#77e4d2', tall: 1.04 },
+      look: { skin: '#b58d72', hair: '#2c2826', hairStyle: 'mess', coat: '#3a342d', trim: '#6f6758', cloak: '#2b2722', glassArm: true, accent: '#77e4d2', eye: '#6a7f78', tall: 1.04 },
       combat: { hp: 200, dmg: 20, speed: 2.5, range: 70, cooldown: 5.5, ability: 'dissonant' },
       barks: ['No sound carries over that bed. Say what you came to say.', 'I don\'t build things anymore. I know how they break.', 'The hounds let you past. You came quietly. Good.'],
     },

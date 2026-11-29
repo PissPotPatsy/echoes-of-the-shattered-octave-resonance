@@ -205,6 +205,23 @@ RES.SPRITES = (function () {
     // belt
     g.fillStyle = look.belt || '#3a2a1c'; g.fillRect(-torsoW - 1, hipY - 2, torsoW * 2 + 2, 5);
     g.fillStyle = accent; g.fillRect(-3, hipY - 2, 6, 5);
+    // belt kit: a boarding axe on the right hip, a gate-horn on the left
+    if (look.beltAxe) {
+      g.save(); g.translate(9, hipY + 2); g.rotate(.35);
+      g.strokeStyle = '#6b4a2f'; g.lineWidth = 2.4;
+      g.beginPath(); g.moveTo(-1, -6); g.lineTo(2, 9); g.stroke();
+      g.fillStyle = '#b9c0c2';
+      g.beginPath(); g.moveTo(-4, -9); g.quadraticCurveTo(4, -9.5, 6, -4.5); g.quadraticCurveTo(2, -2, -2, -4); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(20,20,20,.35)'; g.lineWidth = .8; g.stroke();
+      g.restore();
+    }
+    if (look.horn) {
+      g.save(); g.translate(-9, hipY + 2); g.rotate(-.3);
+      g.fillStyle = look.horn;
+      g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(8, 1, 11, 7); g.quadraticCurveTo(5, 4, 0, 4); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = .8; g.stroke();
+      g.restore();
+    }
     // apron / dress / robe
     if (look.apron) {
       poly(g, [[-12, shY + 10], [12, shY + 10], [15, hipY + 22], [-14, hipY + 22]], look.apron, 'rgba(40,30,20,.25)');
@@ -215,6 +232,12 @@ RES.SPRITES = (function () {
       poly(g, [[-12, hipY - 4], [12, hipY - 4], [19 + Math.sin(st.time * 3 + (st.seed || 0)) * 2, hipY + 28], [-18, hipY + 28]], look.dress, 'rgba(20,15,10,.3)');
       g.strokeStyle = rgba(shade(look.dress, .3), .4); g.lineWidth = 1;
       g.beginPath(); g.moveTo(-10, hipY + 4); g.quadraticCurveTo(-4, hipY + 16, -2, hipY + 26); g.stroke();
+    }
+    // a shoulder mantle, so a cloak reads from the front too
+    if (look.cloakFront) {
+      poly(g, [[-torsoW - 3, shY - 1], [torsoW + 3, shY - 1], [torsoW - 1, shY + 12], [0, shY + 8], [-torsoW + 1, shY + 12]], cloak, 'rgba(20,14,10,.42)');
+      g.strokeStyle = rgba(shade(cloak, .35), .55); g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(-torsoW + 2, shY + 3); g.quadraticCurveTo(0, shY + 9, torsoW - 2, shY + 3); g.stroke();
     }
     // shawl
     if (look.shawl) {
@@ -293,7 +316,7 @@ RES.SPRITES = (function () {
     g.rotate((p.headTilt || 0) + (st.hurt ? .12 : 0));
     // neck
     limb(g, 0, 8, 0, 0, 4, 4.5, shade(skin, -.12), false);
-    const hw = female ? 10.5 : 11.5, hh = 13;
+    const hw = female ? 11 : 11.8, hh = 13.5;
     // hair behind
     if (back) {
       ellipseShape(g, 0, 0, hw + 2, hh + 1, hair);
@@ -313,29 +336,62 @@ RES.SPRITES = (function () {
       g.fillStyle = shade(skin, -.1);
       g.beginPath(); g.ellipse(-hw + 1, 2, 2.4, 3.4, 0, 0, TAU); g.fill();
       if (!profile) { g.beginPath(); g.ellipse(hw - 1, 2, 2.4, 3.4, 0, 0, TAU); g.fill(); }
-      // eyes
-      const ex = profile ? hw * .42 : hw * .38;
+      // eye socket, then sclera, iris, pupil and catchlight — at this size a single
+      // dark dot reads as nothing, so the pale eye has to carry the face.
+      const ex = profile ? hw * .42 : hw * .40;
       const eyeCol = st.hurt ? '#8a3a2a' : (look.eye || '#2a2019');
-      g.fillStyle = eyeCol;
-      if (profile) { g.beginPath(); g.ellipse(ex, -1, 1.9, 1.5, 0, 0, TAU); g.fill(); }
+      const eyeR = profile ? 2.5 : 2.8;
+      const eyeH = look.eyeSquint ? 1.1 : 1.5;
+      g.fillStyle = 'rgba(60,34,26,.16)';
+      if (!profile) {
+        g.beginPath(); g.ellipse(-ex, -1.2, eyeR + 1.6, eyeH + 1.5, 0, 0, TAU); g.fill();
+        g.beginPath(); g.ellipse(ex, -1.2, eyeR + 1.6, eyeH + 1.5, 0, 0, TAU); g.fill();
+      } else { g.beginPath(); g.ellipse(ex, -1.2, eyeR + 1.3, eyeH + 1.5, 0, 0, TAU); g.fill(); }
+      g.fillStyle = '#e4d5bd';
+      if (profile) { g.beginPath(); g.ellipse(ex, -1.2, eyeR + .45, eyeH + .55, 0, 0, TAU); g.fill(); }
       else {
-        g.beginPath(); g.ellipse(-ex, -1.5, 2.1, 1.6, -.06, 0, TAU); g.fill();
-        g.beginPath(); g.ellipse(ex, -1.5, 2.1, 1.6, .06, 0, TAU); g.fill();
-        g.fillStyle = 'rgba(255,248,232,.8)'; g.fillRect(-ex + .3, -2.2, .8, .8); g.fillRect(ex - 1.1, -2.2, .8, .8);
+        g.beginPath(); g.ellipse(-ex, -1.2, eyeR + .5, eyeH + .55, 0, 0, TAU); g.fill();
+        g.beginPath(); g.ellipse(ex, -1.2, eyeR + .5, eyeH + .55, 0, 0, TAU); g.fill();
       }
-      // brows
-      g.strokeStyle = rgba(shade(hair, -.15), .85); g.lineWidth = 1.3;
-      if (profile) { g.beginPath(); g.moveTo(ex - 2, -5); g.lineTo(ex + 2, -4.6); g.stroke(); }
+      for (const ox of (profile ? [ex] : [-ex, ex])) {
+        g.fillStyle = eyeCol;
+        g.beginPath(); g.arc(ox, -1.2, eyeR, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(18,12,9,.8)';
+        g.beginPath(); g.arc(ox + .2, -1.2, eyeR * .52, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(255,250,236,.9)';
+        g.beginPath(); g.arc(ox - .8, -2.1, .62, 0, TAU); g.fill();
+        g.strokeStyle = 'rgba(40,22,16,.55)'; g.lineWidth = 1.05;
+        g.beginPath(); g.arc(ox, -1.2, eyeR + .7, Math.PI * 1.04, Math.PI * 1.96); g.stroke();
+      }
+      // brows, heavier with age
+      g.strokeStyle = rgba(shade(hair, -.18), .88); g.lineWidth = (look.age || 0) > .55 ? 1.7 : 1.5;
+      const browY = -4.9 - (st.angry ? 1 : 0);
+      if (profile) { g.beginPath(); g.moveTo(ex - 2.2, browY); g.lineTo(ex + 2.5, browY + .3); g.stroke(); }
       else {
-        g.beginPath(); g.moveTo(-ex - 2.4, -4.6 - (st.angry ? 1 : 0)); g.lineTo(-ex + 2, -5.1); g.stroke();
-        g.beginPath(); g.moveTo(ex + 2.4, -4.6 - (st.angry ? 1 : 0)); g.lineTo(ex - 2, -5.1); g.stroke();
+        g.beginPath(); g.moveTo(-ex - 3, browY + .2); g.lineTo(-ex + 2.2, browY - .35); g.stroke();
+        g.beginPath(); g.moveTo(ex + 3, browY + .2); g.lineTo(ex - 2.2, browY - .35); g.stroke();
       }
-      // nose
-      g.strokeStyle = rgba(shade(skin, -.28), .6); g.lineWidth = 1.1;
-      g.beginPath(); g.moveTo(profile ? hw * .72 : .8, -1); g.lineTo(profile ? hw * .8 : 1.6, 3.4); g.lineTo(profile ? hw * .55 : .2, 4); g.stroke();
-      // mouth
-      g.strokeStyle = look.lip || 'rgba(120,60,52,.75)'; g.lineWidth = 1.2;
-      g.beginPath(); g.moveTo(-3, 7.4); g.quadraticCurveTo(0, 8.6, 3, 7.2); g.stroke();
+      // nose: lit bridge, shadowed side, a nostril
+      g.strokeStyle = rgba(shade(skin, .32), .45); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(profile ? hw * .55 : -.4, -2.6); g.lineTo(profile ? hw * .72 : .4, 3); g.stroke();
+      g.strokeStyle = rgba(shade(skin, -.34), .55); g.lineWidth = 1.1;
+      g.beginPath(); g.moveTo(profile ? hw * .86 : 1.8, -1); g.lineTo(profile ? hw * .92 : 2.3, 3.4); g.lineTo(profile ? hw * .6 : .4, 4.1); g.stroke();
+      g.fillStyle = rgba(shade(skin, -.5), .4);
+      if (!profile) { g.beginPath(); g.ellipse(2.5, 3.9, .7, .5, 0, 0, TAU); g.fill(); }
+      // mouth: a drawn lip line with a lit lower lip
+      g.strokeStyle = look.lip || 'rgba(120,60,52,.75)'; g.lineWidth = 1.3;
+      g.beginPath(); g.moveTo(-3.2, 7.4); g.quadraticCurveTo(0, 8.6, 3.2, 7.2); g.stroke();
+      g.strokeStyle = rgba(shade(skin, .42), .3); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-2, 8.9); g.quadraticCurveTo(0, 9.5, 2.2, 8.8); g.stroke();
+      // age: forehead and nasolabial lines, in proportion to how old the face is
+      if (look.age) {
+        g.strokeStyle = rgba(shade(skin, -.42), .3 * look.age); g.lineWidth = 1;
+        for (let i = 0; i < 2; i++) {
+          g.beginPath(); g.moveTo(-hw * .55, -7.4 + i * 2.1); g.quadraticCurveTo(0, -8.2 + i * 2.2, hw * .55, -7.4 + i * 2.1); g.stroke();
+        }
+        g.beginPath(); g.moveTo(-4.6, 5.4); g.quadraticCurveTo(-5.2, 7.2, -4.1, 8.2); g.stroke();
+        g.beginPath(); g.moveTo(4.6, 5.4); g.quadraticCurveTo(5.2, 7.2, 4.1, 8.2); g.stroke();
+      }
       // stubble / beard
       if (look.beard) {
         g.fillStyle = rgba(hair, .7);
@@ -384,6 +440,41 @@ RES.SPRITES = (function () {
       g.beginPath(); g.ellipse(0, -hh + 2, hw + 9, 4, -.05, 0, TAU); g.fill();
       g.beginPath(); g.moveTo(-9, -hh + 1); g.quadraticCurveTo(0, -hh - 13, 9, -hh + 1); g.closePath(); g.fill();
       g.fillStyle = rgba(look.accent || '#d9a441', .5); g.fillRect(-8, -hh - 2, 16, 2);
+    }
+    if (look.helm) {
+      // a gate-warden's kettle helm: low steel dome, broad brim, one rivet
+      g.fillStyle = shade(look.helm, -.18);
+      g.beginPath(); g.ellipse(0, -hh + 3, hw + 7.5, 3.6, 0, 0, TAU); g.fill();
+      const hg = g.createLinearGradient(-hw, -hh - 8, hw, -hh + 3);
+      hg.addColorStop(0, shade(look.helm, .28)); hg.addColorStop(.55, look.helm); hg.addColorStop(1, shade(look.helm, -.32));
+      g.fillStyle = hg;
+      g.beginPath();
+      g.moveTo(-hw - 1, -hh + 3.5);
+      g.quadraticCurveTo(-hw * .55, -hh - 12, 0, -hh - 12);
+      g.quadraticCurveTo(hw * .55, -hh - 12, hw + 1, -hh + 3.5);
+      g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.18)';
+      g.beginPath(); g.ellipse(-hw * .35, -hh - 4, hw * .45, 2, -.5, 0, TAU); g.fill();
+      g.fillStyle = shade(look.helm, -.42);
+      g.beginPath(); g.arc(0, -hh + 1, 1.1, 0, TAU); g.fill();
+    }
+    if (look.tricorn) {
+      // a three-cornered sea hat: wide brim cocked up at the sides, low crown
+      g.fillStyle = look.tricorn;
+      g.beginPath();
+      g.moveTo(-hw - 13, -hh + 3);
+      g.quadraticCurveTo(-hw - 9, -hh - 7, 0, -hh - 7);
+      g.quadraticCurveTo(hw + 9, -hh - 7, hw + 13, -hh + 3);
+      g.quadraticCurveTo(hw * .55, -hh + 3.5, 0, -hh + 2.5);
+      g.quadraticCurveTo(-hw * .55, -hh + 3.5, -hw - 13, -hh + 3);
+      g.closePath(); g.fill();
+      g.fillStyle = shade(look.tricorn, .16);
+      g.beginPath(); g.ellipse(0, -hh - 1.5, hw * .78, 3.8, 0, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-hw - 11, -hh + 1.5); g.quadraticCurveTo(-hw - 1, -hh - 6, 0, -hh - 6); g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-hw - 11, -hh + 3); g.quadraticCurveTo(0, -hh + 7, hw + 11, -hh + 3); g.stroke();
+      if (look.accent) { g.fillStyle = look.accent; g.beginPath(); g.arc(hw * .55, -hh - 1, 1.5, 0, TAU); g.fill(); }
     }
     g.restore();
   }
