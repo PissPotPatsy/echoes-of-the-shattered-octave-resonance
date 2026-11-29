@@ -12,6 +12,12 @@
 RES.SPRITES = (function () {
   const P = RES.PAINT;
   const { lerp, clamp, shade, rgba } = P;
+  // rgba() takes a hex string; shade() returns rgb(), so shading inside rgba()
+  // silently paints black. tint() keeps the shade and the alpha.
+  const tint = (hex, amt, a) => {
+    const c = shade(hex, amt).match(/\d+/g);
+    return c ? 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')' : hex;
+  };
   const TAU = Math.PI * 2;
   const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   const easeOut = t => 1 - Math.pow(1 - t, 3);
@@ -205,16 +211,7 @@ RES.SPRITES = (function () {
     // belt
     g.fillStyle = look.belt || '#3a2a1c'; g.fillRect(-torsoW - 1, hipY - 2, torsoW * 2 + 2, 5);
     g.fillStyle = accent; g.fillRect(-3, hipY - 2, 6, 5);
-    // belt kit: a boarding axe on the right hip, a gate-horn on the left
-    if (look.beltAxe) {
-      g.save(); g.translate(9, hipY + 2); g.rotate(.35);
-      g.strokeStyle = '#6b4a2f'; g.lineWidth = 2.4;
-      g.beginPath(); g.moveTo(-1, -6); g.lineTo(2, 9); g.stroke();
-      g.fillStyle = '#b9c0c2';
-      g.beginPath(); g.moveTo(-4, -9); g.quadraticCurveTo(4, -9.5, 6, -4.5); g.quadraticCurveTo(2, -2, -2, -4); g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(20,20,20,.35)'; g.lineWidth = .8; g.stroke();
-      g.restore();
-    }
+    // a gate-horn at the left hip
     if (look.horn) {
       g.save(); g.translate(-9, hipY + 2); g.rotate(-.3);
       g.fillStyle = look.horn;
@@ -236,7 +233,7 @@ RES.SPRITES = (function () {
     // a shoulder mantle, so a cloak reads from the front too
     if (look.cloakFront) {
       poly(g, [[-torsoW - 3, shY - 1], [torsoW + 3, shY - 1], [torsoW - 1, shY + 12], [0, shY + 8], [-torsoW + 1, shY + 12]], cloak, 'rgba(20,14,10,.42)');
-      g.strokeStyle = rgba(shade(cloak, .35), .55); g.lineWidth = 1.2;
+      g.strokeStyle = tint(cloak, .35, .55); g.lineWidth = 1.2;
       g.beginPath(); g.moveTo(-torsoW + 2, shY + 3); g.quadraticCurveTo(0, shY + 9, torsoW - 2, shY + 3); g.stroke();
     }
     // shawl
@@ -254,15 +251,23 @@ RES.SPRITES = (function () {
 
     // ---- arms
     if (glassArm) {
-      // the arm of living glass: translucent, lit from inside
-      const sh = [p.shoulderW * .9, shY], el = [p.elbowL[0] * .8, p.elbowL[1]], hd = [p.handL[0] * .9, p.handL[1]];
-      limb(g, sh[0], sh[1], el[0], el[1], 6.5, 5, '#2b3a3a', 'rgba(30,50,48,.6)');
-      g.save(); g.globalAlpha = .72;
-      limb(g, el[0], el[1], hd[0], hd[1], 5, 3.4, '#5ad8c4', 'rgba(180,255,240,.6)');
-      g.globalAlpha = .3; ellipseShape(g, (el[0] + hd[0]) / 2, (el[1] + hd[1]) / 2, 10, 10, '#9ff5e4');
+      // the arm of living glass: a slim lit limb with a hand, not a glow blob
+      const sh = [p.shoulderW * .85, shY], el = [p.elbowL[0] * .95, p.elbowL[1]], hd = [p.handL[0] * .95, p.handL[1]];
+      limb(g, sh[0], sh[1], el[0], el[1], 5.4, 4.2, '#263a39', 'rgba(30,60,56,.55)');
+      g.save();
+      g.globalAlpha = .8;
+      limb(g, el[0], el[1], hd[0], hd[1], 4.2, 2.8, '#63e0cb', 'rgba(200,255,244,.7)');
+      ellipseShape(g, hd[0], hd[1] + 1, 3.1, 2.6, 'rgba(140,255,236,.85)');
+      g.strokeStyle = 'rgba(220,255,248,.8)'; g.lineWidth = 1.1;
+      g.beginPath(); g.moveTo(hd[0] - 2.4, hd[1] - 1.6); g.lineTo(hd[0] + 2.4, hd[1] - 1.6); g.stroke();
+      g.globalAlpha = .22;
+      ellipseShape(g, (el[0] + hd[0]) / 2, (el[1] + hd[1]) / 2, 4.4, 5.2, '#9ff5e4');
       g.restore();
-      g.strokeStyle = 'rgba(200,255,244,.55)'; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(el[0] - 1, el[1]); g.lineTo(hd[0] - 2, hd[1] - 2); g.stroke();
+      // the dark sleeve stub where the glass begins
+      g.fillStyle = 'rgba(30,42,38,.9)';
+      g.beginPath(); g.ellipse(sh[0] - 1, sh[1] + 3, 3.6, 2.6, .4, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(200,255,244,.5)'; g.lineWidth = .9;
+      g.beginPath(); g.moveTo(el[0] - .8, el[1] + 1); g.lineTo(hd[0] - 1.6, hd[1] - 2.2); g.stroke();
     } else {
       drawArm(g, [p.shoulderW * .9 + fx * 2, shY], p.elbowL, p.handL, coat, skin, false);
     }
@@ -270,6 +275,16 @@ RES.SPRITES = (function () {
     // ---- head
     drawHead(g, look, headX, headY, profile, back, st, p, skin, hair, female);
 
+    // ---- the boarding axe, worn over the coat so it is not lost behind an arm
+    if (look.beltAxe) {
+      g.save(); g.translate(13, hipY + 3); g.rotate(.32);
+      g.strokeStyle = '#6b4a2f'; g.lineWidth = 2.8;
+      g.beginPath(); g.moveTo(-1, -8); g.lineTo(2, 13); g.stroke();
+      g.fillStyle = '#c3cacb';
+      g.beginPath(); g.moveTo(-6, -12); g.quadraticCurveTo(5, -13, 8, -6); g.quadraticCurveTo(3, -3, -3, -5.5); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(20,20,20,.4)'; g.lineWidth = .8; g.stroke();
+      g.restore();
+    }
     // ---- weapon in the right hand
     if (st.weapon && !st.dead) drawWeapon(g, st.weapon, p.handR[0], p.handR[1], st, p, look);
     if (st.weaponOff && !st.dead) drawOffhand(g, st.weaponOff, p.handL[0], p.handL[1], p);
@@ -364,7 +379,7 @@ RES.SPRITES = (function () {
         g.beginPath(); g.arc(ox, -1.2, eyeR + .7, Math.PI * 1.04, Math.PI * 1.96); g.stroke();
       }
       // brows, heavier with age
-      g.strokeStyle = rgba(shade(hair, -.18), .88); g.lineWidth = (look.age || 0) > .55 ? 1.7 : 1.5;
+      g.strokeStyle = tint(hair, -.18, .88); g.lineWidth = (look.age || 0) > .55 ? 1.7 : 1.5;
       const browY = -4.9 - (st.angry ? 1 : 0);
       if (profile) { g.beginPath(); g.moveTo(ex - 2.2, browY); g.lineTo(ex + 2.5, browY + .3); g.stroke(); }
       else {
@@ -372,30 +387,44 @@ RES.SPRITES = (function () {
         g.beginPath(); g.moveTo(ex + 3, browY + .2); g.lineTo(ex - 2.2, browY - .35); g.stroke();
       }
       // nose: lit bridge, shadowed side, a nostril
-      g.strokeStyle = rgba(shade(skin, .32), .45); g.lineWidth = 1;
+      g.strokeStyle = tint(skin, .32, .45); g.lineWidth = 1;
       g.beginPath(); g.moveTo(profile ? hw * .55 : -.4, -2.6); g.lineTo(profile ? hw * .72 : .4, 3); g.stroke();
-      g.strokeStyle = rgba(shade(skin, -.34), .55); g.lineWidth = 1.1;
+      g.strokeStyle = tint(skin, -.34, .55); g.lineWidth = 1.1;
       g.beginPath(); g.moveTo(profile ? hw * .86 : 1.8, -1); g.lineTo(profile ? hw * .92 : 2.3, 3.4); g.lineTo(profile ? hw * .6 : .4, 4.1); g.stroke();
-      g.fillStyle = rgba(shade(skin, -.5), .4);
+      g.fillStyle = tint(skin, -.5, .4);
       if (!profile) { g.beginPath(); g.ellipse(2.5, 3.9, .7, .5, 0, 0, TAU); g.fill(); }
       // mouth: a drawn lip line with a lit lower lip
       g.strokeStyle = look.lip || 'rgba(120,60,52,.75)'; g.lineWidth = 1.3;
       g.beginPath(); g.moveTo(-3.2, 7.4); g.quadraticCurveTo(0, 8.6, 3.2, 7.2); g.stroke();
-      g.strokeStyle = rgba(shade(skin, .42), .3); g.lineWidth = 1;
+      g.strokeStyle = tint(skin, .42, .3); g.lineWidth = 1;
       g.beginPath(); g.moveTo(-2, 8.9); g.quadraticCurveTo(0, 9.5, 2.2, 8.8); g.stroke();
       // age: forehead and nasolabial lines, in proportion to how old the face is
       if (look.age) {
-        g.strokeStyle = rgba(shade(skin, -.42), .3 * look.age); g.lineWidth = 1;
+        g.strokeStyle = tint(skin, -.42, .3 * look.age); g.lineWidth = 1;
         for (let i = 0; i < 2; i++) {
           g.beginPath(); g.moveTo(-hw * .55, -7.4 + i * 2.1); g.quadraticCurveTo(0, -8.2 + i * 2.2, hw * .55, -7.4 + i * 2.1); g.stroke();
         }
         g.beginPath(); g.moveTo(-4.6, 5.4); g.quadraticCurveTo(-5.2, 7.2, -4.1, 8.2); g.stroke();
         g.beginPath(); g.moveTo(4.6, 5.4); g.quadraticCurveTo(5.2, 7.2, 4.1, 8.2); g.stroke();
       }
-      // stubble / beard
+      // beard: a solid silhouette under the jaw, not a wash over the chin
       if (look.beard) {
-        g.fillStyle = rgba(hair, .7);
-        g.beginPath(); g.moveTo(-hw * .75, 5); g.quadraticCurveTo(0, 17, hw * .75, 5); g.quadraticCurveTo(hw * .5, 12, 0, 13); g.quadraticCurveTo(-hw * .5, 12, -hw * .75, 5); g.fill();
+        // a grey beard has to keep its edge against pale skin, so it is filled
+        // with a light tone and outlined rather than darkened into the face
+        g.fillStyle = tint(hair, .04, .92);
+        g.strokeStyle = 'rgba(40,30,24,.4)'; g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(-hw * .86, 3.2);
+        g.quadraticCurveTo(-hw * .95, 11.5, -hw * .5, 15);
+        g.quadraticCurveTo(0, 18.5, hw * .5, 15);
+        g.quadraticCurveTo(hw * .95, 11.5, hw * .86, 3.2);
+        g.quadraticCurveTo(hw * .5, 8.4, 0, 9);
+        g.quadraticCurveTo(-hw * .5, 8.4, -hw * .86, 3.2);
+        g.fill(); g.stroke();
+        // moustache
+        g.beginPath(); g.moveTo(-5.2, 6.2); g.quadraticCurveTo(0, 8.2, 5.2, 6.2); g.quadraticCurveTo(0, 10, -5.2, 6.2); g.fill(); g.stroke();
+        g.strokeStyle = tint(hair, -.38, .22); g.lineWidth = .9;
+        g.beginPath(); g.moveTo(-hw * .48, 10.6); g.quadraticCurveTo(0, 14.6, hw * .48, 10.6); g.stroke();
       }
       // cheek warm
       g.fillStyle = 'rgba(170,80,60,.08)'; g.beginPath(); g.ellipse(-ex + 1, 3, 3.2, 2, 0, 0, TAU); g.fill();
@@ -459,22 +488,23 @@ RES.SPRITES = (function () {
       g.beginPath(); g.arc(0, -hh + 1, 1.1, 0, TAU); g.fill();
     }
     if (look.tricorn) {
-      // a three-cornered sea hat: wide brim cocked up at the sides, low crown
+      // a three-cornered sea hat: the points at the sides are what reads at
+      // this size, so the brim reaches past the shoulders
       g.fillStyle = look.tricorn;
       g.beginPath();
-      g.moveTo(-hw - 13, -hh + 3);
-      g.quadraticCurveTo(-hw - 9, -hh - 7, 0, -hh - 7);
-      g.quadraticCurveTo(hw + 9, -hh - 7, hw + 13, -hh + 3);
-      g.quadraticCurveTo(hw * .55, -hh + 3.5, 0, -hh + 2.5);
-      g.quadraticCurveTo(-hw * .55, -hh + 3.5, -hw - 13, -hh + 3);
+      g.moveTo(-hw - 16, -hh + 2);
+      g.quadraticCurveTo(-hw - 4, -hh - 9, 0, -hh - 8);
+      g.quadraticCurveTo(hw + 4, -hh - 9, hw + 16, -hh + 2);
+      g.quadraticCurveTo(hw * .35, -hh + 5.5, 0, -hh + 4.5);
+      g.quadraticCurveTo(-hw * .35, -hh + 5.5, -hw - 16, -hh + 2);
       g.closePath(); g.fill();
-      g.fillStyle = shade(look.tricorn, .16);
-      g.beginPath(); g.ellipse(0, -hh - 1.5, hw * .78, 3.8, 0, 0, TAU); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(-hw - 11, -hh + 1.5); g.quadraticCurveTo(-hw - 1, -hh - 6, 0, -hh - 6); g.stroke();
-      g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1;
-      g.beginPath(); g.moveTo(-hw - 11, -hh + 3); g.quadraticCurveTo(0, -hh + 7, hw + 11, -hh + 3); g.stroke();
-      if (look.accent) { g.fillStyle = look.accent; g.beginPath(); g.arc(hw * .55, -hh - 1, 1.5, 0, TAU); g.fill(); }
+      g.fillStyle = shade(look.tricorn, .18);
+      g.beginPath(); g.ellipse(0, -hh - 2, hw * .72, 3.4, 0, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1.1;
+      g.beginPath(); g.moveTo(-hw - 13, -hh + 1); g.quadraticCurveTo(-hw - 2, -hh - 7, 0, -hh - 7); g.stroke();
+      g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-hw - 13, -hh + 2.4); g.quadraticCurveTo(0, -hh + 6, hw + 13, -hh + 2.4); g.stroke();
+      if (look.accent) { g.fillStyle = look.accent; g.beginPath(); g.arc(hw * .5, -hh - 1, 1.6, 0, TAU); g.fill(); }
     }
     g.restore();
   }
