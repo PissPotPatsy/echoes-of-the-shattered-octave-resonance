@@ -272,6 +272,97 @@ RES.SPRITES = (function () {
       drawArm(g, [p.shoulderW * .9 + fx * 2, shY], p.elbowL, p.handL, coat, skin, false);
     }
 
+    // ---- worn kit, over the coat so it is not lost behind an arm
+    if (look.stole) {
+      g.fillStyle = look.stole;
+      g.fillRect(-7, shY + 1, 5, hipY - shY + 2);
+      g.fillRect(2, shY + 1, 5, hipY - shY + 2);
+      g.fillStyle = look.accent || '#d9a441';
+      for (let i = 0; i < 3; i++) { g.fillRect(-7, shY + 8 + i * 12, 5, 2); g.fillRect(2, shY + 8 + i * 12, 5, 2); }
+    }
+    if (look.chain) {
+      g.strokeStyle = look.chain; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(-torsoW + 2, shY + 2); g.quadraticCurveTo(0, shY + 13, torsoW - 2, shY + 2); g.stroke();
+      g.fillStyle = look.chain;
+      g.beginPath(); g.arc(0, shY + 12.5, 3.2, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(30,24,16,.55)'; g.beginPath(); g.arc(0, shY + 12.5, 1.4, 0, TAU); g.fill();
+    }
+    if (look.satchel) {
+      g.strokeStyle = shade(look.satchel, -.3); g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(-torsoW + 2, shY + 1); g.lineTo(torsoW - 5, hipY - 5); g.stroke();
+      g.fillStyle = look.satchel;
+      g.beginPath(); g.ellipse(-12, hipY + 3, 6.5, 7, -.15, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(20,14,10,.45)'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = 'rgba(20,14,10,.5)'; g.fillRect(-15, hipY - 1, 6, 1.6);
+    }
+    if (look.saw) {
+      // a surgeon's saw hanging blade-down, teeth out
+      g.save(); g.translate(12, hipY + 5); g.rotate(.16);
+      g.strokeStyle = '#6b4a2f'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(1, -3); g.lineTo(2, 2); g.stroke();
+      g.fillStyle = '#c6c3b8';
+      g.beginPath(); g.moveTo(0, 1.5); g.lineTo(5.5, 1); g.lineTo(6.5, 14); g.lineTo(1, 14); g.closePath(); g.fill();
+      g.strokeStyle = '#5b5d58'; g.lineWidth = .9; g.stroke();
+      for (let i = 0; i < 5; i++) {
+        g.beginPath(); g.moveTo(2.2 + i * .1, 3.4 + i * 2.1); g.lineTo(6.4, 2.2 + i * 2.1); g.stroke();
+      }
+      g.restore();
+    }
+    if (look.spanner) {
+      g.save(); g.translate(12, hipY + 5); g.rotate(.3);
+      g.strokeStyle = '#8f948f'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(0, -6); g.lineTo(2, 10); g.stroke();
+      g.beginPath(); g.arc(0, -8, 3.4, .6, TAU - .6); g.stroke();
+      g.restore();
+    }
+    if (look.tankard && !st.weapon) {
+      const h = p.handR;
+      g.fillStyle = look.tankard; g.fillRect(h[0] - 3.2, h[1] - 4, 6.4, 8);
+      g.fillStyle = '#e0d2b0'; g.fillRect(h[0] - 3.2, h[1] - 5.2, 6.4, 2);
+      g.strokeStyle = shade(look.tankard, -.3); g.lineWidth = 1.2;
+      g.beginPath(); g.arc(h[0] + 3.6, h[1], 2.2, -1.2, 1.2); g.stroke();
+    }
+    if (look.ledger) {
+      const h = p.handL;
+      g.save(); g.translate(h[0] - 1, h[1] + 1); g.rotate(-.14);
+      g.fillStyle = '#5a3f2c'; g.fillRect(-6.5, -5.5, 13, 9.5);
+      g.fillStyle = '#d9cbaa'; g.fillRect(-5, -4.4, 10, 7.2);
+      g.strokeStyle = 'rgba(80,60,40,.5)'; g.lineWidth = .6;
+      g.beginPath(); g.moveTo(0, -4.4); g.lineTo(0, 2.8); g.stroke();
+      g.restore();
+    }
+    if (look.bandage) {
+      for (const h of [p.handL, p.handR]) {
+        ellipseShape(g, h[0], h[1] + 1, 3.6, 3.2, look.bandage);
+        g.strokeStyle = 'rgba(120,105,80,.5)'; g.lineWidth = .8;
+        g.beginPath(); g.moveTo(h[0] - 2.6, h[1]); g.lineTo(h[0] + 2.6, h[1] + .8); g.stroke();
+      }
+    }
+    if (look.bareHand && !look.bandage) {
+      ellipseShape(g, p.handR[0], p.handR[1] + 1, 3.2, 3, skin);
+    }
+    if (look.soot) {
+      g.fillStyle = look.soot;
+      ellipseShape(g, -6, shY + 16, 3.6, 2.2, look.soot, .3);
+      ellipseShape(g, 5, hipY - 3, 2.8, 1.8, look.soot, -.2);
+    }
+    if (look.rooted) {
+      // a skirt of bark, and roots breaking the ground around the feet
+      g.fillStyle = '#5a4630';
+      g.beginPath();
+      g.moveTo(-16, -14); g.quadraticCurveTo(-21, -3, -14, 2);
+      g.quadraticCurveTo(-6, 5, 0, 3); g.quadraticCurveTo(6, 5, 14, 2);
+      g.quadraticCurveTo(21, -3, 16, -14); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(30,22,14,.45)'; g.lineWidth = 1;
+      for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 6, -13); g.lineTo(i * 6.6, 1); g.stroke(); }
+      g.strokeStyle = '#4c3a26'; g.lineWidth = 2.6; g.lineCap = 'round';
+      for (const [dx, len] of [[-19, 13], [-8, 17], [5, 15], [17, 11]]) {
+        g.beginPath(); g.moveTo(dx * .5, -2); g.quadraticCurveTo(dx * .8, 3, dx + (dx < 0 ? -len : len) * .4, 7); g.stroke();
+      }
+      g.strokeStyle = 'rgba(120,150,90,.45)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-10, -9); g.quadraticCurveTo(-4, -6, -2, -2); g.stroke();
+    }
+
     // ---- head
     drawHead(g, look, headX, headY, profile, back, st, p, skin, hair, female);
 
@@ -378,6 +469,18 @@ RES.SPRITES = (function () {
         g.strokeStyle = 'rgba(40,22,16,.55)'; g.lineWidth = 1.05;
         g.beginPath(); g.arc(ox, -1.2, eyeR + .7, Math.PI * 1.04, Math.PI * 1.96); g.stroke();
       }
+      // spectacles sit over the eyes so a scholar reads as one at a glance
+      if (look.spectacles) {
+        g.strokeStyle = look.spectacles; g.lineWidth = 1.35;
+        g.beginPath(); g.arc(profile ? ex : -ex, -1.2, eyeR + 1.3, 0, TAU); g.stroke();
+        if (!profile) {
+          g.beginPath(); g.arc(ex, -1.2, eyeR + 1.3, 0, TAU); g.stroke();
+          g.beginPath(); g.moveTo(-ex + eyeR + 1.3, -1.2); g.lineTo(ex - eyeR - 1.3, -1.2); g.stroke();
+          g.beginPath(); g.moveTo(ex + eyeR + 1.3, -1.2); g.lineTo(hw + 1.5, -2.4); g.stroke();
+        } else {
+          g.beginPath(); g.moveTo(ex + eyeR + 1.3, -1.2); g.lineTo(hw + 1.5, -2.4); g.stroke();
+        }
+      }
       // brows, heavier with age
       g.strokeStyle = tint(hair, -.18, .88); g.lineWidth = (look.age || 0) > .55 ? 1.7 : 1.5;
       const browY = -4.9 - (st.angry ? 1 : 0);
@@ -457,6 +560,14 @@ RES.SPRITES = (function () {
     } else {
       g.beginPath(); g.ellipse(0, -8, hw + 1, 5.5, 0, Math.PI, TAU); g.fill();
       if (back) { g.beginPath(); g.ellipse(0, -2, hw, 9, 0, 0, TAU); g.fill(); }
+    }
+    // mill dust caught in the hair
+    if (look.dust) {
+      g.fillStyle = look.dust;
+      for (let i = 0; i < 7; i++) {
+        const a = -2.7 + i * .52;
+        g.beginPath(); g.arc(Math.cos(a) * (hw - 1), -6.5 + Math.sin(a) * 5, .9, 0, TAU); g.fill();
+      }
     }
     // hood
     if (look.hood) {

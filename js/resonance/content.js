@@ -238,7 +238,7 @@ RES.CONTENT = (function () {
     lyra: {
       name: 'Lyra Ashgrove', short: 'Lyra', role: 'Cantor of Oakhaven', portrait: 'lyra',
       zone: 'oakhaven', pos: [1180, 1618], yaw: -1, tree: 'lyra', wander: 0,
-      look: { skin: '#d8a77f', hair: '#8f3f27', hairStyle: 'braid', coat: '#2f4a3b', trim: '#d9c9a2', cloak: '#3d5c4b', accent: '#d9a441', dress: '#4a5a42', tall: 1.0, female: true },
+      look: { skin: '#d8a77f', hair: '#8f3f27', hairStyle: 'braid', coat: '#2f4a3b', trim: '#d9c9a2', cloak: '#3d5c4b', accent: '#d9a441', dress: '#4a5a42', eye: '#5f7f5c', lip: 'rgba(150,80,66,.8)', stole: '#d9a441', tall: 1.0, female: true },
       combat: { hp: 160, dmg: 8, speed: 2.2, range: 240, cooldown: 3.2, ability: 'tending' },
       barks: ['Keep low. The Hedge is listening.', 'The dead hour is a door left open.', 'Sing inside the Narrow, never above it.'],
     },
@@ -251,43 +251,43 @@ RES.CONTENT = (function () {
     hetty: {
       name: 'Hetty Bram', short: 'Hetty', role: 'The Boar & Dulcimer', portrait: 'hetty',
       zone: 'oakhaven', pos: [1030, 1040], yaw: 1, tree: 'hetty', wander: 0,
-      look: { skin: '#c79a74', hair: '#6b5a42', hairStyle: 'bun', coat: '#5a3e2c', trim: '#c9b58f', apron: '#d8c9a8', tall: .98, female: true },
+      look: { skin: '#c79a74', hair: '#6b5a42', hairStyle: 'bun', coat: '#5a3e2c', trim: '#c9b58f', apron: '#d8c9a8', eye: '#6b5a3c', tankard: '#8b6a3f', age: .25, tall: .98, female: true },
       barks: ['Beer\'s a copper. Rooms are a sovereign.', 'We do not sing in here. Not since Davin.', 'Wipe your boots or I\'ll wipe them for you.'],
     },
     rooke: {
       name: 'Anselm Rooke', short: 'Rooke', role: 'Surgeon-Grafter', portrait: 'rooke',
       zone: 'oakhaven', pos: [1130, 760], yaw: 1, tree: 'rooke', wander: 0,
-      look: { skin: '#b58f72', hair: '#3a3530', hairStyle: 'short', beard: true, coat: '#2d2b2b', trim: '#7b7a70', apron: '#433f38', accent: '#8b8175', tall: 1.03 },
+      look: { skin: '#b58f72', hair: '#3a3530', hairStyle: 'short', beard: true, coat: '#2d2b2b', trim: '#7b7a70', apron: '#433f38', accent: '#8b8175', eye: '#4a4a44', spectacles: '#5c615a', saw: true, age: .5, tall: 1.03 },
       barks: ['The sap-mark means past cutting.', 'I hold the saws. Somebody has to.', 'Keep your voice down in my surgery.'],
     },
     bettany: {
       name: 'Bettany', short: 'Bettany', role: 'Midwife & tonic-maker', portrait: 'bettany',
       zone: 'oakhaven', pos: [1330, 1080], yaw: -1, tree: 'bettany', wander: 0, shop: true,
-      look: { skin: '#cfa47e', hair: '#8a6a48', hairStyle: 'bun', coat: '#5c4a35', apron: '#cdbb96', shawl: '#7a5b45', tall: .95, female: true },
+      look: { skin: '#cfa47e', hair: '#8a6a48', hairStyle: 'bun', coat: '#5c4a35', apron: '#cdbb96', shawl: '#7a5b45', eye: '#5f6d4a', satchel: '#7a5b45', age: .55, tall: .95, female: true },
       barks: ['Softly, love. What ails?', 'Tonic\'s five. Honey\'s four. Shot\'s three the three.', 'I have hummed half this town into the world.'],
     },
     vosk: {
       name: 'Factor Adela Vosk', short: 'Vosk', role: 'Consortium of Bores', portrait: 'vosk',
       zone: 'oakhaven', pos: [1810, 1460], yaw: -1, tree: 'vosk', wander: 0,
-      look: { skin: '#c9a58a', hair: '#2e2a27', hairStyle: 'sleek', coat: '#2a2f33', trim: '#9aa3a8', cloak: '#1f2427', accent: '#b7c0c5', tall: 1.04, female: true },
+      look: { skin: '#c9a58a', hair: '#2e2a27', hairStyle: 'sleek', coat: '#2a2f33', trim: '#9aa3a8', cloak: '#1f2427', accent: '#b7c0c5', eye: '#7b8a92', spectacles: '#4e565a', ledger: true, eyeSquint: true, tall: 1.04, female: true },
       barks: ['The Consortium pays this town\'s bread.', 'Pitch has a colour, through these lenses.', 'I have Legionnaires. You have a voice.'],
     },
     aldric: {
       name: 'Governor Aldric Vance', short: 'Aldric', role: 'Governor of Oakhaven', portrait: 'aldric',
       zone: 'oakhaven', pos: [1860, 1400], yaw: -1, tree: 'aldric', wander: 0,
-      look: { skin: '#b99272', hair: '#cfc6b4', hairStyle: 'short', beard: true, coat: '#3b2f2a', trim: '#b79a5f', cloak: '#2a2622', accent: '#d9a441', tall: 1.05 },
+      look: { skin: '#b99272', hair: '#cfc6b4', hairStyle: 'short', beard: true, coat: '#3b2f2a', trim: '#b79a5f', cloak: '#2a2622', accent: '#d9a441', eye: '#6b6252', chain: '#d9a441', age: .8, tall: 1.05 },
       barks: ['The seal of Queen Maelis bids you welcome.', 'I have the Factor at one shoulder and the Church at the other.', 'Be brief.'],
     },
     orla: {
       name: 'Orla Hale', short: 'Orla', role: 'Rooted', portrait: 'orla',
       zone: 'oakhaven', pos: [700, 1160], yaw: 1, tree: 'orla', wander: 0,
-      look: { skin: '#b28d6c', hair: '#a8a194', hairStyle: 'long', coat: '#4a4235', shawl: '#5b5443', rooted: true, tall: .9, female: true },
+      look: { skin: '#b28d6c', hair: '#a8a194', hairStyle: 'long', coat: '#4a4235', shawl: '#5b5443', rooted: true, eye: '#7c8570', age: .9, tall: .9, female: true },
       barks: ['Mind the roots on the floor. They are mine.', 'I am a tree with a tongue.', 'I heard my son sing my harvest song.'],
     },
     pim: {
       name: 'Pim Carder', short: 'Pim', role: 'Mill-hand', portrait: 'pim',
       zone: 'oakhaven', pos: [2150, 1170], yaw: -1, tree: 'pim', wander: 1,
-      look: { skin: '#d6ad86', hair: '#7a5638', hairStyle: 'short', coat: '#6b5540', accent: '#8a6a48', tall: .8 },
+      look: { skin: '#d6ad86', hair: '#7a5638', hairStyle: 'short', coat: '#6b5540', accent: '#8a6a48', eye: '#5b4a38', bandage: '#d9cbaa', dust: '#d8c9a8', age: .05, tall: .8 },
       barks: ['Mam says I\'m not to talk about my hands.', 'I\'m not supposed to be out.', 'Something whistled my whistle from the culvert.'],
     },
     vane: {
@@ -306,13 +306,13 @@ RES.CONTENT = (function () {
     sable: {
       name: 'Sable', short: 'Sable', role: 'Archivist of the Veil', portrait: 'sable',
       zone: 'reach', pos: [2980, 1260], yaw: -1, tree: 'sable', wander: 0,
-      look: { skin: '#c4b3a2', hair: '#1f1d1e', hairStyle: 'long', coat: '#2b2a2f', trim: '#9b9686', cloak: '#232328', accent: '#c0a6ff', tall: 1.0, female: true },
+      look: { skin: '#c4b3a2', hair: '#1f1d1e', hairStyle: 'long', coat: '#2b2a2f', trim: '#9b9686', cloak: '#232328', accent: '#c0a6ff', eye: '#8a7f9a', lip: 'rgba(130,80,100,.75)', bareHand: true, tall: 1.0, female: true },
       barks: ['Names are the only things the Office cannot copy true.', 'A Hollow is a name with nowhere to go.', 'You are carrying more than you think.'],
     },
     tobiah: {
       name: 'Tobiah Marsh', short: 'Tobiah', role: 'Junior Engineer', portrait: 'tobiah',
       zone: 'depot', pos: [460, 720], yaw: 1, tree: 'tobiah', wander: 0,
-      look: { skin: '#b98d67', hair: '#4a3a2a', hairStyle: 'short', coat: '#48544f', trim: '#8c8f7f', apron: '#5d5342', tall: .97 },
+      look: { skin: '#b98d67', hair: '#4a3a2a', hairStyle: 'short', coat: '#48544f', trim: '#8c8f7f', apron: '#5d5342', eye: '#556052', spanner: true, soot: 'rgba(40,36,30,.45)', tall: .97 },
       barks: ['Night shift. Keep it under the pumps.', 'The Legionnaire in Depot Three walks when it hears boots.', 'I signed on to drill, not to whatever Stage Nine is.'],
     },
   };
