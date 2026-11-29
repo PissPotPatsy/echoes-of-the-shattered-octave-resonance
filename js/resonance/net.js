@@ -189,6 +189,7 @@ RES.NET = (function () {
     if (!data || !G.player) return;
     G.net.snap = data;
     hostBattle = data.battle || null;
+    if (RES.GAME.setBattleRing) RES.GAME.setBattleRing(data.battle && data.battle.coop ? data.battle.coop.anchor : null);
     const bs = data.battle;
     const inBattle = !!(bs && bs.coop && bs.coop.participants && bs.coop.participants.indexOf('guest') >= 0);
     if (inBattle) {
@@ -250,6 +251,7 @@ RES.NET = (function () {
   function leave(reason) {
     if (net && net.role && net.role()) net.leave(reason || 'left');
     G.net.role = null; G.net.connected = false; G.net.code = null; G.net.status = 'idle'; G.net.guestActor = null; G.net.hostActor = null; G.net.hostCompanion = null;
+    if (RES.GAME.setBattleRing) RES.GAME.setBattleRing(null);
     if (G.battle && RES.UI && G.battle.coop) { G.battle = null; if (G.mode === 'battle') G.mode = 'play'; RES.UI.battleEnd(); }
     code = null; guestProfile = null; peerName = '';
     if (RES.UI) RES.UI.toast('You are travelling alone again.', 'voice');

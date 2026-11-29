@@ -1415,6 +1415,7 @@ RES.GAME = (function () {
       coop: { by, anchor: { x: anchor.x, y: anchor.y }, ring: 150, participants: guestAtStart ? ['host', 'guest'] : (by === 'guest' ? ['guest'] : ['host']) },
     };
     G.encounterCd = 2;
+    setBattleRing(anchor);
     if (by === 'host') {
       G.mode = 'battle'; G.lockTarget = null;
       p.action = ''; p.guarding = false; p.speed = 0; p.vel = 0;
@@ -1449,6 +1450,11 @@ RES.GAME = (function () {
       alive: (a.hp || 100) > 0, guard: 0, ward: 0, hurtT: 0, songs: [], ability: null, abilityName: '',
       pos: { x: a.x, y: a.y }, height: 96, seed: 5,
     };
+  }
+
+  function setBattleRing(anchor) {
+    G.decals = G.decals.filter(d => d.type !== 'battle-ring');
+    if (anchor) G.decals.push({ type: 'battle-ring', x: anchor.x, y: anchor.y, r: 150, col: 'rgba(238,214,160,.55)', alpha: .4 });
   }
 
   function battleInRing(x, y) {
@@ -1943,6 +1949,7 @@ RES.GAME = (function () {
     if (!G.battle) return;
     const b = G.battle;
     const wasHost = !b.coop || b.coop.participants.indexOf('host') >= 0;
+    setBattleRing(null);
     G.battle = null;
     G.mode = 'play';
     G.encounterCd = 3.2;
@@ -1995,6 +2002,7 @@ RES.GAME = (function () {
         b.t = 0;
         const wasHost = !b.coop || b.coop.participants.indexOf('host') >= 0;
         if (G.net.guestActor && G.net.guestActor.hp <= 0) G.net.guestActor.hp = 1;
+        setBattleRing(null);
         G.battle = null; G.mode = 'play';
         if (wasHost) { if (RES.UI) RES.UI.battleEnd(); playerDeath(); }
       }
@@ -2326,7 +2334,7 @@ RES.GAME = (function () {
     startBattle, battleCommand, battleSong, battleItem, battleTarget, battleBack, battleLog,
     get battle() { return G.battle; },
     get zoneKey() { return G.zoneKey; }, setMode(m) { G.mode = m; },
-    setGuestIntent: applyGuestIntent, snapshotState, applyNetCommand, battleSnapshot, battleView, updateBattleView, resolveSongs: SONGS, setCompanion,
+    setGuestIntent: applyGuestIntent, snapshotState, applyNetCommand, battleSnapshot, battleView, updateBattleView, setBattleRing, resolveSongs: SONGS, setCompanion,
     item, weaponDef, armorDef, SONGS, xpNeed,
   };
   return API;

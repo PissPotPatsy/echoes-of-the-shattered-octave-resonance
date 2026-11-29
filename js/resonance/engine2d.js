@@ -317,7 +317,13 @@ RES.ENGINE = (function () {
       ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.rot || 0);
       ctx.globalAlpha = d.alpha == null ? .5 : d.alpha;
       ctx.fillStyle = d.col || 'rgba(20,18,14,.4)';
-      if (d.type === 'crack') { ctx.strokeStyle = d.col || 'rgba(20,18,14,.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-5, 4); ctx.lineTo(8, -3); ctx.lineTo(22, 2); ctx.stroke(); }
+      if (d.type === 'battle-ring') {
+        const pulse = .28 + Math.sin(performance.now() / 700) * .07;
+        ctx.globalAlpha = pulse; ctx.strokeStyle = d.col || 'rgba(238,214,160,.5)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(0, 0, d.r || 150, (d.r || 150) * .5, 0, 0, TAU); ctx.stroke();
+        ctx.globalAlpha = pulse * .45; ctx.beginPath(); ctx.ellipse(0, 0, (d.r || 150) - 6, ((d.r || 150) - 6) * .5, 0, 0, TAU); ctx.stroke();
+      }
+      else if (d.type === 'crack') { ctx.strokeStyle = d.col || 'rgba(20,18,14,.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(-5, 4); ctx.lineTo(8, -3); ctx.lineTo(22, 2); ctx.stroke(); }
       else ctx.beginPath(), ctx.ellipse(0, 0, d.r || 10, (d.r || 10) * .5, 0, 0, TAU), ctx.fill();
       ctx.restore();
     }
