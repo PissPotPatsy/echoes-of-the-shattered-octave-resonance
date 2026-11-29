@@ -581,6 +581,30 @@ RES.SPRITES = (function () {
       g.beginPath(); g.moveTo(-9, -hh + 1); g.quadraticCurveTo(0, -hh - 13, 9, -hh + 1); g.closePath(); g.fill();
       g.fillStyle = rgba(look.accent || '#d9a441', .5); g.fillRect(-8, -hh - 2, 16, 2);
     }
+    if (look.cap) {
+      // a carter's flat cap: a low soft crown with a short peak, not a brim
+      const cg = g.createLinearGradient(0, -hh - 10, 0, -hh + 4);
+      cg.addColorStop(0, shade(look.cap, .16)); cg.addColorStop(1, shade(look.cap, -.22));
+      g.fillStyle = cg;
+      g.beginPath();
+      g.moveTo(-hw - 3, -hh + 3);
+      g.quadraticCurveTo(-hw - 2, -hh - 9, 1, -hh - 10);
+      g.quadraticCurveTo(hw + 3, -hh - 9, hw + 3, -hh + 2.5);
+      g.quadraticCurveTo(0, -hh + 5, -hw - 3, -hh + 3);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(20,14,10,.4)'; g.lineWidth = 1; g.stroke();
+      // the short peak is what separates a cap from a wide-brim hat at 1:1
+      g.fillStyle = shade(look.cap, -.3);
+      g.beginPath();
+      g.moveTo(hw - 2, -hh + 2.2);
+      g.quadraticCurveTo(hw + 8, -hh + 3.5, hw + 7, -hh + 7);
+      g.quadraticCurveTo(hw + 2, -hh + 5.6, hw - 2, -hh + 5);
+      g.closePath(); g.fill();
+      g.fillStyle = look.accent || shade(look.cap, .35);
+      g.beginPath(); g.arc(1, -hh - 8, 1.5, 0, TAU); g.fill();
+      g.strokeStyle = rgba(shade(look.cap, .25), .5); g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-hw + 1, -hh - 1); g.quadraticCurveTo(0, -hh + 2, hw - 1, -hh - 1); g.stroke();
+    }
     if (look.helm) {
       // a gate-warden's kettle helm: low steel dome, broad brim, one rivet
       g.fillStyle = shade(look.helm, -.18);
@@ -597,6 +621,36 @@ RES.SPRITES = (function () {
       g.beginPath(); g.ellipse(-hw * .35, -hh - 4, hw * .45, 2, -.5, 0, TAU); g.fill();
       g.fillStyle = shade(look.helm, -.42);
       g.beginPath(); g.arc(0, -hh + 1, 1.1, 0, TAU); g.fill();
+    }
+    if (look.kettle) {
+      // a parish kettle-helm: broad drooping brim under a low riveted dome.
+      // Kept separate from look.helm because Harrow's gate-warden helm is named kit.
+      g.fillStyle = shade(look.kettle, -.28);
+      g.beginPath();
+      g.moveTo(-hw - 11, -hh + 1.5);
+      g.quadraticCurveTo(-hw - 5, -hh + 6.5, 0, -hh + 6);
+      g.quadraticCurveTo(hw + 5, -hh + 6.5, hw + 11, -hh + 1.5);
+      g.quadraticCurveTo(hw + 4, -hh + 3.5, 0, -hh + 3.5);
+      g.quadraticCurveTo(-hw - 4, -hh + 3.5, -hw - 11, -hh + 1.5);
+      g.closePath(); g.fill();
+      const kg = g.createLinearGradient(-hw, -hh - 8, hw, -hh + 4);
+      kg.addColorStop(0, shade(look.kettle, .3)); kg.addColorStop(.55, look.kettle); kg.addColorStop(1, shade(look.kettle, -.34));
+      g.fillStyle = kg;
+      g.beginPath();
+      g.moveTo(-hw - 1, -hh + 4);
+      g.quadraticCurveTo(-hw * .8, -hh - 6, 0, -hh - 7.5);
+      g.quadraticCurveTo(hw * .8, -hh - 6, hw + 1, -hh + 4);
+      g.closePath(); g.fill();
+      g.strokeStyle = shade(look.kettle, .5); g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(-hw * .55, -hh - 3.5); g.quadraticCurveTo(0, -hh - 8, hw * .55, -hh - 3.5); g.stroke();
+      // a short nasal bar reads as a helmet rather than a sun hat at 1:1
+      g.fillStyle = shade(look.kettle, -.08);
+      g.fillRect(-1.3, -hh + 4.5, 2.6, 5.5);
+      g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(-1.1, -hh + 5, .8, 4.6);
+      g.fillStyle = shade(look.kettle, -.45);
+      for (const rx of [-hw - 5, hw + 5, 0]) { g.beginPath(); g.arc(rx, -hh + (rx ? 2.8 : 4.6), .9, 0, TAU); g.fill(); }
+      g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-hw - 9, -hh + 2); g.quadraticCurveTo(0, -hh + 5.5, hw + 9, -hh + 2); g.stroke();
     }
     if (look.tricorn) {
       // a three-cornered sea hat: the points at the sides are what reads at
