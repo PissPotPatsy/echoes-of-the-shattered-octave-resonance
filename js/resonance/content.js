@@ -287,7 +287,7 @@ RES.CONTENT = (function () {
     pim: {
       name: 'Pim Carder', short: 'Pim', role: 'Mill-hand', portrait: 'pim',
       zone: 'oakhaven', pos: [2150, 1170], yaw: -1, tree: 'pim', wander: 1,
-      look: { skin: '#d6ad86', hair: '#7a5638', hairStyle: 'short', coat: '#6b5540', accent: '#8a6a48', eye: '#5b4a38', bandage: '#d9cbaa', dust: '#d8c9a8', age: .05, tall: .8 },
+      look: { skin: '#d6ad86', hair: '#7a5638', hairStyle: 'short', coat: '#6b5540', accent: '#8a6a48', eye: '#5b4a38', bandage: '#e9ddc5', dust: '#d8c9a8', age: .05, tall: .8 },
       barks: ['Mam says I\'m not to talk about my hands.', 'I\'m not supposed to be out.', 'Something whistled my whistle from the culvert.'],
     },
     vane: {

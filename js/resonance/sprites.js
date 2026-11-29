@@ -182,7 +182,7 @@ RES.SPRITES = (function () {
         [cx + 17 + wind * .6, hipY + 18 + sway], [cx + 8, hipY + 30 + sway * .5],
         [cx - 4, hipY + 26], [cx - 15 + wind * .4, hipY + 22 + sway],
       ], cloak, 'rgba(15,12,10,.45)');
-      g.strokeStyle = rgba(shade(cloak, .35), .28); g.lineWidth = 1.4;
+      g.strokeStyle = tint(cloak, .35, .28); g.lineWidth = 1.4;
       g.beginPath(); g.moveTo(cx - 7, shY + 4); g.quadraticCurveTo(cx - 12, hipY + 6, cx - 9 + wind, hipY + 20); g.stroke();
     }
 
@@ -227,7 +227,7 @@ RES.SPRITES = (function () {
     }
     if (look.dress) {
       poly(g, [[-12, hipY - 4], [12, hipY - 4], [19 + Math.sin(st.time * 3 + (st.seed || 0)) * 2, hipY + 28], [-18, hipY + 28]], look.dress, 'rgba(20,15,10,.3)');
-      g.strokeStyle = rgba(shade(look.dress, .3), .4); g.lineWidth = 1;
+      g.strokeStyle = tint(look.dress, .3, .4); g.lineWidth = 1;
       g.beginPath(); g.moveTo(-10, hipY + 4); g.quadraticCurveTo(-4, hipY + 16, -2, hipY + 26); g.stroke();
     }
     // a shoulder mantle, so a cloak reads from the front too
@@ -240,7 +240,7 @@ RES.SPRITES = (function () {
     if (look.shawl) {
       g.save(); g.globalAlpha = .9;
       poly(g, [[-torsoW - 2, shY + 1], [torsoW + 2, shY + 1], [torsoW - 1, shY + 12], [0, shY + 18], [-torsoW + 1, shY + 12]], look.shawl, 'rgba(20,15,10,.3)');
-      g.strokeStyle = rgba(shade(look.shawl, .35), .35); g.lineWidth = 1;
+      g.strokeStyle = tint(look.shawl, .35, .35); g.lineWidth = 1;
       for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 4, shY + 3); g.lineTo(i * 5, shY + 15); g.stroke(); }
       g.restore();
     }
@@ -316,11 +316,28 @@ RES.SPRITES = (function () {
       g.restore();
     }
     if (look.tankard && !st.weapon) {
+      // A tankard has to read by its loop and foam at 1:1, not as a brown chip.
       const h = p.handR;
-      g.fillStyle = look.tankard; g.fillRect(h[0] - 3.2, h[1] - 4, 6.4, 8);
-      g.fillStyle = '#e0d2b0'; g.fillRect(h[0] - 3.2, h[1] - 5.2, 6.4, 2);
-      g.strokeStyle = shade(look.tankard, -.3); g.lineWidth = 1.2;
-      g.beginPath(); g.arc(h[0] + 3.6, h[1], 2.2, -1.2, 1.2); g.stroke();
+      g.save(); g.translate(h[0], h[1]);
+      g.strokeStyle = shade(look.tankard, -.4); g.lineWidth = 1.9;
+      g.beginPath(); g.arc(4.7, 0, 3.3, -1.35, 1.35); g.stroke();
+      const tg = g.createLinearGradient(-4, 0, 4, 0);
+      tg.addColorStop(0, shade(look.tankard, .24)); tg.addColorStop(.55, look.tankard); tg.addColorStop(1, shade(look.tankard, -.3));
+      g.fillStyle = tg;
+      g.beginPath();
+      g.moveTo(-4.2, -5.2); g.lineTo(4.2, -5.2); g.lineTo(3.7, 6.2); g.lineTo(-3.7, 6.2);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(30,20,12,.55)'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = shade(look.tankard, -.42); g.fillRect(-4, 1.9, 8, 1.4);
+      g.fillStyle = shade(look.tankard, -.24); g.fillRect(-4.2, -5.2, 8.4, 1.5);
+      g.fillStyle = '#efe3c4';
+      g.beginPath(); g.ellipse(0, -6, 4.6, 2, 0, 0, TAU); g.fill();
+      g.fillStyle = '#fff7e3';
+      g.beginPath(); g.arc(-2.2, -7.1, 1.7, 0, TAU); g.fill();
+      g.beginPath(); g.arc(.7, -7.3, 1.4, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(255,240,200,.42)'; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(-2.6, -4); g.lineTo(-2.2, 4.5); g.stroke();
+      g.restore();
     }
     if (look.ledger) {
       const h = p.handL;
@@ -332,11 +349,43 @@ RES.SPRITES = (function () {
       g.restore();
     }
     if (look.bandage) {
-      for (const h of [p.handL, p.handR]) {
-        ellipseShape(g, h[0], h[1] + 1, 3.6, 3.2, look.bandage);
-        g.strokeStyle = 'rgba(120,105,80,.5)'; g.lineWidth = .8;
-        g.beginPath(); g.moveTo(h[0] - 2.6, h[1]); g.lineTo(h[0] + 2.6, h[1] + .8); g.stroke();
+      // A pale wrapped bundle with seams, a wrist cuff and a hanging tail.
+      // Two soft blobs the colour of Pim's skin read as mittens at play scale.
+      g.save(); g.lineCap = 'round';
+      for (const [h, el, side] of [[p.handL, p.elbowL, -1], [p.handR, p.elbowR, 1]]) {
+        ellipseShape(g, h[0], h[1] + 1, 4.0, 3.6, skin);
+        // two wraps climbing the forearm, so it is not just a pale glove
+        for (const t of [.2, .42]) {
+          const wx = h[0] + (el[0] - h[0]) * t, wy = h[1] + (el[1] - h[1]) * t;
+          const w = 6.2 - t * 4.2;
+          g.save(); g.translate(wx, wy); g.rotate(Math.atan2(el[1] - h[1], el[0] - h[0]));
+          g.fillStyle = tint(look.bandage, -.3, .8); g.fillRect(-w / 2 - .5, -1.8, w + 1, 3.6);
+          g.fillStyle = tint(look.bandage, .1, .97); g.fillRect(-w / 2, -1.55, w, 3.1);
+          g.strokeStyle = 'rgba(80,62,42,.6)'; g.lineWidth = .9;
+          g.beginPath(); g.moveTo(-w / 2, -.2); g.lineTo(w / 2, -.2); g.stroke();
+          g.restore();
+        }
+        // three pale passes with dark gaps: a wrap, not a mitten
+        g.save(); g.translate(h[0], h[1] + 1); g.rotate(side * -.26);
+        g.fillStyle = tint(look.bandage, -.34, .8); g.fillRect(-4.4, -3.5, 8.8, 7.1);
+        for (const yy of [-3.4, -.7, 2.0]) {
+          g.fillStyle = tint(look.bandage, yy === -.7 ? .14 : .02, .98);
+          g.fillRect(-4.4, yy, 8.8, 1.65);
+        }
+        g.strokeStyle = 'rgba(75,58,40,.55)'; g.lineWidth = .8;
+        g.strokeRect(-4.4, -3.5, 8.8, 7.1);
+        g.restore();
+        g.fillStyle = tint(look.bandage, .18, .98);
+        g.beginPath(); g.arc(h[0] + side * 3.5, h[1] - 1.6, 1.5, 0, TAU); g.fill();
+        g.strokeStyle = 'rgba(75,60,40,.55)'; g.lineWidth = .8; g.stroke();
+        // loose end on the outside, outlined so it survives the dark coat
+        const tail = new Path2D();
+        tail.moveTo(h[0] + side * 3.1, h[1] - 1.4);
+        tail.quadraticCurveTo(h[0] + side * 5.6, h[1] + 2.2, h[0] + side * 4.9, h[1] + 8.8);
+        g.strokeStyle = 'rgba(70,55,38,.65)'; g.lineWidth = 3.8; g.stroke(tail);
+        g.strokeStyle = look.bandage; g.lineWidth = 2.2; g.stroke(tail);
       }
+      g.restore();
     }
     if (look.bareHand && !look.bandage) {
       ellipseShape(g, p.handR[0], p.handR[1] + 1, 3.2, 3, skin);
@@ -412,7 +461,7 @@ RES.SPRITES = (function () {
     // hand
     ellipseShape(g, hand[0], hand[1] + 1, 3.4, 3.1, skin);
     // cuff
-    g.strokeStyle = rgba(shade(c, .28), .7); g.lineWidth = 1.4;
+    g.strokeStyle = tint(c, .28, .7); g.lineWidth = 1.4;
     g.beginPath(); g.moveTo(hand[0] - 3, hand[1] - 2); g.lineTo(hand[0] + 3, hand[1] - 1); g.stroke();
   }
 
@@ -602,7 +651,7 @@ RES.SPRITES = (function () {
       g.closePath(); g.fill();
       g.fillStyle = look.accent || shade(look.cap, .35);
       g.beginPath(); g.arc(1, -hh - 8, 1.5, 0, TAU); g.fill();
-      g.strokeStyle = rgba(shade(look.cap, .25), .5); g.lineWidth = 1;
+      g.strokeStyle = tint(look.cap, .25, .5); g.lineWidth = 1;
       g.beginPath(); g.moveTo(-hw + 1, -hh - 1); g.quadraticCurveTo(0, -hh + 2, hw - 1, -hh - 1); g.stroke();
     }
     if (look.helm) {
@@ -733,8 +782,13 @@ RES.SPRITES = (function () {
     const def = RES.CONTENT.ENEMIES[type] || RES.CONTENT.ENEMIES.hound;
     const s = (e.scale || 1) * (st.scale || 1);
     const flip = (st.fx || 0) < -.15 ? -1 : 1;
-    g.save(); g.translate(st.x, st.y); g.scale(s * flip, s);
-    if (st.dead) { g.globalAlpha = .45; g.rotate(-1.1); g.translate(0, -4); }
+    const humanoid = def.kind === 'humanoid' || def.kind === 'caster';
+    g.save();
+    // drawCharacter places humanoids in world space itself; the other kinds are
+    // painted locally. Applying both transforms put the legionnaires and
+    // proctors off-canvas and left only their helms and masks behind.
+    if (!humanoid) { g.translate(st.x, st.y); g.scale(s * flip, s); }
+    if (st.dead && !humanoid) { g.globalAlpha = .45; g.rotate(-1.1); g.translate(0, -4); }
     const look = def.look || {};
     const bob = Math.sin((st.time || 0) * 3 + (e.seed || 0)) * (st.speed > 12 ? 2 : .8);
     const lean = (st.fx || 0) * .1;
@@ -850,14 +904,15 @@ RES.SPRITES = (function () {
         angry: true,
         weaponOff: null,
       }));
-      // the bell helm / silver mask
+      // the bell helm / silver mask, in the same world frame as the body
+      g.save();
+      g.translate(st.x, st.y); g.scale(s * (human.tall || 1) * flip, s * (human.tall || 1));
+      if (st.dead) { g.globalAlpha = .55; g.rotate(-.9); g.translate(0, 6); }
       if (def.kind !== 'caster') {
-        g.save(); g.translate(st.x * 0, 0); // local space already
         g.fillStyle = look.bell || '#a8863f';
         g.beginPath(); g.ellipse(0, -77, 14, 17, 0, Math.PI, TAU); g.fill();
         g.fillStyle = 'rgba(30,24,16,.5)'; g.fillRect(-10, -78, 20, 3);
         g.fillStyle = 'rgba(142,230,210,.55)'; g.beginPath(); g.arc(0, -84, 2.4, 0, TAU); g.fill();
-        g.restore();
       } else {
         g.fillStyle = look.mask || '#c9c6bd';
         g.beginPath(); g.ellipse(0, -73, 9, 13, 0, 0, TAU); g.fill();
@@ -866,6 +921,7 @@ RES.SPRITES = (function () {
         // press in the off hand
         g.fillStyle = look.press || '#8ee6d2'; g.fillRect(-26, -46, 8, 8);
       }
+      g.restore();
     }
     g.restore();
   }
