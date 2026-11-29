@@ -560,7 +560,7 @@ body.touch #pause-hint { display: none; }
   #song-wheel { width: 92vw; bottom: 30%; }
   #song-wheel button em { display: none; }
   .menu-shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .menu-rail { flex-direction: row; overflow-x: auto; padding: 8px; border-right: 0; border-bottom: 1px solid rgba(224,168,78,.12); }
+  .menu-rail { flex-direction: row; flex-wrap: wrap; row-gap: 2px; padding: 8px 52px 8px 6px; border-right: 0; border-bottom: 1px solid rgba(224,168,78,.12); }
   .rail-brand, .rail-foot { display: none; }
   .menu-rail button { border-left: 0; border-bottom: 2px solid transparent; padding: 8px 10px; white-space: nowrap; }
   .menu-rail button.on { border-left: 0; border-bottom-color: var(--gold); }
