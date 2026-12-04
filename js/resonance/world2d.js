@@ -83,6 +83,9 @@ RES.WORLD = (function () {
 
   // ---------------------------------------------------------------- oakhaven
   function buildOakhaven() {
+    // Oakhaven's master plan: the Cymatic City Engine's 174 Hz city laid round the hand-made town
+    // (js/resonance/oakhaven-plan.js, made by tools/cymatic/regen.mjs); without it the town is as it was
+    const PLAN = RES.OAKHAVEN_PLAN || null;
     const z = { key: 'oakhaven', def: C.ZONES.oakhaven, w: 3000, h: 2200, objects: [], colliders: [], lights: [], smoke: [], water: [], interact: [], npcs: [], decals: [], birds: [] };
     const r = P.rng(411);
     // painted ground
@@ -95,7 +98,7 @@ RES.WORLD = (function () {
         { pts: [[1500, 1120], [1250, 1440], [1190, 1580]], width: 70, kind: 'cobble' },
         { pts: [[1500, 260], [2100, 300], [2360, 680]], width: 54, kind: 'dirt' },
         { pts: [[1500, 1120], [1520, 1500], [1500, 1900]], width: 64, kind: 'dirt' },
-      ],
+      ].concat(PLAN ? PLAN.roads : []),
       plazas: [{ x: 1500, y: 1150, rx: 310, ry: 200, kind: 'cobble' }],
       water: [],
     });
@@ -131,6 +134,13 @@ RES.WORLD = (function () {
       [2600, 1280, 220, 'timber'], [400, 960, 220, 'timber'],
     ];
     for (const [x, y, w, st] of extras) house(z, x, y, w, { wallH: 130 + r() * 40, roofH: 80 + r() * 30, style: st, windows: 2, seed: x + y });
+    // the master plan's houses, along its streets (their sizes from their own seed, so the town's draws are unchanged)
+    const planHouses = [];
+    if (PLAN) for (const h of PLAN.houses) {
+      const q = P.rng(h.seed);
+      house(z, h.x, h.baseY, h.w, { wallH: 125 + q() * 45, roofH: 78 + q() * 32, style: h.style, windows: Math.max(1, Math.round(h.w / 130)), seed: h.seed });
+      planHouses.push([h.x - h.w / 2 - 20, h.baseY - 110, h.x + h.w / 2 + 20, h.baseY + 40]);
+    }
     // square furniture
     prop(z, 'well', 1500, 1180, { solid: true, radius: 40, name: 'The square well' });
     prop(z, 'stall', 1320, 1080, { solid: true, radius: 42, cloth: '#6b3a2a', name: "Bettany's stall" });
@@ -150,7 +160,7 @@ RES.WORLD = (function () {
     prop(z, 'flowerbed', 1760, 1300, {});
     prop(z, 'brazier', 1510, 980, { solid: true, radius: 12, name: 'A brazier' });
     // lamps
-    for (const [x, y] of [[1500, 1150], [1190, 1540], [1465, 300], [1690, 1080], [1290, 1080], [1860, 1440], [2350, 780], [1080, 920], [1600, 1620]]) {
+    for (const [x, y] of [[1500, 1150], [1190, 1540], [1465, 300], [1690, 1080], [1290, 1080], [1860, 1440], [2350, 780], [1080, 920], [1600, 1620]].concat(PLAN ? PLAN.lamps : [])) {
       prop(z, 'lamp', x, y - 4, { solid: true, radius: 8 });
     }
     // mooring mast and the Drift-Kestrel
@@ -165,10 +175,12 @@ RES.WORLD = (function () {
     // trees
     const treeSpots = [[400, 500, 'oak', 1.1], [700, 420, 'oak', .9], [1080, 480, 'oak', 1], [1980, 500, 'willow', .9], [2250, 420, 'oak', 1.1], [2620, 520, 'oak', .95], [280, 1200, 'oak', 1.2], [300, 1800, 'willow', 1], [2700, 1700, 'oak', 1.1], [2500, 1900, 'oak', .9], [1900, 1980, 'willow', 1], [800, 1980, 'oak', 1], [1300, 1950, 'oak', .8], [2250, 1580, 'willow', .85], [600, 800, 'oak', .9], [2760, 1100, 'oak', .9]];
     for (const [x, y, t, s] of treeSpots) tree(z, x, y, t, s, x * 7 + y);
+    if (PLAN) for (const t of PLAN.trees) tree(z, t.x, t.y, t.type, t.size, t.x * 7 + t.y);
     // strays and clutter
     for (let i = 0; i < 26; i++) {
       const x = 260 + r() * (z.w - 520), y = 420 + r() * (z.h - 520);
       if (Math.hypot(x - 1500, y - 1200) < 420) continue;
+      if (planHouses.some((b) => x > b[0] && x < b[2] && y > b[1] && y < b[3])) { r(); continue; } // the same draws as without the plan
       if (r() > .55) prop(z, 'barrel', x, y, { solid: true, radius: 12 }); else prop(z, 'crate', x, y, { solid: true, radius: 13 });
     }
     for (let i = 0; i < 12; i++) prop(z, 'fence', 240 + i * 210, 2080, {});
