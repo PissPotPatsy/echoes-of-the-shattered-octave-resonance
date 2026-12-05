@@ -9,8 +9,9 @@
   },
   "scripts": {
     "pretest": "playwright install chromium",
-    "test": "node test/smoke.test.js && node test/coop.test.js",
-    "test:smoke": "node test/smoke.test.js"
+    "test": "node test/smoke.test.js && node test/book.test.js && node test/coop.test.js",
+    "test:smoke": "node test/smoke.test.js",
+    "test:book": "node test/book.test.js"
   },
   "devDependencies": {
     "playwright": "1.65.1"

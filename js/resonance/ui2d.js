@@ -288,7 +288,7 @@ RES.UI = (function () {
         if (el.compName) el.compName.textContent = co.name;
         if (el.compState) el.compState.textContent = co.hp <= 0 ? 'Down' : co.mode === 'wait' ? 'Waiting here' : 'Following';
         if (el.compFace) {
-          el.compFace.style.backgroundImage = 'url(img/p_' + (co.id === 'lyra' ? 'lyra' : 'kaelen') + '.jpg)';
+          el.compFace.style.backgroundImage = 'url(img/p_' + ((C.PARTY && C.PARTY[co.id] && C.PARTY[co.id].portrait) || co.id) + '.jpg)';
           el.compFace.textContent = '';
         }
         if (el.compHp) el.compHp.style.setProperty('--v', pct(co.hp, co.maxHp) / 100);
@@ -562,6 +562,7 @@ RES.UI = (function () {
     switch (sel.tab) {
       case 'character': main.innerHTML = renderCharacter(); drawPaperdoll(); break;
       case 'inventory': main.innerHTML = renderInventory(); break;
+      case 'party': main.innerHTML = renderParty(); drawPartyFigures(); break;
       case 'skills': main.innerHTML = renderSkills(); break;
       case 'craft': main.innerHTML = renderCraft(); break;
       case 'journal': main.innerHTML = renderJournal(); break;
@@ -603,7 +604,7 @@ RES.UI = (function () {
               <span>Voice</span><b>${Math.floor(p.voice)} / ${p.maxVoice}</b>
               <span>The Narrow</span><b>${({ loud: 'Loud', quiet: 'Quiet', narrow: 'In the band' })[RES.GAME.narrowState()]}</b>
               <span>Attack</span><b>${w.dmg} (${esc(w.name)})</b>
-              <span>Defence</span><b>${a.def || 0} (${esc(a.name)})</b>
+              <span>Defence</span><b>${RES.GAME.gearDef()}</b>
               <span>Sovereigns</span><b>${p.gold}</b>
               <span>Skill points</span><b>${p.points}</b>
               <span>Played</span><b>${playtime()}</b>
@@ -621,7 +622,10 @@ RES.UI = (function () {
           <div class="paperdoll"><canvas id="pdoll" width="300" height="390"></canvas></div>
           <div style="margin-top:12px">
             <div class="equip-row"><span>Weapon</span><b>${esc(w.name)}</b></div>
-            <div class="equip-row"><span>Armour</span><b>${esc(a.name)}</b></div>
+            <div class="equip-row"><span>Head</span><b>${G.equip.head ? esc(RES.GAME.item(G.equip.head).name) : '—'}</b></div>
+            <div class="equip-row"><span>Body</span><b>${esc(a.name)}</b></div>
+            <div class="equip-row"><span>Hands</span><b>${G.equip.hands ? esc(RES.GAME.item(G.equip.hands).name) : '—'}</b></div>
+            <div class="equip-row"><span>Feet</span><b>${G.equip.feet ? esc(RES.GAME.item(G.equip.feet).name) : '—'}</b></div>
             <div class="equip-row"><span>Off hand</span><b>${G.equip.off ? esc(RES.GAME.item(G.equip.off).name) : '—'}</b></div>
             <div class="equip-row"><span>Ward</span><b>${G.equip.charm ? esc(RES.GAME.item(G.equip.charm).name) : '—'}</b></div>
             ${G.companion ? `<div class="equip-row"><span>Companion</span><b>${esc(G.companion.name)}</b></div>` : ''}
@@ -645,7 +649,7 @@ RES.UI = (function () {
     const detail = sel.item ? inventoryDetail(sel.item) : '<div class="panel-card"><h3>Pack</h3><p class="hero-bio">Empty. The road will fill it.</p></div>';
     return header(sel.trade ? 'Trading with ' + sel.trade : 'The pack', sel.trade ? 'What will you sell?' : 'What you carry', p.gold + ' sovereigns · ' + ids.length + ' kinds of thing · ' + (sel.trade ? 'pick a thing to see its price' : 'quest goods are kept safe')) + `
       <div class="grid-2">
-        <div class="item-grid">${ids.map(id => {
+        ${shopWares()}<div class="item-grid">${ids.map(id => {
           const it = RES.GAME.item(id);
           return `<button class="item${sel.item === id ? ' sel' : ''}" data-m="item" data-id="${id}">${icon(id)}<b>${esc(it.name)}</b><span>${esc(it.kind)}</span><em>${G.inv[id]}</em><p>${esc(it.desc || '')}</p></button>`;
         }).join('') || '<p class="hero-bio">Nothing but lamp-oil and conviction.</p>'}</div>
@@ -653,12 +657,27 @@ RES.UI = (function () {
       </div>`;
   }
 
+  // the trader's own wares, above your pack, when you are trading with someone who sells
+  function tradeShop() {
+    if (!sel.trade || !C.SHOPS) return null;
+    for (const k in C.SHOPS) if (C.SHOPS[k].who === sel.trade || k === sel.trade) return C.SHOPS[k];
+    return null;
+  }
+  function shopWares() {
+    const shop = tradeShop(); if (!shop) return '';
+    return `<div class="wares"><h3>${esc(shop.who)} sells</h3><div class="wares-row">${shop.wares.map(([id, price]) => {
+      const it = RES.GAME.item(id), can = G.player.gold >= price;
+      return `<button class="ware${can ? '' : ' dim'}" data-m="buy" data-id="${id}" data-price="${price}" title="${esc(it.desc || '')}">${icon(id)}<b>${esc(it.name)}</b><em>${price}</em></button>`;
+    }).join('')}</div></div>`;
+  }
+
   function inventoryDetail(id) {
     const it = RES.GAME.item(id), n = G.inv[id] || 0;
     const kind = it.kind;
     let action = '';
-    if (kind === 'weapon') action = `<button class="btn gold small" data-m="equip" data-id="${id}">Equip</button>`;
-    else if (kind === 'armor' || kind === 'ward') action = `<button class="btn gold small" data-m="equip" data-id="${id}">Wear</button>`;
+    const worn = RES.GAME.isEquipped(id);
+    if (kind === 'weapon') action = worn ? `<span class="map-hint">In your hand.</span>` : `<button class="btn gold small" data-m="equip" data-id="${id}">Equip</button>`;
+    else if (kind === 'armor' || kind === 'ward') action = `<button class="btn gold small" data-m="equip" data-id="${id}">${worn ? (it.slot === 'body' || !it.slot ? 'Worn' : 'Take off') : 'Wear'}</button>`;
     else if (kind === 'use') action = `<button class="btn gold small" data-m="use" data-id="${id}">Use</button>`;
     const price = sel.trade ? RES.GAME.sellPrice(id) : 0;
     if (price) action += `<button class="btn small" data-m="sell" data-id="${id}">Sell one for ${price}</button>`;
@@ -670,7 +689,8 @@ RES.UI = (function () {
       <div style="display:flex;gap:12px;align-items:center">${icon(id, 'ic')}<span style="font:11px var(--font-sc);color:var(--gold-dim);text-transform:uppercase;letter-spacing:.16em">${esc(kind)} · ${n} held</span></div>
       <p class="hero-bio">${esc(it.desc || '')}</p>
       ${it.dmg ? `<div class="craft-effect">${it.dmg} damage · reach ${it.reach || 60} · ${it.glass ? 'leaves glass' : 'honest steel'}</div>` : ''}
-      ${it.def ? `<div class="craft-effect">+${it.def} defence${it.hush ? ' · the Hush leans away' : ''}</div>` : ''}
+      ${it.def ? `<div class="craft-effect">+${it.def} defence · ${({ head: 'head', body: 'body', hands: 'hands', feet: 'feet', off: 'off hand' })[it.slot] || 'body'}${it.hush ? ' · the Hush leans away' : ''}${it.noise > 0 ? ' · loud: the hounds hear it' : it.noise < 0 ? ' · quiet: the hounds lose you, the Quiet finds you' : ''}${it.disguise ? ' · Office eyes slide past you' : ''}</div>` : ''}
+      ${it.ranged ? `<div class="craft-effect">Shoots from the back line.</div>` : ''}
       ${it.heal ? `<div class="craft-effect">Restores ${it.heal} health.</div>` : ''}
       ${it.voice ? `<div class="craft-effect">Restores ${it.voice} voice.</div>` : ''}
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">${action}</div>
@@ -770,6 +790,45 @@ RES.UI = (function () {
     g.fillText(z.def.sub, Wc / 2, 54);
   }
 
+  // ---- the party: who has joined, who walks with you, and how they fight
+  function renderParty() {
+    const P = RES.GAME.ensureParty();
+    const roster = P.roster.filter(id => C.PARTY[id]);
+    const g = RES.GAME.g;
+    const cards = roster.map(id => {
+      const d = C.PARTY[id], st = RES.GAME.memberStats(id) || { maxHp: d.hp, maxVoice: d.voice };
+      const live = [RES.GAME.G.companion].concat(RES.GAME.G.followers || []).find(m => m && m.id === id);
+      const hp = live ? live.hp : (P.hp[id] == null ? st.maxHp : P.hp[id]);
+      const on = P.active.includes(id);
+      const ab = typeof d.battleAbility === 'function' ? d.battleAbility(g) : [d.ability, d.abilityName];
+      const away = d.away && d.away(g);
+      const note = typeof d.note === 'function' ? d.note(g) : '';
+      return `<div class="party-card${on ? ' on' : ''}${away ? ' away' : ''}">
+        <div class="party-face" style="background-image:url(img/p_${esc(d.portrait || id)}.jpg)"><canvas class="party-fig" data-fig="${id}" width="120" height="170"></canvas></div>
+        <div class="party-body">
+          <h3>${esc(d.name)}<em>${esc(d.role || '')}</em></h3>
+          <div class="party-bar"><i style="width:${Math.round(100 * hp / Math.max(1, st.maxHp))}%"></i><span>${Math.ceil(hp)} / ${st.maxHp}</span></div>
+          <p class="hero-bio">${esc(d.bio || '')}${note ? ' <b>' + esc(note) + '</b>' : ''}</p>
+          <div class="craft-effect">Art: ${esc(ab[1] || '—')}${d.reader ? ' · reads, never strikes' : ''}${d.deaf ? ' · deaf: the chord cannot drop her' : ''}${d.mute ? ' · has no voice' : ''}</div>
+          <div style="margin-top:10px">${away ? `<span class="map-hint">${esc(d.awayText || 'Not now.')}</span>` : `<button class="btn ${on ? '' : 'gold '}small" data-m="partytoggle" data-id="${id}">${on ? 'Rest at the lamps' : 'Walk with me'}</button>`}</div>
+        </div>
+      </div>`;
+    }).join('');
+    return header('The line', 'Party', roster.length ? 'Three walk and fight beside you; the rest wait at the lamps. ' + P.active.length + ' of 3 walking.' : 'You travel alone. The road will bring you company.') + `
+      <div class="party-auto"><label><input type="checkbox" data-m="partyauto" ${P.auto ? 'checked' : ''}> Let the party fight on their own (you still command yourself)</label></div>
+      <div class="party-grid">${cards || '<p class="hero-bio">No one yet.</p>'}</div>`;
+  }
+  function drawPartyFigures() {
+    for (const c of document.querySelectorAll('canvas[data-fig]')) {
+      const id = c.dataset.fig, d = C.PARTY[id]; if (!d) continue;
+      const g2 = c.getContext('2d'); g2.clearRect(0, 0, c.width, c.height);
+      try {
+        if (d.drawAs) S.drawEnemy(g2, d.drawAs, { seed: 1, scale: .74 }, { x: 60, y: 166, fx: -1, time: E.time || 0, phase: 0, speed: 0 });
+        else S.drawCharacter(g2, d.look, { x: 60, y: 164, fx: -.3, fy: 1, time: E.time || 0, phase: 0, speed: 0, weapon: d.weapon, scale: 1.15 });
+      } catch (e) { /* a figure that will not draw is left blank */ }
+    }
+  }
+
   function renderCodex() {
     const known = sel.titleView ? savedUnlocked() : null;
     const list = known ? Object.keys(C.CODEX).map(id => ({ id, title: C.CODEX[id].title, body: C.CODEX[id].body, unlocked: known.includes(id) })) : RES.GAME.codexList();
@@ -785,6 +844,12 @@ RES.UI = (function () {
           <div class="opt-row"><div><b>Voices & steel</b><small>Effects</small></div><input type="range" min="0" max="1" step=".05" value="${opts.sfx}" data-opt="sfx"></div>
           <div class="opt-row"><div><b>Mute all</b><small>Silence, held</small></div><input type="checkbox" ${opts.mute ? 'checked' : ''} data-opt="mute"></div>
           <div class="opt-row"><div><b>Generative score</b><small>Slow chords for the Reach</small></div><input type="checkbox" ${opts.musicOn ? 'checked' : ''} data-opt="musicOn"></div>
+        </div>
+        <div class="panel-card"><h3>Narration</h3>
+          <div class="opt-row"><div><b>Read scenes aloud</b><small>Recorded voices where they exist; your browser reads the rest</small></div><input type="checkbox" ${RES.SCENES.settings.readAloud ? 'checked' : ''} data-narr="readAloud"></div>
+          <div class="opt-row"><div><b>Turn the page by itself</b><small>Move on when the voice stops</small></div><input type="checkbox" ${RES.SCENES.settings.auto ? 'checked' : ''} data-narr="auto"></div>
+          <div class="opt-row"><div><b>Reading speed</b><small>The browser's voice</small></div><input type="range" min=".7" max="1.3" step=".05" value="${RES.SCENES.settings.rate}" data-narr="rate"></div>
+          <div class="opt-row"><div><b>Reader's voice</b><small>Your own recordings in voices/custom always come first</small></div><select data-narr="voice"><option value="">Best English voice</option>${RES.SCENES.voices().filter(v => /^en/i.test(v.lang)).map(v => `<option${v.name === RES.SCENES.settings.voice ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div>
         </div>
         <div class="panel-card"><h3>Light</h3>
           <div class="opt-row"><div><b>Bloom</b><small>Lamp-halo and glass-glow</small></div><input type="checkbox" ${opts.bloom ? 'checked' : ''} data-opt="bloom"></div>
@@ -905,6 +970,8 @@ RES.UI = (function () {
     const act = b.dataset.m, id = b.dataset.id;
     if (act === 'item') { sel.item = id; sel.sap = false; renderMenu(); E.audio.ui(); }
     else if (act === 'sell') { RES.GAME.sellItem(id); renderMenu(); }
+    else if (act === 'partytoggle') { RES.GAME.toggleActive(id); renderMenu(); }
+    else if (act === 'buy') { if (RES.GAME.buyItem(id, +b.dataset.price)) sel.item = id; renderMenu(); }
     else if (act === 'sap') { RES.GAME.resolveSap(id === 'burn' ? 'burn' : 'give'); }
     else if (act === 'recipe') { sel.recipe = id; renderMenu(); E.audio.ui(); }
     else if (act === 'use') { RES.GAME.useItem(id); renderMenu(); }
@@ -934,6 +1001,12 @@ RES.UI = (function () {
 
   function onMenuInput(e) {
     const t = e.target;
+    if (t.dataset && t.dataset.m === 'partyauto') { RES.GAME.ensureParty().auto = !!t.checked; RES.GAME.save(); return; }
+    if (t.dataset && t.dataset.narr) {
+      const N = RES.SCENES.settings, k = t.dataset.narr;
+      N[k] = t.type === 'checkbox' ? t.checked : t.type === 'range' ? parseFloat(t.value) : t.value;
+      RES.SCENES.saveSettings(); return;
+    }
     if (!t.dataset || !t.dataset.opt) return;
     const k = t.dataset.opt;
     let v;
@@ -1150,7 +1223,7 @@ RES.UI = (function () {
     if (battleEls.log) battleEls.log.innerHTML = b.log.slice(-4).map(l => `<div>${esc(l)}</div>`).join('');
     if (battleEls.party) {
       battleEls.party.innerHTML = b.party.map(c => {
-        const portrait = c.isPlayer ? playerPortrait : 'img/p_' + (c.name.toLowerCase().indexOf('lyra') >= 0 ? 'lyra' : 'kaelen') + '.jpg';
+        const portrait = c.isPlayer ? playerPortrait : 'img/p_' + ((C.PARTY && C.PARTY[c.memberId] && C.PARTY[c.memberId].portrait) || c.memberId || 'kaelen') + '.jpg';
         return `<div class="bt-card ${c === b.active ? 'on' : ''} ${!c.alive ? 'down' : ''}" data-b-targetcard="${c.id}">
           <div class="bt-face" style="background-image:url(${portrait})"></div>
           <div class="bt-cardbody"><b>${esc(c.name)}</b><span>${c.alive ? Math.ceil(c.hp) + ' / ' + c.maxHp : 'Down'}</span>
@@ -1338,6 +1411,7 @@ RES.UI = (function () {
     if (k === 'm') { e.preventDefault(); openMenu('map'); return; }
     if (k === 'j') { e.preventDefault(); openMenu('journal'); return; }
     if (k === 'i') { e.preventDefault(); openMenu('inventory'); return; }
+    if (k === 'g') { e.preventDefault(); openMenu('party'); return; }
     if (k === 'c') { e.preventDefault(); openMenu('character'); return; }
     if (k === 'k') { e.preventDefault(); openMenu('skills'); return; }
     if (k === 'r') { e.preventDefault(); openMenu('craft'); return; }

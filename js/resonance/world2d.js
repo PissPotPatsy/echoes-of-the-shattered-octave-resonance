@@ -15,6 +15,9 @@ RES.WORLD = (function () {
   const TAU = Math.PI * 2;
   const zones = {};
   const built = {};
+  const builders = {}, dressers = {};
+  function registerZone(key, fn) { builders[key] = fn; }
+  function dress(key, fn) { (dressers[key] = dressers[key] || []).push(fn); }
 
   function add(zone, kind, draw, x, y, opts) {
     const o = Object.assign({
@@ -529,7 +532,9 @@ RES.WORLD = (function () {
   // ---------------------------------------------------------------- build / query
   function build(key) {
     if (built[key]) return built[key];
-    const z = key === 'oakhaven' ? buildOakhaven() : key === 'reach' ? buildReach() : key === 'depot' ? buildDepot() : key === 'grove' ? buildGrove() : buildDeep();
+    const z = builders[key] ? builders[key]() : key === 'oakhaven' ? buildOakhaven() : key === 'reach' ? buildReach() : key === 'depot' ? buildDepot() : key === 'grove' ? buildGrove() : buildDeep();
+    // later chapters add their own furniture to an existing place
+    for (const fn of (dressers[key] || [])) try { fn(z); } catch (e) { console.warn('dresser ' + key, e); }
     // pickups from content
     for (const p of C.PICKUPS) if (p.zone === key) {
       z.interact.push({ kind: 'pickup', x: p.pos[0], y: p.pos[1], r: 46, data: p, taken: false, respawnAt: 0 });
@@ -590,5 +595,5 @@ RES.WORLD = (function () {
     return { scale: 1 / S };
   }
 
-  return { zones: built, build, collide, waterAt, nearest, groundTransform, add, addLight, tree, prop, house };
+  return { zones: built, build, registerZone, dress, addCollider, addCircle, collide, waterAt, nearest, groundTransform, add, addLight, tree, prop, house };
 })();

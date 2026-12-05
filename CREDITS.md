@@ -37,3 +37,7 @@ The source repository records **no LICENSE file** for the game’s own code and 
 ## The archive
 
 The lore archive was extracted from the original worktree in November 2026. Its filenames, folder structure and `[PROPOSED]` markers are preserved. The archive is text; it deliberately does not carry the classic runtime, saves, music or voice audio across.
+
+## Recorded story voices
+
+The narration and cast lines in `voices/` (the opening, the Rite, the Greening, Grab the Line, the cutter, Manifest, the herald, the ring) are carried over from the main *Echoes of the Shattered Octave* repository. They were generated offline there with the **Kokoro-82M** text-to-speech model and its voices by hexgrad (**Apache-2.0**), through `kokoro-onnx` (MIT). The words are the book's and the main game's own text. Your own recordings in `voices/custom/` (listed in `voices/custom/index.json`) are played in their place. When Read aloud is on, anything without a recording is read by your browser's own voice.
