@@ -585,7 +585,7 @@ RES.SPRITES = (function () {
     } else if (def.kind === 'sentinel') {
       // the Aegis: nine feet of bell-bronze and iron round a glass core; a choir-guard with no face to speak with
       g.translate(0, -2 + bob * .5);
-      const bronze = look.bronze || '#8f7a52', iron = look.iron || '#4f4c47', glow = look.core || '#7ce8d0';
+      const bronze = look.bronze || '#8f7a52', iron = look.iron || '#4f4c47', glow = look.core || '#c0a6ff';
       limb(g, -12, -52, -14, -2, 11, 8, shade(iron, -.15));
       limb(g, 12, -52, 15, -2, 11, 8, shade(iron, -.15));
       g.fillStyle = shade(iron, -.3); g.fillRect(-20, -6, 14, 6); g.fillRect(6, -6, 15, 6);
@@ -596,7 +596,7 @@ RES.SPRITES = (function () {
       g.fillStyle = shade(bronze, -.3); g.fillRect(-28, -54, 56, 6);
       for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(255,230,170,.25)'; g.beginPath(); g.arc(-18 + i * 9, -51, 1.4, 0, TAU); g.fill(); }
       // the glass core, which hums
-      const cg = g.createRadialGradient(0, -92, 1, 0, -92, 16); cg.addColorStop(0, '#effffa'); cg.addColorStop(.35, glow); cg.addColorStop(1, 'rgba(124,232,208,0)');
+      const cg = g.createRadialGradient(0, -92, 1, 0, -92, 16); cg.addColorStop(0, '#f6f0ff'); cg.addColorStop(.35, glow); cg.addColorStop(1, rgba(glow, 0));
       g.fillStyle = cg; g.beginPath(); g.arc(0, -92, 16, 0, TAU); g.fill();
       g.strokeStyle = shade(iron, .1); g.lineWidth = 2; g.beginPath(); g.arc(0, -92, 8, 0, TAU); g.stroke();
       // shoulders and arms

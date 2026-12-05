@@ -148,12 +148,18 @@ RES.GAME = (function () {
     G.npcs = [];
     for (const id in C.NPCS) {
       const n = C.NPCS[id];
-      if (n.zone !== G.zoneKey) continue;
-      const look = Object.assign({}, n.look);
+      // the story moves people: at(g) gives where they are now ({ zone, pos, tree }), or null if they are nowhere to be met
+      const here = typeof n.at === 'function' ? n.at(g) : { zone: n.zone, pos: n.pos };
+      if (!here || here.zone !== G.zoneKey) continue;
+      if (n.when && !n.when(g)) continue;
+      // a party member walking with you is not also standing at home
+      if (G.party && G.party.active.includes(id) && !n.stayInPlace) continue;
+      const pos = here.pos || n.pos;
+      const look = Object.assign({}, here.look || n.look);
       const a = {
-        kind: 'npc', npcId: id, x: n.pos[0], y: n.pos[1], home: n.pos.slice(),
+        kind: 'npc', npcId: id, x: pos[0], y: pos[1], home: pos.slice(),
         fx: 0, fy: 1, speed: 0, phase: Math.random() * 6.3, look, name: n.name, role: n.role,
-        tree: n.tree, wander: n.wander || 0, yaw: n.yaw || 0, radius: 11, height: 96,
+        tree: here.tree || n.tree, wander: n.wander || 0, yaw: n.yaw || 0, radius: 11, height: 96,
         showName: false, questMark: null, state: {}, timer: 0, dir: [0, 0],
       };
       G.npcs.push(a);
@@ -161,6 +167,7 @@ RES.GAME = (function () {
     G.crowd = [];
     for (const c of C.CROWD) {
       if (c.zone !== G.zoneKey) continue;
+      if (c.when && !c.when(g)) continue;
       G.crowd.push({
         kind: 'crowd', x: c.pos[0], y: c.pos[1], home: c.pos.slice(), fx: 0, fy: 1,
         speed: 0, phase: Math.random() * 6.3, look: c.look, name: c.name, lines: c.lines,
@@ -176,10 +183,15 @@ RES.GAME = (function () {
     for (const sp of C.SPAWNS) {
       if (sp.zone !== G.zoneKey) continue;
       if (sp.boss) continue;
+      if (sp.when && !sp.when(g)) continue;
+      if (sp.once && G.flags['cleared_' + sp.once]) continue;
       const pack = sp.pack || 1;
       for (let n = 0; n < pack; n++) {
         const x = sp.pos[0] + (n ? rand(-46, 46) : 0), y = sp.pos[1] + (n ? rand(-34, 34) : 0);
-        G.enemies.push(makeEnemy(sp.type, x, y, { patrol: sp.patrol, elite: sp.elite, name: sp.name, seed: i++ }));
+        const en = makeEnemy(sp.type, x, y, { patrol: sp.patrol, elite: sp.elite, name: sp.name, seed: i++ });
+        if (sp.once) en.once = sp.once;
+        if (sp.tag) en.tag = sp.tag;
+        G.enemies.push(en);
       }
     }
   }
@@ -970,7 +982,9 @@ RES.GAME = (function () {
       case 'coil': takeCoil(t); break;
       case 'bossgate': tryBoss(t); break;
       case 'shade': toast('A cold spot in the grass. The Hush is thin here.', 'voice'); E.screenFlash(140, 160, 190, .18, .5); break;
-      default: toast('Nothing happens.', 'voice');
+      default:
+        if (RES.STORY && RES.STORY.interact && RES.STORY.interact(t, g)) break;
+        toast('Nothing happens.', 'voice');
     }
   }
 
@@ -1089,7 +1103,9 @@ RES.GAME = (function () {
       G.flags.grove_open = 1;
       if (!G.unlocked.includes('grove')) G.unlocked.push('grove');
     }
-    if (gd.need && !G.flags[gd.need]) { toast(gd.lockedText || 'Locked.', 'bad'); sfx('ui'); return; }
+    const needOk = typeof gd.need === 'function' ? gd.need(g) : (!gd.need || G.flags[gd.need]);
+    if (!needOk) { toast(typeof gd.lockedText === 'function' ? gd.lockedText(g) : (gd.lockedText || 'Locked.'), 'bad'); sfx('ui'); return; }
+    if (gd.onUse && gd.onUse(g) === false) return;
     if (gd.to === 'deepgrove' && !G.flags.deepgrove_open) { G.flags.deepgrove_open = 1; }
     travel(gd.to, gd.tx, gd.ty);
   }
@@ -1589,6 +1605,7 @@ RES.GAME = (function () {
       c.pos = { x: stage[0] + lay[0], y: stage[1] + lay[1], bx: stage[0] + lay[0], by: stage[1] + lay[1] };
     });
     G.battle = {
+      tag: o.tag || (group.find(e => e.tag) || {}).tag || null, story: !!o.story, noFlee: !!o.noFlee, holdRounds: o.holdRounds || 0,
       party, foes, all: party.concat(foes), round: 1, queue: [], turn: 0, phase: 'intro', t: 0,
       active: null, anim: null, log: [], pending: null, boss, encounter: group, result: null,
       saved: { x: p.x, y: p.y, zone: G.zoneKey }, stage, started: Date.now(), notice: '', boost: 0, quickUsed: false,
@@ -1658,7 +1675,9 @@ RES.GAME = (function () {
         b.queue = b.all.filter(c => c.alive);
         b.queue.sort((a, c) => c.spd - a.spd);
         b.turn = 0;
-        logLine(b, 'Round ' + b.round + '.');
+        // a held fight ends when the line has lasted long enough: the book's fights that are won by holding, not killing
+        if (b.holdRounds && b.round > b.holdRounds) { b.held = true; battleVictory(b); return; }
+        logLine(b, 'Round ' + b.round + '.' + (b.holdRounds ? ' Hold: ' + (b.holdRounds - b.round + 1) + ' more.' : ''));
       }
       const a = b.queue[b.turn];
       if (!a || !a.alive) { b.turn++; continue; }
@@ -1975,7 +1994,7 @@ RES.GAME = (function () {
       if (a.isPlayer && G.skills.b_guard) b.party.filter(c => c !== a && c.alive).forEach(c => { c.guard = 1; });
       E.shockwave(a.pos.x, a.pos.y, 8, 70, '#ffd9a0', .5, 2);
     } else if (act.kind === 'flee') {
-      if (b.boss) { logLine(b, 'There is nowhere to run from this.'); }
+      if (b.boss || b.noFlee) { logLine(b, 'There is nowhere to run from this.'); }
       else {
         const partySpd = b.party.filter(c => c.alive).reduce((s, c) => s + c.spd, 0) / Math.max(1, b.party.filter(c => c.alive).length);
         const foeSpd = b.foes.filter(c => c.alive).reduce((s, c) => s + c.spd, 0) / Math.max(1, b.foes.filter(c => c.alive).length);
@@ -2117,7 +2136,7 @@ RES.GAME = (function () {
       if (drop) for (const [id, chance] of drop) if (Math.random() < chance) loot[id] = (loot[id] || 0) + 1;
       // the elite Legionnaire in Depot Three carries a Synod blade, once
       if (f.type === 'legionnaire' && f.worldRef && f.worldRef.elite && !G.flags.longsword_found) { G.flags.longsword_found = 1; loot.longsword = 1; }
-      if (f.worldRef) { f.worldRef.dead = true; f.worldRef.fade = 1; f.worldRef.state = 'dead'; }
+      if (f.worldRef && (!b.held || !f.alive)) { f.worldRef.dead = true; f.worldRef.fade = 1; f.worldRef.state = 'dead'; }
     }
     for (const id in loot) { G.inv[id] = (G.inv[id] || 0) + loot[id]; }
     G.player.gold += gold;
@@ -2127,12 +2146,15 @@ RES.GAME = (function () {
     battleSync();
     b.result = { xp, gold, loot, kill: b.foes.length };
     logLine(b, 'Victory. ' + xp + ' experience; ' + gold + ' sovereigns.');
-    if (b.boss) {
+    for (const f of b.foes) if (f.worldRef && f.worldRef.once) G.flags['cleared_' + f.worldRef.once] = 1;
+    if (b.boss && (b.tag === 'wearer' || (!b.tag && b.foes.some(f => f.type === 'wearer')))) {
       G.bossActive = false; G.bossBar = false; G.flags.boss_down = 1;
-      stageQuest('mq', 6); G.pendingFinale = 2.6;
+      if (RES.STORY && RES.STORY.onWearerDown) RES.STORY.onWearerDown(g); else { stageQuest('mq', 6); G.pendingFinale = 2.6; }
       E.screenFlash(180, 255, 230, .55, 1.3); E.shake(.6, 1.1); sfx('boss');
       if (RES.UI) RES.UI.cinema(false);
     }
+    else if (b.boss) { G.bossActive = false; G.bossBar = false; if (RES.UI) RES.UI.cinema(false); }
+    if (RES.STORY && RES.STORY.onVictory) RES.STORY.onVictory(b, g);
     sfx('banner');
     if (RES.UI) { RES.UI.battleVictory(b.result); RES.UI.refreshHUD(); }
   }
@@ -2661,7 +2683,7 @@ RES.GAME = (function () {
 
   // ---------------------------------------------------------------- public
   const API = {
-    G, C, W, E, S, g, stageScene, clearStage, newGame, load, save, hasSave, deleteSave, exportCode, importCode, serialize, restore,
+    G, C, W, E, S, g, stageScene, clearStage, makeEnemy, spawnNPCs, spawnEnemies, newGame, load, save, hasSave, deleteSave, exportCode, importCode, serialize, restore,
     makePlayer, applyCalling, loadZone, travel, startQuest, stageQuest, finishQuest, questTitle,
     playerAttack, playerHeavy, startDodge, setGuard, castSong, toggleLock, companionCommand,
     interact, interactTarget, openNPC, choose, advance, endDialogue, availableChoices, nodeText,

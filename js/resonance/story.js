@@ -45,8 +45,8 @@
     },
     mags: {
       name: 'Mags Tennant', short: 'Mags', role: 'Bosun of the Kestrel', portrait: 'mags',
-      // [PROPOSED] colours: the book gives her deafness, her hand-cant and her axe, not her clothes
-      look: { skin: '#b9906c', hair: '#4a3a2e', hairStyle: 'bun', coat: '#3f4a52', trim: '#8a7a5c', cloak: '#2e3a40', accent: '#a8863f', tall: 1.0, female: true },
+      // as her portrait (img/p_mags.jpg): cropped grey hair, a blue sea-coat with brass, the arm in a sling
+      look: { skin: '#b9906c', hair: '#a9a49a', hairStyle: 'short', coat: '#2c3e5c', trim: '#c8b083', cloak: '#22324a', apron: '#d8cfbb', accent: '#a8863f', tall: 1.0, female: true },
       weapon: 'axe', hp: 185, hpLv: 9, voice: 30, atk: 20, atkLv: 2.3, def: 9, spd: 102, strike: 'heavy',
       ability: 'boarding_hook', abilityName: 'Boarding Hook', songs: [], deaf: true, sings: false,
       bio: 'The Kestrel\'s bosun. She reads lips and hand-cant, not minds. Deaf, so a chord that drops a man does nothing to her.',
@@ -59,7 +59,7 @@
     },
     aegis: {
       name: 'The Aegis Sentinel', short: 'Aegis', role: 'DEFEND THE SINGERS', portrait: 'aegis',
-      look: { skin: '#8f7a52', coat: '#6a5a3c', trim: '#a8863f', cloak: '#8a2a24', accent: '#7ce8d0', tall: 1.45 },
+      look: { skin: '#8f7a52', coat: '#6a5a3c', trim: '#a8863f', cloak: '#8a2a24', accent: '#c0a6ff', tall: 1.45 },
       drawAs: 'aegis', weapon: null, hp: 300, hpLv: 13, voice: 0, atk: 21, atkLv: 2.2, def: 16, spd: 70, strike: 'heavy',
       ability: 'defend_singers', abilityName: 'Defend the Singers', songs: [], sings: false, mute: true,
       bio: 'Nine feet of bronze and iron around a glass core, entry 41,005. Sable sang it Hymn 9 and it knelt and chimed the alto line. It follows Lyra about eight paces behind, with a red cloak folded in its fist. It has no voice.',
@@ -71,7 +71,7 @@
   Object.assign(C.ENEMIES, {
     aegis: {
       name: 'The Aegis Sentinel', kind: 'sentinel', hp: 520, dmg: 24, speed: 50, xp: 0, aggro: 0, reach: 80, poise: 120, radius: 28, height: 150,
-      look: { bronze: '#8f7a52', iron: '#4f4c47', core: '#7ce8d0' },
+      look: { bronze: '#8f7a52', iron: '#4f4c47', core: '#c0a6ff' },
       desc: 'Nine feet of bronze and iron round a glass core. DEFEND THE SINGERS. It is not fighting you. It is guarding empty risers.',
       tell: 'A chord drops anyone who can hear it. Hold until the hymn is sung.',
       notes: { n: 6, weak: ['song'], immune: ['glass', 'name'] },

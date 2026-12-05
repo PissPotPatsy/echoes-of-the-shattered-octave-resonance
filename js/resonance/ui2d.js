@@ -288,7 +288,7 @@ RES.UI = (function () {
         if (el.compName) el.compName.textContent = co.name;
         if (el.compState) el.compState.textContent = co.hp <= 0 ? 'Down' : co.mode === 'wait' ? 'Waiting here' : 'Following';
         if (el.compFace) {
-          el.compFace.style.backgroundImage = 'url(img/p_' + (co.id === 'lyra' ? 'lyra' : 'kaelen') + '.jpg)';
+          el.compFace.style.backgroundImage = 'url(img/p_' + ((C.PARTY && C.PARTY[co.id] && C.PARTY[co.id].portrait) || co.id) + '.jpg)';
           el.compFace.textContent = '';
         }
         if (el.compHp) el.compHp.style.setProperty('--v', pct(co.hp, co.maxHp) / 100);
@@ -804,7 +804,7 @@ RES.UI = (function () {
       const away = d.away && d.away(g);
       const note = typeof d.note === 'function' ? d.note(g) : '';
       return `<div class="party-card${on ? ' on' : ''}${away ? ' away' : ''}">
-        <canvas class="party-fig" data-fig="${id}" width="120" height="170"></canvas>
+        <div class="party-face" style="background-image:url(img/p_${esc(d.portrait || id)}.jpg)"><canvas class="party-fig" data-fig="${id}" width="120" height="170"></canvas></div>
         <div class="party-body">
           <h3>${esc(d.name)}<em>${esc(d.role || '')}</em></h3>
           <div class="party-bar"><i style="width:${Math.round(100 * hp / Math.max(1, st.maxHp))}%"></i><span>${Math.ceil(hp)} / ${st.maxHp}</span></div>
@@ -823,8 +823,8 @@ RES.UI = (function () {
       const id = c.dataset.fig, d = C.PARTY[id]; if (!d) continue;
       const g2 = c.getContext('2d'); g2.clearRect(0, 0, c.width, c.height);
       try {
-        if (d.drawAs) S.drawEnemy(g2, d.drawAs, { seed: 1, scale: .78 }, { x: 60, y: 160, fx: 1, time: E.time || 0, phase: 0, speed: 0 });
-        else S.drawCharacter(g2, d.look, { x: 60, y: 160, fx: .3, fy: 1, time: E.time || 0, phase: 0, speed: 0, weapon: d.weapon, scale: 1.15 });
+        if (d.drawAs) S.drawEnemy(g2, d.drawAs, { seed: 1, scale: .74 }, { x: 60, y: 166, fx: -1, time: E.time || 0, phase: 0, speed: 0 });
+        else S.drawCharacter(g2, d.look, { x: 60, y: 164, fx: -.3, fy: 1, time: E.time || 0, phase: 0, speed: 0, weapon: d.weapon, scale: 1.15 });
       } catch (e) { /* a figure that will not draw is left blank */ }
     }
   }
@@ -1223,7 +1223,7 @@ RES.UI = (function () {
     if (battleEls.log) battleEls.log.innerHTML = b.log.slice(-4).map(l => `<div>${esc(l)}</div>`).join('');
     if (battleEls.party) {
       battleEls.party.innerHTML = b.party.map(c => {
-        const portrait = c.isPlayer ? playerPortrait : 'img/p_' + (c.name.toLowerCase().indexOf('lyra') >= 0 ? 'lyra' : 'kaelen') + '.jpg';
+        const portrait = c.isPlayer ? playerPortrait : 'img/p_' + ((C.PARTY && C.PARTY[c.memberId] && C.PARTY[c.memberId].portrait) || c.memberId || 'kaelen') + '.jpg';
         return `<div class="bt-card ${c === b.active ? 'on' : ''} ${!c.alive ? 'down' : ''}" data-b-targetcard="${c.id}">
           <div class="bt-face" style="background-image:url(${portrait})"></div>
           <div class="bt-cardbody"><b>${esc(c.name)}</b><span>${c.alive ? Math.ceil(c.hp) + ' / ' + c.maxHp : 'Down'}</span>
