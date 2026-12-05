@@ -138,7 +138,8 @@ RES.GAME = (function () {
     E.cameraTo(1500, 1800, 1.05, true);
     E.setCinematic(null);
     startQuest('mq', 0);
-    setTimeout(() => { if (RES.UI) { RES.UI.area('Oakhaven', 'inside the Hedge', 'The Resonant Reach'); toast('The Cantor has sent for you. Her house is south of the square.', 'voice'); } }, 600);
+    if (RES.STORY && RES.SCENES) RES.STORY.onNewGame();
+    else setTimeout(() => { if (RES.UI) { RES.UI.area('Oakhaven', 'inside the Hedge', 'The Resonant Reach'); toast('The Cantor has sent for you. Her house is south of the square.', 'voice'); } }, 600);
     save();
   }
 
@@ -228,8 +229,9 @@ RES.GAME = (function () {
     if (p) { p.x = x; p.y = y; p.action = ''; p.dead = false; }
     G.projectiles = []; G.telegraphs = []; G.activeLights = []; G.decals = [];
     E.cameraTo(x, y - 40, o.zoom || 1, !!o.snap);
-    if (RES.UI) { RES.UI.area(G.zone.def.name, G.zone.def.sub, G.zone.def.kicker); RES.UI.refreshHUD(); }
+    if (RES.UI) { if (!o.quiet) RES.UI.area(G.zone.def.name, G.zone.def.sub, G.zone.def.kicker); RES.UI.refreshHUD(); }
     G.world.weather = G.zone.def.weather;
+    if (RES.STORY && RES.STORY.onZone) RES.STORY.onZone(key, o);
     if (key === 'grove') G.flags.grove_open = 1;
     if (key === 'deepgrove') G.flags.deepgrove_open = 1;
   }
@@ -1502,7 +1504,7 @@ RES.GAME = (function () {
     mite: { n: 2, weak: ['song', 'fire'] },
     wearer: { n: 6, weak: ['name', 'glass', 'heavy'] },
   };
-  const ARMOURED = { legionnaire: 1, golem: 1, wearer: 1 };
+  const ARMOURED = { legionnaire: 1, golem: 1, wearer: 1, aegis: 1, marine: 1 };
   const BREATH_MAX = 5, BOOST_MAX = 3;
   // regular foes are leaner in the line than on the road, so a field fight runs three to six rounds
   const FOE_HP = { regular: .9 };
@@ -1543,7 +1545,7 @@ RES.GAME = (function () {
       level: p.level, hp: m.hp, maxHp: m.maxHp, voice: m.voice, maxVoice: m.maxVoice,
       atk: Math.round(d.atk + p.level * (d.atkLv || 2.2)), def: d.def || 5, strikeType: d.strike || 'blade',
       spd: d.spd || 96, alive: m.hp > 0, guard: 0, ward: 0, hurtT: 0, breath: 1, shield: 0, attacks: 0,
-      songs, ability: ab[0], abilityName: ab[1], deaf: !!d.deaf,
+      songs, ability: ab[0], abilityName: ab[1], deaf: !!d.deaf, drawAs: d.drawAs || null, reader: !!d.reader,
       pos: { x: p.x + lay[0], y: p.y + lay[1], bx: p.x + lay[0], by: p.y + lay[1] }, height: 96, seed: 3 + slot * 2,
     };
   }
@@ -1566,7 +1568,7 @@ RES.GAME = (function () {
       const d = C.ENEMIES[en.type] || C.ENEMIES.hound;
       const lay = BATTLE_LAYOUT.enemy[i % BATTLE_LAYOUT.enemy.length];
       const hp = Math.round(en.boss ? 1000 + p.level * 90 : en.hp * FOE_HP.regular);
-      const nd = NOTES[en.type] || { n: 3, weak: ['blade'] };
+      const nd = NOTES[en.type] || (C.ENEMIES[en.type] && C.ENEMIES[en.type].notes) || { n: 3, weak: ['blade'] };
       return {
         side: 'enemy', id: 'f' + i, name: en.name || d.name, type: en.type, look: d.look, scale: en.scale || 1,
         hp, maxHp: hp, atk: Math.round(d.dmg * (en.boss ? 1.25 : 1)), def: Math.round(d.poise * .16),
@@ -1699,7 +1701,8 @@ RES.GAME = (function () {
 
   function enemyActionFor(c, b) {
     const alive = b.party.filter(p => p.alive);
-    const target = alive[(Math.random() * alive.length) | 0] || b.party[0];
+    let target = alive[(Math.random() * alive.length) | 0] || b.party[0];
+    if (b.taunt && b.taunt.alive && b.round <= (b.tauntRound || 0)) target = b.taunt;
     const act = { kind: 'enemy', target, aoe: false, mult: 1, drain: 0, label: 'strikes', foretell: 'gathering itself' };
     if (c.type === 'golem') { act.label = 'vents a wall of steam'; act.foretell = 'building pressure'; act.aoe = true; act.mult = .78; }
     else if (c.type === 'proctor') { act.label = 'reads a name aloud'; act.foretell = 'reading from the mask'; act.mult = 1.15; }
@@ -1707,6 +1710,11 @@ RES.GAME = (function () {
     else if (c.type === 'mite') { act.label = 'strips the sound away'; act.foretell = 'gathering in a cloud'; act.aoe = true; act.mult = .5; }
     else if (c.type === 'legionnaire') { act.label = 'brings the bell down'; act.foretell = 'raising the bell'; act.mult = 1.25; }
     else if (c.type === 'hound') { act.label = 'lunges low'; act.foretell = 'gathering to leap'; act.mult = 1.2; }
+    else if (C.ENEMIES[c.type] && C.ENEMIES[c.type].act) {
+      // foes from the later chapters carry their own blows: an array is a rotation by round
+      const A = C.ENEMIES[c.type].act, pick = Array.isArray(A) ? A[(b.round - 1) % A.length] : A;
+      Object.assign(act, pick);
+    }
     else if (c.type === 'wearer') {
       act.label = 'speaks in your voice'; act.foretell = 'listening for an answer';
       if (!c.phase2 && c.hp / c.maxHp < .55) { c.phase2 = true; act.aoe = true; act.mult = 1.1; act.label = 'sheds its borrowed chorus'; }
@@ -1754,7 +1762,7 @@ RES.GAME = (function () {
     if (kind === 'ability') {
       if (!a.ability) return;
       // every art but the party-wide chorus strikes one foe
-      if (!HEAL_ARTS[a.ability] && !(ARTS[a.ability] && ARTS[a.ability].all)) { b.pending = { kind: 'ability' }; b.notice = 'Choose a target.'; if (RES.UI) RES.UI.battleTargeting(); }
+      if (!HEAL_ARTS[a.ability] && !(ARTS[a.ability] && ARTS[a.ability].all) && a.ability !== 'whistled_fifth' && a.ability !== 'defend_singers') { b.pending = { kind: 'ability' }; b.notice = 'Choose a target.'; if (RES.UI) RES.UI.battleTargeting(); }
       else battleAction(a, { kind: 'ability' });
     }
   }
@@ -1899,7 +1907,25 @@ RES.GAME = (function () {
       E.shake(crit ? .3 : .16, .2); sfx('hit', !!crit);
     } else if (act.kind === 'ability') {
       const mult = 1 + .4 * boost;
-      if (HEAL_ARTS[a.ability]) {
+      if (a.ability === 'whistled_fifth') {
+        // she cannot sing; she whistles the falling fifth, and the Cacophony stops for a breath
+        const cac = { hound: 1, mite: 1, quiet: 1 };
+        let n = 0;
+        for (const f of b.foes.filter(f => f.alive)) {
+          strike(b, a, f, 4 + p.level, { type: 'song', cracks: cac[f.type] ? 1 + boost : 0, quiet: true });
+          if (cac[f.type] && f.alive && !f.boss) { f.stunned = 1; n++; }
+        }
+        pushNarrow(3);
+        logLine(b, n ? a.name + ' whistles the falling fifth. The Cacophony stops for a breath.' : a.name + ' whistles the falling fifth. Nothing here is listening for it.');
+        for (let i = 0; i < 8; i++) E.noteFx(a.pos.x + rand(-20, 20), a.pos.y - rand(40, 100), '#ffd9a0');
+        sfx('song', 'fifth');
+      } else if (a.ability === 'defend_singers') {
+        // DEFEND THE SINGERS: it stands in front of all of them, and everything comes at it
+        b.party.filter(c => c.alive).forEach(c => { c.guard = 1; });
+        b.taunt = a; b.tauntRound = b.round + 1;
+        logLine(b, a.name + ' steps in front of the line. Everything turns to it.');
+        E.shockwave(a.pos.x, a.pos.y, 12, 150, '#7ce8d0', .8, 3); sfx('parry');
+      } else if (HEAL_ARTS[a.ability]) {
         b.party.filter(c => c.alive).forEach(c => battleHeal(c, (26 + p.level * 2) * mult * HEAL_ARTS[a.ability], '#b6e59a'));
         logLine(b, a.ability === 'breathed_root' ? a.name + ' breathes the Root note, a thread of it. It is enough to close a cut.' : a.ability === 'ruined_chorus' ? a.name + ' sings with what is left of her voice, and it is lower, and it holds.' : 'The Tending Chorus closes the worst of it.');
         E.shockwave(a.pos.x, a.pos.y, 10, 180, '#8ee6d2', .8, 3); sfx('heal');
@@ -1961,6 +1987,7 @@ RES.GAME = (function () {
       const targets = act.aoe ? b.party.filter(c => c.alive) : [act.target].filter(c => c && c.alive);
       for (const t of targets) {
         // Nine Lives: a single blow aimed at you can miss
+        if (act.chord && t.deaf) { E.floatText(t.pos.x, t.pos.y - 70, 'DEAF', '#ffe9c0', 'small'); logLine(b, t.name + ' hears nothing, and keeps her feet.'); continue; }
         if (!act.aoe && t.isPlayer && G.skills.h_nine && Math.random() < .15) { E.floatText(t.pos.x, t.pos.y - 70, 'MISS', '#ffe9c0', 'small'); logLine(b, t.name + ' is not where the blow lands.'); continue; }
         let dmg = a.atk * (act.mult || 1) * rand(.9, 1.1) - t.def * .55;
         if (t.ward > 0) dmg *= .75;
@@ -2152,6 +2179,8 @@ RES.GAME = (function () {
     const hurt = b.party.filter(c => c.alive && c.hp / c.maxHp < .5).length;
     const foes = b.foes.filter(f => f.alive).sort((x, y) => x.hp - y.hp);
     if (HEAL_ARTS[a.ability] && hurt) return { kind: 'ability' };
+    if (a.ability === 'defend_singers') return hurt || Math.random() < .35 ? { kind: 'ability' } : { kind: 'attack', target: foes[0] };
+    if (a.ability === 'whistled_fifth' && foes.some(f => f.type === 'hound' || f.type === 'mite' || f.type === 'quiet') && Math.random() < .5) return { kind: 'ability' };
     if (a.ability && !HEAL_ARTS[a.ability] && (a.breath || 0) >= 2 && Math.random() < .6) return { kind: 'ability', target: foes[0] };
     return { kind: 'attack', target: foes[0] };
   }
@@ -2245,6 +2274,7 @@ RES.GAME = (function () {
     if (G.mode === 'battle') { updateBattle(dt); if (G.net.role === 'host') netHostTick(dt); cameraUpdate(dt); E.update(dt, G); return; }
     if (G.mode === 'creation' || G.mode === 'coop' || G.mode === 'dead' || G.mode === 'ending') { E.update(dt, G); return; }
     if (G.mode === 'menu') { E.update(dt, G); return; }
+    if (G.mode === 'scene') { updateStage(dt); updateNPCs(dt); updateAmbient(dt); if (G.player) G.player.speed = 0; E.update(dt, G); return; }
     if (G.mode === 'dialogue') {
       updateNPCs(dt);
       updateAmbient(dt);
@@ -2326,6 +2356,59 @@ RES.GAME = (function () {
   }
 
   // ---------------------------------------------------------------- render contract
+  // ---------------------------------------------------------------- staged scenes
+  // A scene beat can stage the cast in the live world: who stands where, who walks where, what the camera sees.
+  //   stage = { zone, at: [x, y] (where you stand), cam: [x, y, zoom], hide: [npc ids], actors: { key: {...} }, keep }
+  //   an actor: { who: npc/party id | 'player' | an enemy type, at: [x, y], to: [x, y], t: secs, pose, face: -1|1, name }
+  function actorLook(who) {
+    if (who === 'player') return G.player ? G.player.look : {};
+    if (C.PARTY && C.PARTY[who] && C.PARTY[who].look) return C.PARTY[who].look;
+    if (C.NPCS[who]) return C.NPCS[who].look;
+    if (C.STAGE_LOOKS && C.STAGE_LOOKS[who]) return C.STAGE_LOOKS[who];
+    return null;
+  }
+  function stageScene(st) {
+    if (!st) return;
+    if (st.zone && st.zone !== G.zoneKey) loadZone(st.zone, st.at ? st.at[0] : C.ZONES[st.zone].entry[0], st.at ? st.at[1] : C.ZONES[st.zone].entry[1], { snap: true, quiet: true });
+    else if (st.at && G.player) { G.player.x = st.at[0]; G.player.y = st.at[1]; }
+    const prev = (st.keep && G.stage) ? G.stage.actors : {};
+    const actors = Object.assign({}, prev);
+    for (const k in (st.actors || {})) {
+      const a = st.actors[k];
+      if (a === null) { delete actors[k]; continue; }
+      const old = actors[k];
+      const from = a.at || (old ? [old.x, old.y] : [G.player.x, G.player.y]);
+      const ene = C.ENEMIES[a.who] ? a.who : null;
+      actors[k] = {
+        who: a.who || k, enemy: ene, x: from[0], y: from[1], sx: from[0], sy: from[1], to: a.to || null, t: 0, dur: a.t || 2.4,
+        fx: a.face != null ? a.face : old ? old.fx : 1, fy: 0, pose: a.pose || '', name: a.name || null,
+        look: a.look || actorLook(a.who || k) || {}, weapon: a.weapon || (C.PARTY && C.PARTY[a.who || k] ? C.PARTY[a.who || k].weapon : null),
+        scale: a.scale || 1, alpha: a.alpha == null ? 1 : a.alpha, grey: !!a.grey, phase: Math.random() * 6,
+      };
+    }
+    G.stage = { actors, hide: st.hide || (st.keep && G.stage ? G.stage.hide : []), hidePlayer: st.hidePlayer != null ? !!st.hidePlayer : !!(st.keep && G.stage && G.stage.hidePlayer), hideParty: st.hideParty != null ? !!st.hideParty : (st.keep && G.stage ? G.stage.hideParty : true) };
+    // the narration card covers the lower part of the screen, so the camera looks a little below the action
+    if (st.cam) E.cameraTo(st.cam[0], st.cam[1] + 120 / (st.cam[2] || 1.3), st.cam[2] || 1.3, !!st.snap);
+    if (st.tod != null) G.world.tod = st.tod;
+    if (st.flash) E.screenFlash(st.flash[0], st.flash[1], st.flash[2], st.flash[3] || .3, st.flash[4] || .8);
+    if (st.shake) E.shake(st.shake, .6);
+  }
+  function clearStage() { G.stage = null; if (G.player) E.cameraTo(G.player.x, G.player.y - 30, 1.05); }
+  function updateStage(dt) {
+    if (!G.stage) return;
+    for (const k in G.stage.actors) {
+      const a = G.stage.actors[k];
+      if (a.to) {
+        a.t = Math.min(a.dur, a.t + dt);
+        const u = a.t / a.dur, e = u * u * (3 - 2 * u);
+        const nx = a.sx + (a.to[0] - a.sx) * e, ny = a.sy + (a.to[1] - a.sy) * e;
+        if (Math.abs(nx - a.x) > .01) a.fx = nx > a.x ? 1 : -1;
+        a.moving = u < 1; a.x = nx; a.y = ny; a.phase += dt * 8;
+        if (u >= 1) { a.to = null; a.moving = false; a.sx = a.x; a.sy = a.y; }
+      }
+    }
+  }
+
   function drawActors() {
     if (G.mode === 'battle' && G.battle) {
       const b = G.battle;
@@ -2369,8 +2452,8 @@ RES.GAME = (function () {
         if (c.hurtT > 0) x += Math.sin((1 - c.hurtT / .4) * Math.PI) * (c.knock || 10) * (c.side === 'party' ? 1 : -1);
         const fadeOut = !c.alive && c.side === 'enemy' ? clamp(1 - ((c.deadT || 0) - .35) / .35, 0, 1) : 1;
         out.push({
-          y, sortY: 9000 + y, kind: c.side === 'party' ? (c.isPlayer ? 'player' : 'companion') : 'enemy',
-          type: c.type, x, fx: c.side === 'party' ? -1 : 1, fy: 0,
+          y, sortY: 9000 + y, kind: c.drawAs ? 'enemy' : c.side === 'party' ? (c.isPlayer ? 'player' : 'companion') : 'enemy',
+          type: c.drawAs || c.type, x, fx: c.side === 'party' ? -1 : 1, fy: 0,
           speed, phase, seed: c.seed, scale: (c.scale || 1) * swell,
           look: c.look, weapon: c.weapon, weaponOff: null, height: c.height || 96, radius: 14,
           state: { action: act, actionT: actT, hurt: c.hurtT > 0, dead: !c.alive && c.side === 'enemy', kneel: !c.alive && c.side === 'party', hitFlash: (c.flashT || 0) > 0 },
@@ -2382,11 +2465,21 @@ RES.GAME = (function () {
     }
     const out = [];
     const people = G.mode === 'title' ? G.npcs : G.npcs.concat(G.crowd);
+    if (G.stage) {
+      for (const k in G.stage.actors) {
+        const a = G.stage.actors[k];
+        if (a.enemy) out.push({ y: a.y, kind: 'enemy', type: a.enemy, x: a.x, fx: a.fx, fy: a.fy, speed: a.moving ? 80 : 0, phase: a.phase, seed: 7, scale: a.scale, state: { action: a.pose || '', actionT: .5 }, height: (C.ENEMIES[a.enemy] || {}).height || 90, radius: 18, alpha: a.alpha, grey: a.grey });
+        else out.push({ y: a.y, kind: 'npc', x: a.x, fx: a.fx, fy: a.fy, speed: a.moving ? 90 : 0, phase: a.phase, look: a.look, weapon: a.weapon, seed: 2, state: { action: a.pose || '', actionT: .5 }, showName: a.name, height: 96 * (a.scale || 1), radius: 11, alpha: a.alpha, grey: a.grey });
+      }
+    }
     for (const n of people) {
+      if (G.stage && G.stage.hide && (G.stage.hide.includes(n.npcId) || G.stage.hide === 'all')) continue;
       out.push({ y: n.y, kind: n.kind === 'crowd' ? 'npc' : 'npc', x: n.x, fx: n.fx, fy: n.fy, speed: n.speed, phase: n.phase, look: n.look, seed: (n.home[0] || 0) % 7, state: n.state, showName: n.showName && G.mode === 'play' ? n.name : null, height: n.height, radius: 11, questMark: n.questMark, interactGlow: n.interactGlow });
     }
-    for (const f of (G.followers || [])) out.push({ y: f.y, kind: 'companion', x: f.x, fx: f.fx, fy: f.fy, speed: f.speed, phase: f.phase, look: f.look, weapon: f.weapon, seed: 4, state: { action: f.hp <= 0 ? 'kneel' : '' }, height: 96, radius: 12, questMark: null });
-    if (G.companion) out.push({ y: G.companion.y, kind: 'companion', x: G.companion.x, fx: G.companion.fx, fy: G.companion.fy, speed: G.companion.speed, phase: G.companion.phase, look: G.companion.look, weapon: G.companion.weapon, seed: 3, state: { action: G.companion.action, actionT: G.companion.actionT }, height: 96, radius: 12, questMark: null });
+    const drawAsOf = (m) => m && partyDef(m.id) && partyDef(m.id).drawAs;
+    if (!(G.stage && G.stage.hideParty)) for (const f of (G.followers || [])) if (drawAsOf(f)) out.push({ y: f.y, kind: 'enemy', type: drawAsOf(f), x: f.x, fx: f.fx, fy: f.fy, speed: f.speed, phase: f.phase, seed: 4, state: {}, height: 150, radius: 18 }); else out.push({ y: f.y, kind: 'companion', x: f.x, fx: f.fx, fy: f.fy, speed: f.speed, phase: f.phase, look: f.look, weapon: f.weapon, seed: 4, state: { action: f.hp <= 0 ? 'kneel' : '' }, height: 96, radius: 12, questMark: null });
+    if (G.companion && !(G.stage && G.stage.hideParty) && drawAsOf(G.companion)) out.push({ y: G.companion.y, kind: 'enemy', type: drawAsOf(G.companion), x: G.companion.x, fx: G.companion.fx, fy: G.companion.fy, speed: G.companion.speed, phase: G.companion.phase, seed: 3, state: {}, height: 150, radius: 18 });
+    else if (G.companion && !(G.stage && G.stage.hideParty)) out.push({ y: G.companion.y, kind: 'companion', x: G.companion.x, fx: G.companion.fx, fy: G.companion.fy, speed: G.companion.speed, phase: G.companion.phase, look: G.companion.look, weapon: G.companion.weapon, seed: 3, state: { action: G.companion.action, actionT: G.companion.actionT }, height: 96, radius: 12, questMark: null });
     if (G.net.guestActor && G.net.guestActor !== G.player) out.push({ y: G.net.guestActor.y, kind: 'player', x: G.net.guestActor.x, fx: G.net.guestActor.fx, fy: G.net.guestActor.fy, speed: G.net.guestActor.speed, phase: G.net.guestActor.phase, look: G.net.guestActor.look, weapon: G.net.guestActor.weapon, seed: 5, state: {}, height: 96, radius: 13, showName: G.net.guestActor.name });
     if (G.net.hostActor) out.push({ y: G.net.hostActor.y, kind: 'player', x: G.net.hostActor.x, fx: G.net.hostActor.fx, fy: G.net.hostActor.fy, speed: 0, phase: G.net.hostActor.phase, look: G.net.hostActor.look, weapon: G.net.hostActor.weapon, seed: 6, state: {}, height: 96, radius: 13, showName: G.net.hostActor.name });
     if (G.net.hostCompanion) out.push({ y: G.net.hostCompanion.y, kind: 'companion', x: G.net.hostCompanion.x, fx: G.net.hostCompanion.fx, fy: G.net.hostCompanion.fy, speed: 0, phase: G.net.hostCompanion.phase, look: G.net.hostCompanion.look, weapon: G.net.hostCompanion.weapon, seed: 7, state: {}, height: 96, radius: 12 });
@@ -2394,7 +2487,7 @@ RES.GAME = (function () {
       if (en.fade > 1.4) continue;
       out.push({ y: en.y, kind: 'enemy', type: en.type, x: en.x, fx: en.fx, fy: en.fy, speed: en.speed, phase: en.phase, seed: en.seed, scale: en.scale, state: { action: en.state === 'windup' ? 'windup' : en.state === 'recover' ? '' : '', actionT: en.state === 'windup' ? (en.wind / en.windDur) : 0, hurt: en.hitFlash > 0, attackT: en.state === 'windup' ? en.wind / en.windDur : 0, dead: en.dead, hitFlash: en.hitFlash > 0 }, height: en.height, radius: en.radius, dead: en.dead, locked: G.lockTarget === en });
     }
-    if (G.player && G.mode !== 'title') {
+    if (G.player && G.mode !== 'title' && !(G.stage && G.stage.hidePlayer)) {
       const p = G.player;
       out.push({
         y: p.y, kind: 'player', x: p.x, fx: p.fx, fy: p.fy, speed: p.speed, phase: p.phase,
@@ -2568,7 +2661,7 @@ RES.GAME = (function () {
 
   // ---------------------------------------------------------------- public
   const API = {
-    G, C, W, E, S, g, newGame, load, save, hasSave, deleteSave, exportCode, importCode, serialize, restore,
+    G, C, W, E, S, g, stageScene, clearStage, newGame, load, save, hasSave, deleteSave, exportCode, importCode, serialize, restore,
     makePlayer, applyCalling, loadZone, travel, startQuest, stageQuest, finishQuest, questTitle,
     playerAttack, playerHeavy, startDodge, setGuard, castSong, toggleLock, companionCommand,
     interact, interactTarget, openNPC, choose, advance, endDialogue, availableChoices, nodeText,
@@ -2580,7 +2673,7 @@ RES.GAME = (function () {
     get battle() { return G.battle; },
     get zoneKey() { return G.zoneKey; }, setMode(m) { G.mode = m; },
     setGuestIntent: applyGuestIntent, snapshotState, resolveSongs: SONGS, setCompanion,
-    item, buyItem, joinParty, leaveParty, benchMember, toggleActive, setActive, partyDef, memberStats, ensureParty, weaponDef, armorDef, gearDef, gearNoise, isEquipped, SONGS, xpNeed, sellPrice, sellItem, narrowState,
+    item, battleSync, endBattle, buyItem, joinParty, leaveParty, benchMember, toggleActive, setActive, partyDef, memberStats, ensureParty, weaponDef, armorDef, gearDef, gearNoise, isEquipped, SONGS, xpNeed, sellPrice, sellItem, narrowState,
   };
   return API;
 })();

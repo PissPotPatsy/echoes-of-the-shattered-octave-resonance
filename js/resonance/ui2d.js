@@ -562,6 +562,7 @@ RES.UI = (function () {
     switch (sel.tab) {
       case 'character': main.innerHTML = renderCharacter(); drawPaperdoll(); break;
       case 'inventory': main.innerHTML = renderInventory(); break;
+      case 'party': main.innerHTML = renderParty(); drawPartyFigures(); break;
       case 'skills': main.innerHTML = renderSkills(); break;
       case 'craft': main.innerHTML = renderCraft(); break;
       case 'journal': main.innerHTML = renderJournal(); break;
@@ -789,6 +790,45 @@ RES.UI = (function () {
     g.fillText(z.def.sub, Wc / 2, 54);
   }
 
+  // ---- the party: who has joined, who walks with you, and how they fight
+  function renderParty() {
+    const P = RES.GAME.ensureParty();
+    const roster = P.roster.filter(id => C.PARTY[id]);
+    const g = RES.GAME.g;
+    const cards = roster.map(id => {
+      const d = C.PARTY[id], st = RES.GAME.memberStats(id) || { maxHp: d.hp, maxVoice: d.voice };
+      const live = [RES.GAME.G.companion].concat(RES.GAME.G.followers || []).find(m => m && m.id === id);
+      const hp = live ? live.hp : (P.hp[id] == null ? st.maxHp : P.hp[id]);
+      const on = P.active.includes(id);
+      const ab = typeof d.battleAbility === 'function' ? d.battleAbility(g) : [d.ability, d.abilityName];
+      const away = d.away && d.away(g);
+      const note = typeof d.note === 'function' ? d.note(g) : '';
+      return `<div class="party-card${on ? ' on' : ''}${away ? ' away' : ''}">
+        <canvas class="party-fig" data-fig="${id}" width="120" height="170"></canvas>
+        <div class="party-body">
+          <h3>${esc(d.name)}<em>${esc(d.role || '')}</em></h3>
+          <div class="party-bar"><i style="width:${Math.round(100 * hp / Math.max(1, st.maxHp))}%"></i><span>${Math.ceil(hp)} / ${st.maxHp}</span></div>
+          <p class="hero-bio">${esc(d.bio || '')}${note ? ' <b>' + esc(note) + '</b>' : ''}</p>
+          <div class="craft-effect">Art: ${esc(ab[1] || '—')}${d.reader ? ' · reads, never strikes' : ''}${d.deaf ? ' · deaf: the chord cannot drop her' : ''}${d.mute ? ' · has no voice' : ''}</div>
+          <div style="margin-top:10px">${away ? `<span class="map-hint">${esc(d.awayText || 'Not now.')}</span>` : `<button class="btn ${on ? '' : 'gold '}small" data-m="partytoggle" data-id="${id}">${on ? 'Rest at the lamps' : 'Walk with me'}</button>`}</div>
+        </div>
+      </div>`;
+    }).join('');
+    return header('The line', 'Party', roster.length ? 'Three walk and fight beside you; the rest wait at the lamps. ' + P.active.length + ' of 3 walking.' : 'You travel alone. The road will bring you company.') + `
+      <div class="party-auto"><label><input type="checkbox" data-m="partyauto" ${P.auto ? 'checked' : ''}> Let the party fight on their own (you still command yourself)</label></div>
+      <div class="party-grid">${cards || '<p class="hero-bio">No one yet.</p>'}</div>`;
+  }
+  function drawPartyFigures() {
+    for (const c of document.querySelectorAll('canvas[data-fig]')) {
+      const id = c.dataset.fig, d = C.PARTY[id]; if (!d) continue;
+      const g2 = c.getContext('2d'); g2.clearRect(0, 0, c.width, c.height);
+      try {
+        if (d.drawAs) S.drawEnemy(g2, d.drawAs, { seed: 1, scale: .78 }, { x: 60, y: 160, fx: 1, time: E.time || 0, phase: 0, speed: 0 });
+        else S.drawCharacter(g2, d.look, { x: 60, y: 160, fx: .3, fy: 1, time: E.time || 0, phase: 0, speed: 0, weapon: d.weapon, scale: 1.15 });
+      } catch (e) { /* a figure that will not draw is left blank */ }
+    }
+  }
+
   function renderCodex() {
     const known = sel.titleView ? savedUnlocked() : null;
     const list = known ? Object.keys(C.CODEX).map(id => ({ id, title: C.CODEX[id].title, body: C.CODEX[id].body, unlocked: known.includes(id) })) : RES.GAME.codexList();
@@ -804,6 +844,12 @@ RES.UI = (function () {
           <div class="opt-row"><div><b>Voices & steel</b><small>Effects</small></div><input type="range" min="0" max="1" step=".05" value="${opts.sfx}" data-opt="sfx"></div>
           <div class="opt-row"><div><b>Mute all</b><small>Silence, held</small></div><input type="checkbox" ${opts.mute ? 'checked' : ''} data-opt="mute"></div>
           <div class="opt-row"><div><b>Generative score</b><small>Slow chords for the Reach</small></div><input type="checkbox" ${opts.musicOn ? 'checked' : ''} data-opt="musicOn"></div>
+        </div>
+        <div class="panel-card"><h3>Narration</h3>
+          <div class="opt-row"><div><b>Read scenes aloud</b><small>Recorded voices where they exist; your browser reads the rest</small></div><input type="checkbox" ${RES.SCENES.settings.readAloud ? 'checked' : ''} data-narr="readAloud"></div>
+          <div class="opt-row"><div><b>Turn the page by itself</b><small>Move on when the voice stops</small></div><input type="checkbox" ${RES.SCENES.settings.auto ? 'checked' : ''} data-narr="auto"></div>
+          <div class="opt-row"><div><b>Reading speed</b><small>The browser's voice</small></div><input type="range" min=".7" max="1.3" step=".05" value="${RES.SCENES.settings.rate}" data-narr="rate"></div>
+          <div class="opt-row"><div><b>Reader's voice</b><small>Your own recordings in voices/custom always come first</small></div><select data-narr="voice"><option value="">Best English voice</option>${RES.SCENES.voices().filter(v => /^en/i.test(v.lang)).map(v => `<option${v.name === RES.SCENES.settings.voice ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div>
         </div>
         <div class="panel-card"><h3>Light</h3>
           <div class="opt-row"><div><b>Bloom</b><small>Lamp-halo and glass-glow</small></div><input type="checkbox" ${opts.bloom ? 'checked' : ''} data-opt="bloom"></div>
@@ -924,6 +970,7 @@ RES.UI = (function () {
     const act = b.dataset.m, id = b.dataset.id;
     if (act === 'item') { sel.item = id; sel.sap = false; renderMenu(); E.audio.ui(); }
     else if (act === 'sell') { RES.GAME.sellItem(id); renderMenu(); }
+    else if (act === 'partytoggle') { RES.GAME.toggleActive(id); renderMenu(); }
     else if (act === 'buy') { if (RES.GAME.buyItem(id, +b.dataset.price)) sel.item = id; renderMenu(); }
     else if (act === 'sap') { RES.GAME.resolveSap(id === 'burn' ? 'burn' : 'give'); }
     else if (act === 'recipe') { sel.recipe = id; renderMenu(); E.audio.ui(); }
@@ -954,6 +1001,12 @@ RES.UI = (function () {
 
   function onMenuInput(e) {
     const t = e.target;
+    if (t.dataset && t.dataset.m === 'partyauto') { RES.GAME.ensureParty().auto = !!t.checked; RES.GAME.save(); return; }
+    if (t.dataset && t.dataset.narr) {
+      const N = RES.SCENES.settings, k = t.dataset.narr;
+      N[k] = t.type === 'checkbox' ? t.checked : t.type === 'range' ? parseFloat(t.value) : t.value;
+      RES.SCENES.saveSettings(); return;
+    }
     if (!t.dataset || !t.dataset.opt) return;
     const k = t.dataset.opt;
     let v;
@@ -1358,6 +1411,7 @@ RES.UI = (function () {
     if (k === 'm') { e.preventDefault(); openMenu('map'); return; }
     if (k === 'j') { e.preventDefault(); openMenu('journal'); return; }
     if (k === 'i') { e.preventDefault(); openMenu('inventory'); return; }
+    if (k === 'g') { e.preventDefault(); openMenu('party'); return; }
     if (k === 'c') { e.preventDefault(); openMenu('character'); return; }
     if (k === 'k') { e.preventDefault(); openMenu('skills'); return; }
     if (k === 'r') { e.preventDefault(); openMenu('craft'); return; }
