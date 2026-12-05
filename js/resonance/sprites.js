@@ -61,7 +61,7 @@ RES.SPRITES = (function () {
     const side = Math.abs(fx) > .4 ? Math.sign(fx) : 0;
     const front = clamp(fy, -1, 1);
     const shoulderW = 11 - Math.abs(front) * 2.5;
-    const armSwing = moving ? sw * (run ? 15 : 8) : 0;
+    const armSwing = moving ? sw * (run ? 16 : 12) : 0;
     return {
       moving, run, ph, sw, bob, lean, torso, legLen, hipY, chestY, headY,
       stride, lift, fx, fy, side, front, shoulderW, armSwing, breathe,
@@ -98,7 +98,28 @@ RES.SPRITES = (function () {
       p.handL = [8 * s, p.chestY + 12]; p.elbowL = [14 * s, p.chestY + 20];
       p.lean = -.06; return p;
     }
-    if (!kind || kind === 'hit' || kind === 'dodge' || kind === 'thrust') return p;
+    if (kind === 'thrust') {
+      // a spear driven straight forward from the hip
+      const wind = clamp(at / .3, 0, 1), drive = clamp((at - .3) / .25, 0, 1), back = clamp((at - .7) / .3, 0, 1);
+      const reach = lerp(lerp(6, -4, wind), 40, ease(drive)) * (1 - back * .7);
+      p.handR = [reach * s, p.chestY + 12]; p.elbowR = [(reach * .45 + 4) * s, p.chestY + 16];
+      p.handL = [(reach * .6) * s, p.chestY + 16]; p.elbowL = [(reach * .25) * s, p.chestY + 20];
+      p.lean = lerp(-.06, .2, ease(drive)) * (1 - back); return p;
+    }
+    if (kind === 'shot') {
+      // the arm comes up level, holds, and kicks back at the shot
+      const up = clamp(at / .35, 0, 1), kick = at > .45 && at < .6 ? Math.sin((at - .45) / .15 * Math.PI) : 0;
+      p.handR = [lerp(10, 30, ease(up)) * s - kick * 6 * s, lerp(p.chestY + 24, p.chestY + 2, ease(up)) - kick * 4];
+      p.elbowR = [lerp(8, 16, ease(up)) * s, p.chestY + 8];
+      p.lean = -.04 - kick * .08; p.headTilt = -.04; return p;
+    }
+    if (kind === 'drink') {
+      // a flask to the mouth
+      const up = Math.sin(clamp(at, 0, 1) * Math.PI);
+      p.handR = [lerp(12, 5, up) * s, lerp(p.chestY + 24, p.headY + 8, up)]; p.elbowR = [14 * s, p.chestY + 12];
+      p.headTilt = -.14 * up; p.lean = -.05 * up; return p;
+    }
+    if (!kind || kind === 'hit' || kind === 'dodge') return p;
     // light / heavy combos: wind back, then sweep through
     const wind = at < .32 ? at / .32 : 1;
     const strike = at < .32 ? 0 : Math.min(1, (at - .32) / .34);
@@ -552,7 +573,10 @@ RES.SPRITES = (function () {
         human.coat = look.armor || '#8f8a7e'; human.trim = look.bell || '#a8863f'; human.cloak = look.cloth || '#4a2e28';
       }
       human.steel = '#d6d0c0';
+      // drawEnemy has already moved to the enemy, flipped it and laid it down if dead;
+      // the body is drawn in that local space, so it must not do any of it again.
       drawCharacter(g, human, Object.assign({}, st, {
+        x: 0, y: 0, fx: Math.abs(st.fx || 0), dead: false,
         weapon: def.kind === 'caster' ? null : (look.weapon || 'spear'),
         scale: 1,
         rim: .6,

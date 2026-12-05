@@ -22,7 +22,7 @@ RES.CONTENT = (function () {
       desc: 'You worked a bore-head for the Consortium until a seam broke wrong and the glass found your hand. It drinks what it breaks. You keep it wrapped.',
       hp: 120, voice: 30, stamina: 100, speed: 1.0,
       weapon: 'sword', armor: 'jerkin', cloak: '#6f2f26',
-      passive: 'Glass Tideline: every third light hit sends glass shards.',
+      passive: 'Glass Tideline: every third Attack cuts every foe with glass.',
       skills: ['b_edge'],
       start: { pellets: 3, tonic: 2 },
     },
@@ -34,7 +34,7 @@ RES.CONTENT = (function () {
       hp: 92, voice: 80, stamina: 90, speed: 1.0,
       weapon: 'knife', armor: 'gambeson', cloak: '#2f5a4a',
       passive: 'Cantor\'s Ear: songs cost a fifth less voice.',
-      skills: ['s_tending'],
+      skills: ['s_tending', 's_fifth'],
       start: { tonic: 3, honey: 2 },
     },
     corsair: {
@@ -44,7 +44,7 @@ RES.CONTENT = (function () {
       desc: 'Seven crews, six ports you cannot pronounce, one inland run that left you at a mast in the Reach. You count casks, cartridges, shares and miles to salt water.',
       hp: 104, voice: 34, stamina: 112, speed: 1.08,
       weapon: 'pistol', armor: 'jerkin', cloak: '#8a5a2b',
-      passive: 'Quick Hands: dodge costs less and reloads your shot.',
+      passive: 'Quick Hands: your first action in each fight is free.',
       skills: ['h_nine'],
       start: { pellets: 9, tonic: 2 },
     },
@@ -55,7 +55,7 @@ RES.CONTENT = (function () {
       desc: 'The Office taught you to copy a name without reading it. You read them anyway. You left the coat on its peg and walked out with nothing of theirs but what you remember.',
       hp: 88, voice: 60, stamina: 92, speed: 1.02,
       weapon: 'knife', armor: 'hood', cloak: '#3c3a44',
-      passive: 'The Ledger: enemies reveal their intent sooner; more lore.',
+      passive: 'The Ledger: you see every weak note, and how hard the next blow lands.',
       skills: ['s_name'],
       start: { tonic: 2, honey: 2, pellets: 2 },
     },
@@ -66,7 +66,7 @@ RES.CONTENT = (function () {
       desc: 'You carried for the Flambeaux eleven years and held no rank. Then a Rite went wrong and the chapter wrote it down as right. You keep the ash in a jar.',
       hp: 138, voice: 46, stamina: 96, speed: .94,
       weapon: 'mace', armor: 'chain', cloak: '#5a2a22',
-      passive: 'Glass-fire: heavy attacks burn; you take less from the Hush.',
+      passive: 'Glass-fire: your art burns for three rounds; a Quiet drains you half as much.',
       skills: ['b_guard'],
       start: { tonic: 2, whistle: 1 },
     },
@@ -77,7 +77,7 @@ RES.CONTENT = (function () {
       desc: 'You cut millstones down the Flume until the Consortium bought the quarry and stopped wanting stone. You know the sound rock makes before it goes.',
       hp: 156, voice: 22, stamina: 124, speed: .96,
       weapon: 'maul', armor: 'brig', cloak: '#4b4437',
-      passive: 'Load-Bearing: guard does not break on the first heavy blow.',
+      passive: 'Load-Bearing: your guard holds against blows aimed at the whole line.',
       skills: ['h_second'],
       start: { tonic: 2, pellets: 1 },
     },
@@ -97,7 +97,6 @@ RES.CONTENT = (function () {
     brass: { name: 'Brass Fitting', kind: 'mat', icon: 'gear', value: 6, desc: 'From a lamp, a lock, or something that used to sing.' },
     silver: { name: 'Silver Mesh', kind: 'mat', icon: 'mesh', value: 12, desc: 'Fine mesh from a Proctor\'s mask. It still holds a note.' },
     glass: { name: 'Aether-Glass', kind: 'mat', icon: 'crystal', value: 14, desc: 'Crystallized song, green at the heart. Do not press it to your skin.' },
-    v_scrap: { name: 'Bell-Bronze Scrap', kind: 'mat', icon: 'gear', value: 6, desc: 'A shard of a Legion bell. The Flambeaux pay for it.' },
     v_mesh: { name: 'Silver Proctor-Mesh', kind: 'mat', icon: 'mesh', value: 14, desc: 'From a Catalogue Proctor\'s mask. It whispers numbers.' },
     v_gear: { name: 'Brass Governor-Gear', kind: 'mat', icon: 'gear', value: 18, desc: 'From a Steam Golem\'s works. Still warm.' },
     v_fork: { name: 'Silver Tuning Fork', kind: 'mat', icon: 'fork', value: 32, desc: 'Tuned to 528. A Cantor would weep to hold it.' },
@@ -114,6 +113,7 @@ RES.CONTENT = (function () {
     maul: { name: 'Steam-Maul', kind: 'weapon', icon: 'maul', value: 100, dmg: 34, speed: .7, reach: 80, desc: 'Cinderhold iron with a pressure seam. It vents when it is about to swing.' },
     mace: { name: 'Bell-Bronze Mace', kind: 'weapon', icon: 'mace', value: 40, dmg: 26, speed: .82, reach: 66, desc: 'Cast from a melted bell. It rings against the Cacophony.' },
     spear: { name: 'Tuning-Fork Spear', kind: 'weapon', icon: 'spear', value: 42, dmg: 19, speed: .88, reach: 96, desc: 'A two-tined fork on an ash shaft. It keeps the hounds at arm\'s length.' },
+    pistol: { name: 'Glass-Shot Pistol', kind: 'weapon', icon: 'shot', value: 45, dmg: 14, speed: .9, reach: 90, desc: 'Fires Aether-Glass pellets. Breaks hounds at a distance. Loud as a door slammed in church.' },
     glassblade: { name: 'Glass-Edge Longsword', kind: 'weapon', icon: 'sword', value: 90, dmg: 28, speed: .96, reach: 78, glass: true, desc: 'A longsword with a seam of raw glass brazed to the edge. It drinks what it breaks.' },
     // armour
     hood: { name: 'Hush-Cloth Hood', kind: 'armor', icon: 'hood', value: 16, slot: 'head', def: 3, desc: 'Packed-wool from the Hedge-weavers. Your own breathing goes soft inside it.' },
@@ -150,41 +150,45 @@ RES.CONTENT = (function () {
     { id: 'r_wardencoat', name: 'Hedge-Warden Coat', out: ['wardencoat', 1], mats: [['hide', 2], ['hushwool', 4], ['thread', 3]], kind: 'armor', desc: 'A long coat with thorn-clasps, built the way the Hedge itself is.', effect: '+14 defence. The Hush hurts less.' },
     { id: 'r_buckler', name: "Warden's Buckler", out: ['wardenbuckler', 1], mats: [['hide', 2], ['scrap', 2], ['brass', 2]], kind: 'armor', desc: 'Bell-bronze over hide, with a whistle in the boss.', effect: '+9 defence. Perfect parries stagger harder.' },
     { id: 'r_glassblade', name: 'Glass-Edge Longsword', out: ['glassblade', 1], mats: [['longsword', 1], ['glass', 1], ['flint', 2]], kind: 'weapon', desc: 'A longsword with a seam of raw glass brazed to the edge, cooled in tallow.', effect: '28 damage. Hits leave glass shards.' },
+    { id: 'r_spear', name: 'Tuning-Fork Spear', out: ['spear', 1], mats: [['silver', 1], ['brass', 1], ['reed', 2]], kind: 'weapon', desc: 'A two-tined fork bound to an ash shaft. It keeps the hounds at arm\'s length.', effect: '19 damage · long reach' },
+    { id: 'r_hushcoat', name: 'Hush-Cloth Coat', out: ['hushcoat', 1], mats: [['hushwool', 3], ['thread', 2], ['hide', 1]], kind: 'armor', desc: 'The Hedge\'s own wool over a hide lining.', effect: '+7 defence' },
+    { id: 'r_softboots', name: 'Soft Boots', out: ['softboots', 1], mats: [['hide', 1], ['hushwool', 1]], kind: 'armor', desc: 'Felt soles stitched to a hide upper.', effect: '+3 defence' },
+    { id: 'r_cbuckler', name: 'Corsair Buckler', out: ['buckler', 1], mats: [['hide', 1], ['brass', 1], ['scrap', 1]], kind: 'armor', desc: 'A fist-sized shield for close work on a deck.', effect: '+5 defence, off hand' },
     { id: 'r_fork', name: 'Silver Tuning Fork', out: ['fork_charm', 1], mats: [['silver', 2], ['scrap', 1], ['brass', 1]], kind: 'ward', desc: 'A fork tuned to 528, worn at the belt.', effect: 'Songs deal +25% and cost less.' },
   ];
 
   // ---------------------------------------------------------------- skills
   // Three paths, nine nodes each. One point a level; the first is free at 1.
   const SKILLS = {
-    b_edge:    { branch: 'blade', tier: 1, sigil: '✦', name: 'Keen Edge', desc: 'Light attacks deal +15% damage.', req: [] },
-    b_momentum:{ branch: 'blade', tier: 2, sigil: '➤', name: 'Momentum', desc: 'The third light hit staggers for 40% more.', req: ['b_edge'] },
-    b_riposte: { branch: 'blade', tier: 3, sigil: '⟡', name: 'Riposte', desc: 'A perfect parry opens a heavy counter for 2.2 s.', req: ['b_momentum'] },
-    b_guard:   { branch: 'blade', tier: 4, sigil: '⛨', name: 'Iron Guard', desc: 'Guard costs 35% less stamina and blocks one heavy blow.', req: ['b_riposte'] },
-    b_whirl:   { branch: 'blade', tier: 5, sigil: '❋', name: 'Whirl', desc: 'Charged attacks strike all around you.', req: ['b_guard'] },
-    b_execute: { branch: 'blade', tier: 6, sigil: '☠', name: 'Executioner', desc: '+45% damage to staggered enemies.', req: ['b_whirl'] },
-    b_blooded: { branch: 'blade', tier: 7, sigil: '❖', name: 'Blooded', desc: 'Kills restore 10% health.', req: ['b_execute'] },
-    b_unbroken:{ branch: 'blade', tier: 8, sigil: '✧', name: 'Unbroken', desc: 'Survive one killing blow between rests.', req: ['b_blooded'] },
-    b_glass:   { branch: 'blade', tier: 9, sigil: '◈', name: 'Glass Tideline', desc: 'Every hit leaves glass shards that cut again.', req: ['b_unbroken'] },
+    b_edge:    { branch: 'blade', tier: 1, sigil: '✦', name: 'Keen Edge', desc: 'Attacks deal +15% damage.', req: [] },
+    b_momentum:{ branch: 'blade', tier: 2, sigil: '➤', name: 'Momentum', desc: 'Every third Attack in a fight deals +40% and cracks an extra note.', req: ['b_edge'] },
+    b_riposte: { branch: 'blade', tier: 3, sigil: '⟡', name: 'Riposte', desc: 'After you Guard, a blow that lands on you is answered at 80%.', req: ['b_momentum'] },
+    b_guard:   { branch: 'blade', tier: 4, sigil: '⛨', name: 'Iron Guard', desc: 'Your guard takes blows to a quarter and covers your companion.', req: ['b_riposte'] },
+    b_whirl:   { branch: 'blade', tier: 5, sigil: '❋', name: 'Whirl', desc: 'Your Ability carries on into every other foe at 60%.', req: ['b_guard'] },
+    b_execute: { branch: 'blade', tier: 6, sigil: '☠', name: 'Executioner', desc: '+45% damage to Shattered or badly hurt foes.', req: ['b_whirl'] },
+    b_blooded: { branch: 'blade', tier: 7, sigil: '❖', name: 'Blooded', desc: 'Each foe you finish restores 10% of your health.', req: ['b_execute'] },
+    b_unbroken:{ branch: 'blade', tier: 8, sigil: '✧', name: 'Unbroken', desc: 'Once between rests, a killing blow leaves you at 1 health.', req: ['b_blooded'] },
+    b_glass:   { branch: 'blade', tier: 9, sigil: '◈', name: 'Glass Tideline', desc: 'Every Attack leaves glass shards that cut again.', req: ['b_unbroken'] },
 
     s_tending: { branch: 'song', tier: 1, sigil: '♪', name: 'Tending Note', desc: 'Unlocks the mending song.', req: [] },
     s_breath:  { branch: 'song', tier: 2, sigil: '◌', name: 'Deep Breath', desc: '+30 voice and faster recovery.', req: ['s_tending'] },
     s_fifth:   { branch: 'song', tier: 3, sigil: '♭', name: 'Falling Fifth', desc: 'Unlocks the stunning fifth.', req: ['s_breath'] },
     s_root:    { branch: 'song', tier: 4, sigil: '⌂', name: 'Root Note', desc: 'Unlocks the ward of the Root.', req: ['s_fifth'] },
     s_name:    { branch: 'song', tier: 5, sigil: '✍', name: 'Read the Name', desc: 'Unlocks the name that stops a bell.', req: ['s_root'] },
-    s_chord:   { branch: 'song', tier: 6, sigil: '♬', name: 'Resonant Chord', desc: 'Songs echo once more, weaker.', req: ['s_name'] },
-    s_narrow:  { branch: 'song', tier: 7, sigil: '◍', name: 'Voice of the Narrow', desc: 'Songs draw far less attention.', req: ['s_chord'] },
-    s_grace:   { branch: 'song', tier: 8, sigil: '❀', name: "Cantor's Grace", desc: 'Casting grants a 40-point shield.', req: ['s_narrow'] },
-    s_unison:  { branch: 'song', tier: 9, sigil: '❂', name: 'Unison', desc: 'Songs also mend or ward your companion.', req: ['s_grace'] },
+    s_chord:   { branch: 'song', tier: 6, sigil: '♬', name: 'Resonant Chord', desc: 'Each song sounds again at 40% on your next turn.', req: ['s_name'] },
+    s_narrow:  { branch: 'song', tier: 7, sigil: '◍', name: 'Voice of the Narrow', desc: 'Songs no longer push the Narrow toward Loud.', req: ['s_chord'] },
+    s_grace:   { branch: 'song', tier: 8, sigil: '❀', name: "Cantor's Grace", desc: 'Singing gives you a 40-point ward.', req: ['s_narrow'] },
+    s_unison:  { branch: 'song', tier: 9, sigil: '❂', name: 'Unison', desc: 'Your companion can sing the songs you know.', req: ['s_grace'] },
 
-    h_step:    { branch: 'hedge', tier: 1, sigil: '❧', name: 'Quiet Step', desc: 'Move 15% faster; enemies notice you later.', req: [] },
+    h_step:    { branch: 'hedge', tier: 1, sigil: '❧', name: 'Quiet Step', desc: 'Move 15% faster; roaming foes notice you later.', req: [] },
     h_forager: { branch: 'hedge', tier: 2, sigil: '✿', name: 'Forager', desc: 'Harvest nodes give double.', req: ['h_step'] },
-    h_nine:    { branch: 'hedge', tier: 3, sigil: '➶', name: 'Nine Lives', desc: 'Dodge costs 30% less stamina.', req: ['h_forager'] },
-    h_second:  { branch: 'hedge', tier: 4, sigil: '↻', name: 'Second Wind', desc: 'Stamina returns twice as fast between blows.', req: ['h_nine'] },
-    h_lamp:    { branch: 'hedge', tier: 5, sigil: '☼', name: 'Lantern-Keeper', desc: 'Your lamp burns brighter and reveals hidden things.', req: ['h_second'] },
+    h_nine:    { branch: 'hedge', tier: 3, sigil: '➶', name: 'Nine Lives', desc: 'One blow in seven aimed at you alone misses.', req: ['h_forager'] },
+    h_second:  { branch: 'hedge', tier: 4, sigil: '↻', name: 'Second Wind', desc: 'You gain an extra point of Breath each turn.', req: ['h_nine'] },
+    h_lamp:    { branch: 'hedge', tier: 5, sigil: '☼', name: 'Lantern-Keeper', desc: 'You carry a light at night, and it shows hidden caches.', req: ['h_second'] },
     h_field:   { branch: 'hedge', tier: 6, sigil: '✚', name: 'Fieldcraft', desc: 'Brew tonics anywhere, without a bench.', req: ['h_lamp'] },
     h_trophy:  { branch: 'hedge', tier: 7, sigil: '❦', name: 'Trophy', desc: '+25% experience from kills and quests.', req: ['h_field'] },
-    h_watch:   { branch: 'hedge', tier: 8, sigil: '☾', name: 'Long Watch', desc: 'Resting restores all voice and one extra tonic charge.', req: ['h_trophy'] },
-    h_ear:     { branch: 'hedge', tier: 9, sigil: '◉', name: 'Hollow Ear', desc: 'Enemy wind-ups are telegraphed half a second sooner.', req: ['h_watch'] },
+    h_watch:   { branch: 'hedge', tier: 8, sigil: '☾', name: 'Long Watch', desc: 'Resting gives a tonic and fully heals your companion.', req: ['h_trophy'] },
+    h_ear:     { branch: 'hedge', tier: 9, sigil: '◉', name: 'Hollow Ear', desc: 'You see each foe\'s next two actions, not one.', req: ['h_watch'] },
   };
 
   // ---------------------------------------------------------------- quests
@@ -586,7 +590,7 @@ RES.CONTENT = (function () {
         text: 'On Hearthday, when the Church is holding its note, go down and seat it in the lock while they are all looking at Lyra. I will be the hand at the wire.\n\nShe will sing the falling fifth against the bore. If it holds, the bit snaps and the Rite has nothing to drink. If it does not — run. Do not come back for me.',
         choices: [
           { t: 'I am not leaving either of you.', to: 'promise', tag: 'lore' },
-          { t: 'I will be there.', to: 'done', tag: 'quest', do: g => { g.flag('coil_done', 1); g.stage('mq', 5); g.give('pass'); g.finishQuest('coil'); } },
+          { t: 'I will be there.', to: 'done', tag: 'quest', do: g => { g.flag('coil_done', 1); g.stage('mq', 5); g.give('pass'); } },
         ],
       },
       promise: {
@@ -829,6 +833,7 @@ RES.CONTENT = (function () {
           { t: 'Honey, one.', to: 'shop', tag: 'shop', do: g => g.buy('honey', 4, 1) },
           { t: 'Glass shot, three.', to: 'shop', tag: 'shop', do: g => g.buy('pellets', 3, 3) },
           { t: 'A hush-whistle.', to: 'shop', tag: 'shop', do: g => g.buy('whistle', 8, 1) },
+          { t: 'I have things to sell.', to: null, tag: 'shop', do: g => g.trade('Bettany') },
           { t: 'Nothing today.', to: null },
         ],
       },
@@ -1308,6 +1313,10 @@ RES.CONTENT = (function () {
     // deep grove
     { zone: 'deepgrove', item: 'glass', n: 2, pos: [1460, 900], respawn: 6 },
     { zone: 'deepgrove', item: 'herb', n: 2, pos: [820, 1300], respawn: 3 },
+    // caches only a Lantern-Keeper's light shows
+    { zone: 'reach', item: 'silver', n: 2, pos: [2200, 680], respawn: 8, hidden: true },
+    { zone: 'grove', item: 'v_fork', n: 1, pos: [1240, 1740], respawn: 12, hidden: true },
+    { zone: 'deepgrove', item: 'glass', n: 3, pos: [880, 1340], respawn: 8, hidden: true },
   ];
 
   const BENCH = { zone: 'oakhaven', pos: [740, 1300] };
@@ -1350,6 +1359,7 @@ RES.CONTENT = (function () {
     grove: { title: 'Whisper-Grove', body: 'The drowned marble capital of the Spectral Woods. Lilac stone, shallow water, statues that are not quite drowned. The Dawning Spire still holds its note above the Sunken Court.' },
     kestrel: { title: 'The Drift-Kestrel', body: 'A skyship at the mooring mast. Captain Vane, late of the Wave-Cutter, Rust Coast. Twelve crates in his hold for the quarry garrison, and at the dead hour the crates say names.' },
     orla: { title: 'Orla Hale', body: 'Rooted into her chair on the lane behind the tannery. Her son Davin sang a harvest song at the Boar and something with nobody inside it sang it back.' },
+    tobiah: { title: 'Tobiah Marsh', body: 'Junior Engineer on the night shift at the quarry pumps. He learned the Vance Sequence at fourteen and asked its author to sign his copy; Kaelen did, then told him to keep the charts somewhere the Factor would not look. He kept them under the pump-house floor for a year, and he read the margin.' },
     davin: { title: 'The Fourth Line', body: 'Davin Hale sang his mother\'s harvest song at the Boar on a Driftday. The hounds sang it back, all the lines, even the fourth. That was the last anyone saw of him.' },
   };
 
@@ -1416,9 +1426,10 @@ RES.CONTENT = (function () {
   };
 
   const CONTROLS = [
-    ['Move', 'W A S D'], ['Look / aim', 'Mouse'], ['Strike', 'Left mouse'], ['Heavy', 'Hold left mouse'],
-    ['Guard / parry', 'Right mouse'], ['Dodge roll', 'Space'], ['Songs', 'Q'], ['Interact', 'E'],
-    ['Lock on', 'Tab'], ['Tonic', '1'], ['Honey', '2'], ['Companion', 'F / X'], ['Menu', 'Esc'], ['Map', 'M'],
+    ['Move', 'W A S D / arrows'], ['Speak / use', 'E'], ['Map', 'M'], ['Journal', 'J'], ['Pack', 'I'],
+    ['Character', 'C'], ['Skills', 'K'], ['Crafting', 'R'], ['Codex', 'L'], ['Together', 'P'], ['Options', 'O'],
+    ['Tonic', '1'], ['Honey', '2'], ['Companion follow / wait', 'F'], ['Companion ability', 'X'], ['Menu', 'Esc'],
+    ['Battle commands', '1–9'], ['Battle: back', 'Esc'],
   ];
 
   return {
