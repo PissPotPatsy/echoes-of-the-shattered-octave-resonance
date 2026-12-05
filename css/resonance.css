@@ -574,3 +574,12 @@ body.touch #pause-hint { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Codex and Options opened from the title: only those two tabs, no "Title" button */
+#menu.title-view .menu-rail [data-tab]:not([data-tab="codex"]):not([data-tab="options"]),
+#menu.title-view #menu-title { display: none; }
+
+/* stamina left with the real-time combat; the Narrow meter now reads your noise */
+#vitals .bar.stam { display: none; }
+#narrow-meter[data-state="loud"] #narrow-needle { background: #ff9a5a; box-shadow: 0 0 8px rgba(255,154,90,.7); }
+#narrow-meter[data-state="quiet"] #narrow-needle { background: #c0a6ff; box-shadow: 0 0 8px rgba(192,166,255,.7); }

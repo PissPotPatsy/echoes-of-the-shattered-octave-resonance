@@ -173,6 +173,10 @@ RES.ENGINE = (function () {
   }
 
   function weather(dt, z, game) {
+    const wet = game && game.world && game.world.rain ? game.world.rain : 0;
+    if (wet > .05 && (z.def.light == null || z.def.light > .1)) {
+      if (Math.random() < dt * 110 * wet) addParticle({ x: cam.x + (Math.random() - .5) * vw * 1.4, y: cam.y - vh * .6, vx: 50, vy: 480 + Math.random() * 120, life: 2, max: 2, size: 1 + Math.random() * 1.4, col: 'rgba(190,210,220,.45)', type: 'rain', drag: 0 });
+    }
     const kind = z.def.weather;
     const r = Math.random;
     const night = game && game.world ? game.world.night : .4;
@@ -216,6 +220,7 @@ RES.ENGINE = (function () {
   function render(game) {
     if (!zone) return;
     const tod = game && game.world ? game.world.tod : .76;
+    curTod = tod;
     const night = sunAmount(tod);
     screenPath();
     ctx.fillStyle = '#0a0907'; ctx.fillRect(0, 0, cssW, cssH);
@@ -244,7 +249,7 @@ RES.ENGINE = (function () {
     // shadows first
     for (const d of draws) {
       if (d.o) drawObjectShadow(d.o);
-      else if (d.a) drawActorShadow(d.a);
+      else if (d.a) { drawFoeGlow(d.a, game); drawActorShadow(d.a); }
       else if (d.p) drawActorShadow({ x: d.p.x, y: d.p.y, radius: 9 });
     }
     // objects + actors
@@ -254,6 +259,7 @@ RES.ENGINE = (function () {
       else if (d.p) drawPickup(d.p, game);
     }
 
+    drawBattleMarks(game);
     drawEffects(game);
     drawParticles();
     drawSmoke();
@@ -262,10 +268,20 @@ RES.ENGINE = (function () {
     drawLightMap(tod, game);
     drawWeatherFront(tod);
     drawGlow();
+    if (quality.tiltshift !== false && !(game && game.mode === 'title')) tiltShift();
 
     // final grade
     screenPath();
     if (vignette) ctx.drawImage(vignette, 0, 0, cssW, cssH);
+    // the world cracks like glass as a battle opens
+    if (game && game.battle && game.battle.phase === 'intro' && game.battle.t < .7) drawShatter(game.battle.t / .7);
+    // in battle the world beyond the line falls back into shadow, so the fight reads first
+    if (game && game.mode === 'battle') {
+      const r = Math.max(cssW, cssH);
+      const g = ctx.createRadialGradient(cssW * .46, cssH * .5, r * .18, cssW * .46, cssH * .5, r * .62);
+      g.addColorStop(0, 'rgba(8,6,5,0)'); g.addColorStop(1, 'rgba(8,6,5,.62)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, cssW, cssH);
+    }
     drawScreenFx(game, night);
   }
 
@@ -350,10 +366,58 @@ RES.ENGINE = (function () {
     if (!quality.shadows) return;
     const s = o.shadow;
     if (!s) return;
-    ctx.save(); ctx.globalAlpha = .5;
+    const sh = shadowStretch();
+    ctx.save(); ctx.globalAlpha = .5 * sh.alpha;
     ctx.fillStyle = 'rgba(8,8,6,.35)';
-    ctx.beginPath(); ctx.ellipse(o.x + 6, o.y - 2, s[0] / 2, s[1] / 2, 0, 0, TAU); ctx.fill();
+    const rx = s[0] / 2 * (1 + sh.len * .8);
+    ctx.beginPath(); ctx.ellipse(o.x + 6 + sh.dir * (rx - s[0] / 2), o.y - 2, rx, s[1] / 2, 0, 0, TAU); ctx.fill();
     ctx.restore();
+  }
+  // Break notes over each foe: a diamond per note, filled while it holds; the glyph of a weak note once it is known.
+  const NOTE_GLYPH = { blade: '/', heavy: '\u25A0', glass: '\u25C6', song: '\u266A', name: '\u270E', fire: '\u2739' };
+  function drawBattleMarks(game) {
+    const marks = game && game.battleMarks ? game.battleMarks() : [];
+    for (const m of marks) {
+      const w = 11, total = m.notes * w;
+      ctx.save();
+      for (let i = 0; i < m.notes; i++) {
+        const x = m.x - total / 2 + i * w + w / 2, y = m.y;
+        const intact = i < m.shield && !m.shattered;
+        ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 4.5, y); ctx.lineTo(x, y + 5); ctx.lineTo(x - 4.5, y); ctx.closePath();
+        ctx.fillStyle = intact ? 'rgba(191,243,230,.92)' : 'rgba(40,36,32,.55)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(12,10,8,.8)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      // the weak notes, as glyphs, under the row: shown once struck (or from the start for the Ledger)
+      ctx.font = '600 10px Alegreya, serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,8,6,.85)';
+      const glyphs = m.weak.map(t => m.known.includes(t) ? NOTE_GLYPH[t] : '?').join(' ');
+      ctx.strokeText(glyphs, m.x, m.y - 10); ctx.fillStyle = '#f3e3bd'; ctx.fillText(glyphs, m.x, m.y - 10);
+      if (m.shattered) { ctx.font = '600 10px Alegreya, serif'; ctx.strokeText('SHATTERED', m.x, m.y - 24); ctx.fillStyle = '#bff3e6'; ctx.fillText('SHATTERED', m.x, m.y - 24); }
+      if (m.burning) { ctx.fillStyle = '#ffb060'; ctx.fillText('\u2739', m.x + total / 2 + 9, m.y + 4); }
+      ctx.restore();
+    }
+  }
+
+  function drawShatter(k) {
+    const a = 1 - k, cx = cssW * .5, cy = cssH * .46;
+    ctx.save();
+    ctx.globalAlpha = .85 * a; ctx.strokeStyle = 'rgba(235,250,245,1)'; ctx.lineWidth = 1.4;
+    for (let i = 0; i < 16; i++) {
+      const ang = i / 16 * TAU + Math.sin(i * 12.9) * .2, r1 = 30 + (i % 4) * 22, r2 = Math.max(cssW, cssH) * (.4 + (i % 3) * .2);
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+      const mx = cx + Math.cos(ang + .08) * (r1 + r2) * .5, my = cy + Math.sin(ang + .08) * (r1 + r2) * .5;
+      ctx.lineTo(mx, my); ctx.lineTo(cx + Math.cos(ang - .04) * r2, cy + Math.sin(ang - .04) * r2); ctx.stroke();
+    }
+    ctx.globalAlpha = .35 * a * a; ctx.fillStyle = '#f2fff9'; ctx.fillRect(0, 0, cssW, cssH);
+    ctx.restore();
+  }
+
+  function drawFoeGlow(a, game, night) {
+    if (a.kind !== 'enemy' || a.dead) return;
+    const rim = rimAmount(game); if (rim < .3) return;
+    const r = (a.radius || 14) * 2.6;
+    const g = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, r);
+    g.addColorStop(0, 'rgba(255,214,150,' + (.16 * rim).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,214,150,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(a.x, a.y, r, r * .42, 0, 0, TAU); ctx.fill();
   }
   function drawActorShadow(a) {
     if (!quality.shadows) return;
@@ -361,7 +425,9 @@ RES.ENGINE = (function () {
     ctx.save(); ctx.globalAlpha = .42;
     const grd = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, rad * 1.8);
     grd.addColorStop(0, 'rgba(5,5,4,.55)'); grd.addColorStop(.6, 'rgba(5,5,4,.28)'); grd.addColorStop(1, 'rgba(5,5,4,0)');
-    ctx.fillStyle = grd; ctx.beginPath(); ctx.ellipse(a.x + 4, a.y - 1, rad * 1.7, rad * .7, 0, 0, TAU); ctx.fill();
+    const sh = shadowStretch(), rx = rad * 1.7 * (1 + sh.len * .9);
+    ctx.globalAlpha = .42 * sh.alpha;
+    ctx.fillStyle = grd; ctx.beginPath(); ctx.ellipse(a.x + 4 + sh.dir * (rx - rad * 1.7), a.y - 1, rx, rad * .7, 0, 0, TAU); ctx.fill();
     ctx.restore();
   }
 
@@ -378,12 +444,31 @@ RES.ENGINE = (function () {
     if (o.light) glowCircle(o.x + o.light[0] - o.canvas.width / 2 + (o.canvas.width / 2 - o.sx), o.y + o.light[1], o.light[2] * .7, o.light[3], .25);
   }
 
+  const DARK_ZONES = { depot: .55, deepgrove: .5 };
+  function rimAmount(game) {
+    const dark = (zone && DARK_ZONES[zone.key]) || 0;
+    const battle = game && game.mode === 'battle' ? .35 : 0;
+    const night = game && game.world && typeof game.world.night === 'number' ? game.world.night : 0;
+    return clamp(night * 1.1 + dark + battle, 0, 1);
+  }
+
   function drawActor(a, game, night) {
     if (!a) return;
     if (a.hidden) return;
     const st = Object.assign({}, a.state || {}, { x: a.x, y: a.y, fx: a.fx, fy: a.fy, speed: a.speed || 0, phase: a.phase || 0, time: time + (a.seed || 0), scale: a.scale || 1, seed: a.seed || 0 });
+    ctx.save();
+    if (a.alpha != null && a.alpha < 1) ctx.globalAlpha = Math.max(0, a.alpha);
+    // a hit flashes the body white; a fallen ally is greyed
+    const filters = [];
+    if (a.flash) filters.push('brightness(2.6)');
+    if (a.grey) filters.push('grayscale(1) brightness(.8)');
+    if (filters.length && 'filter' in ctx) ctx.filter = filters.join(' ');
+    // rim light: a warm edge that keeps actors readable at night, in dark zones and in battle
+    const rim = rimAmount(game);
+    if (rim > .05 && quality.rim !== false) { ctx.shadowColor = 'rgba(255,226,170,' + (.55 * rim).toFixed(3) + ')'; ctx.shadowBlur = 2 + 4 * rim; }
     if (a.kind === 'enemy') S.drawEnemy(ctx, a.type, a, st);
     else S.drawCharacter(ctx, a.look || {}, Object.assign(st, { weapon: a.weapon, weaponOff: a.weaponOff, dead: a.dead }));
+    ctx.restore();
     // name for people you can speak to
     if (a.showName) {
       ctx.save(); ctx.font = '11px Alegreya, serif'; ctx.textAlign = 'center';
@@ -544,12 +629,10 @@ RES.ENGINE = (function () {
     // ambient colour
     let ar, ag, ab;
     if (baseDark < .1) { ar = 70; ag = 78; ab = 90; }               // underground
-    else {
-      const warm = Math.exp(-Math.pow((tod - .77) / .07, 2));
-      ar = lerp(92, 255, sun) * (1 - warm * .06) + warm * 18;
-      ag = lerp(108, 245, sun) * (1 - warm * .12);
-      ab = lerp(142, 228, sun) * (1 - warm * .24);
-    }
+    else { const c = dayColour(tod); ar = c[0]; ag = c[1]; ab = c[2]; }
+    // rain greys the light down
+    const wet = game && game.world && game.world.rain ? game.world.rain : 0;
+    if (wet) { const grey = (ar + ag + ab) / 3; ar = lerp(ar, grey, .45 * wet) * (1 - .12 * wet); ag = lerp(ag, grey, .45 * wet) * (1 - .1 * wet); ab = lerp(ab, grey, .35 * wet) * (1 - .06 * wet); }
     const dim = 1 - baseDark * .18;
     const lw = Math.round(cssW * .5), lh = Math.round(cssH * .5);
     let lm = lightMapC;
@@ -572,6 +655,13 @@ RES.ENGINE = (function () {
       grd.addColorStop(.4, P.rgba(col, .3 * lampStrength * flick * l.i));
       grd.addColorStop(1, P.rgba(col, 0));
       lg.fillStyle = grd; lg.beginPath(); lg.arc(l.x, l.y, l.r, 0, TAU); lg.fill();
+    }
+    // the Lantern-Keeper's carried light
+    if (game && game.player && game.player.lamp && night > .25 && game.mode !== 'title') {
+      const p = game.player, r = 260;
+      const grd = lg.createRadialGradient(p.x, p.y - 40, 0, p.x, p.y - 40, r);
+      grd.addColorStop(0, 'rgba(255,214,150,' + (.7 * night).toFixed(3) + ')'); grd.addColorStop(1, 'rgba(255,214,150,0)');
+      lg.fillStyle = grd; lg.beginPath(); lg.arc(p.x, p.y - 40, r, 0, TAU); lg.fill();
     }
     // spell lights
     if (game && game.activeLights) for (const l of game.activeLights) {
@@ -621,6 +711,50 @@ RES.ENGINE = (function () {
     }
   }
   let lightMapC, lightMapG;
+
+  // HD-2D's diorama look: the top and bottom of the frame drift out of focus.
+  let tsC = null, tsG = null;
+  function tiltShift() {
+    if (!('filter' in ctx)) return;
+    const w = canvas.width, h = canvas.height, band = Math.round(h * .22);
+    if (!tsC || tsC.width !== w || tsC.height !== band) { tsC = document.createElement('canvas'); tsC.width = w; tsC.height = band; tsG = tsC.getContext('2d'); }
+    const blur = Math.max(1.5, 2.6 * (w / Math.max(1, cssW)));
+    for (const top of [true, false]) {
+      const sy = top ? 0 : h - band;
+      tsG.globalCompositeOperation = 'source-over';
+      tsG.clearRect(0, 0, w, band);
+      tsG.filter = 'blur(' + blur.toFixed(1) + 'px)';
+      tsG.drawImage(canvas, 0, sy, w, band, 0, 0, w, band);
+      tsG.filter = 'none';
+      tsG.globalCompositeOperation = 'destination-in';
+      const g = tsG.createLinearGradient(0, 0, 0, band);
+      if (top) { g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); }
+      else { g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)'); }
+      tsG.fillStyle = g; tsG.fillRect(0, 0, w, band);
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(tsC, 0, sy); ctx.restore();
+    }
+    tsG.globalCompositeOperation = 'source-over';
+  }
+
+  // The light through the day: cool dawn, neutral noon, a long amber dusk, a violet hour, deep night.
+  const DAY_KEYS = [
+    [0, 58, 70, 112], [.2, 92, 104, 150], [.26, 168, 172, 210], [.34, 238, 232, 222], [.5, 255, 251, 242],
+    [.66, 255, 236, 204], [.74, 255, 204, 156], [.79, 232, 164, 132], [.84, 136, 112, 162], [.9, 72, 84, 128], [1, 58, 70, 112],
+  ];
+  function dayColour(tod) {
+    const t = ((tod % 1) + 1) % 1;
+    let i = 0; while (i < DAY_KEYS.length - 2 && DAY_KEYS[i + 1][0] < t) i++;
+    const a = DAY_KEYS[i], b = DAY_KEYS[i + 1], k = smooth(clamp((t - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1));
+    return [lerp(a[1], b[1], k), lerp(a[2], b[2], k), lerp(a[3], b[3], k)];
+  }
+  // shadows stretch away from a low sun: long at dawn and dusk, short at noon, faint at night
+  function shadowStretch() {
+    const t = curTod;
+    if (t < .23 || t > .83) return { len: 0, alpha: .55, dir: 1 };
+    const sun = Math.sin((t - .23) / .6 * Math.PI);            // 0 at the horizons, 1 at noon
+    return { len: (1 - sun) * 2.2, alpha: 1, dir: t < .5 ? -1 : 1 };
+  }
+  let curTod = .5;
 
   function drawWeatherFront(tod) {
     const sun = sunAmount(tod);

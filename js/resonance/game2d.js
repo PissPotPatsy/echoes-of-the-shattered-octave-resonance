@@ -92,7 +92,18 @@ RES.GAME = (function () {
     G.look = p.look;
   }
 
+  // Per-chronicle state that must not leak from one chronicle into the next
+  // (a new game, or a save loaded after playing another in the same session).
+  function resetRun() {
+    G.enemies = []; G.projectiles = []; G.telegraphs = []; G.decals = []; G.activeLights = [];
+    G.hitstop = 0; G.boss = null; G.bossActive = false; G.bossBar = false; G.companion = null; G.companionMode = 'follow';
+    G.battle = null; G.dialogue = null; G.lockTarget = null; G.pendingFinale = 0; G.stoneProgress = [];
+    G.lure = null; G.ward = 0; G.encounterCd = 2; G.narrow = 50;
+    if (RES.UI && RES.UI.boss) RES.UI.boss(null);
+  }
+
   function newGame(name, callingId, look, cloak) {
+    resetRun();
     G.name = (name || 'Wren').slice(0, 18);
     G.world = { tod: .70, day: 1, night: .30, weather: 'clear', taken: {}, cleared: {} };
     G.flags = {}; G.quests = {}; G.affinity = {}; G.unlocked = ['oakhaven', 'hedge', 'narrow'];
@@ -303,6 +314,7 @@ RES.GAME = (function () {
       G.player.gold -= price * n; giveItem(id, n); return true;
     },
     teleportHint(z) { toast('The way is open. Look to your map (M).', 'voice'); },
+    trade(who) { if (RES.UI && RES.UI.openTrade) setTimeout(() => RES.UI.openTrade(who), 0); },
     say(t) { toast(t, 'voice'); },
     setFlag(n, v) { G.flags[n] = v; },
     set(name, v) { G[name] = v; },
@@ -404,6 +416,8 @@ RES.GAME = (function () {
 
   function damageEnemy(en, dmg, opts) {
     opts = opts || {};
+    // A connected guest sees the host's enemies as mirrors; the host owns their health.
+    if (G.net.role === 'guest' && G.net.connected) return;
     en.hp -= dmg;
     en.hitFlash = .12;
     en.poise -= dmg * (opts.heavy ? .9 : .42);
@@ -411,7 +425,6 @@ RES.GAME = (function () {
     E.spark(en.x, en.y - (en.height || 60) * .6, en.type === 'quiet' ? '#c0a6ff' : '#ffd9a0', opts.crit ? 14 : 8, 220);
     if (en.poise <= 0) { en.poise = en.maxPoise; en.staggerT = en.boss ? 1.1 : 1.9; en.state = 'stagger'; en.atk = null; }
     if (G.lockTarget !== en && !G.lockTarget) { /* no automatic lock */ }
-    if (G.net.role === 'guest') sendGuestEvent({ kind: 'damage', x: en.x, y: en.y, dmg, crit: !!opts.crit });
     if (en.hp <= 0) killEnemy(en);
   }
 
@@ -438,7 +451,7 @@ RES.GAME = (function () {
     if (Math.random() < .7) giveItem(drops[(Math.random() * drops.length) | 0], 1);
     if (Math.random() < .5) G.player.gold += 2 + Math.floor(Math.random() * 5);
     if (en.elite) { giveItem('glass', 1); addXp(80); }
-    if (G.net.role === 'host' && G.net.connected) coSendEvent({ kind: 'death', x: en.x, y: en.y, xp: d.xp || 20 });
+    if (G.net.role === 'host' && G.net.connected && RES.NET) RES.NET.sendEvent({ kind: 'death', x: en.x, y: en.y, xp: d.xp || 20 });
     if (RES.UI) RES.UI.refreshHUD();
   }
 
@@ -588,9 +601,25 @@ RES.GAME = (function () {
     const p = G.player; if (!p || p.dead) return;
     const dd = dist(en, p);
     const d = C.ENEMIES[en.type] || C.ENEMIES.hound;
+    // The hush-whistle keeps the Hush off: a Quiet does not hear you while it sounds.
+    const hushed = en.type === 'quiet' && G.ward > 0;
+    const notice = (d.aggro || 240) * 1.4 * narrowAggro(en.type) * (G.skills.h_step ? .8 : 1);
+    if (hushed && en.state !== 'idle') { en.state = 'idle'; en.speed = 0; }
+    // A lure reed draws idle listeners to it; they only turn on you if you walk right up to them.
+    const lured = G.lure && en.state === 'idle' && dist(en, G.lure) < 520;
     if (en.state === 'idle') {
       en.speed = 0;
-      if (dd < (d.aggro || 240) * 1.4) { en.state = 'chase'; sfx('tell'); }
+      if (lured) {
+        if (dd < 70 && !hushed) { en.state = 'chase'; sfx('tell'); return; }
+        const ld = dist(en, G.lure);
+        if (ld > 26) {
+          const a = Math.atan2(G.lure.y - en.y, G.lure.x - en.x), sp = (d.speed || 100) * .35;
+          const c = W.collide(G.zone, en.x + Math.cos(a) * sp * dt, en.y + Math.sin(a) * sp * dt, en.radius);
+          en.x = c.x; en.y = c.y; en.fx = Math.cos(a); en.fy = Math.sin(a); en.phase += dt * 5; en.speed = sp;
+        }
+        return;
+      }
+      if (!hushed && dd < notice) { en.state = 'chase'; sfx('tell'); }
       else {
         en.wanderT = (en.wanderT || 0) - dt;
         if (en.wanderT <= 0) { en.dir = [rand(-1, 1), rand(-1, 1)]; en.wanderT = rand(1.6, 4); }
@@ -611,6 +640,15 @@ RES.GAME = (function () {
       if (group.length) startBattle(group);
     }
   }
+
+  // Too loud wakes the hounds and the swarms; too quiet invites the Quiet.
+  function narrowAggro(type) {
+    const n = G.narrow == null ? 50 : G.narrow;
+    if ((type === 'hound' || type === 'mite') && n > 65) return 1 + (n - 65) / 35 * .6;
+    if (type === 'quiet' && n < 35) return 1 + (35 - n) / 35 * .6;
+    return 1;
+  }
+  function narrowState() { const n = G.narrow == null ? 50 : G.narrow; return n > 65 ? 'loud' : n < 35 ? 'quiet' : 'narrow'; }
 
   function updateEnemy(en, dt) {
     if (en.dead) { en.fade += dt; return; }
@@ -826,11 +864,11 @@ RES.GAME = (function () {
     if (t.kind === 'npc') { openNPC(t.npc); return; }
     if (G.net.role === 'guest') { toast('In your friend\'s world, only they can speak for the Reach.', 'voice'); }
     switch (t.kind) {
-      case 'pickup': takePickup(t); break;
+      case 'pickup': if (t.data.hidden && !G.player.lamp) { toast('Nothing within reach.', 'voice'); break; } takePickup(t); break;
       case 'lamp': restAt(t); break;
       case 'gate': useGate(t); break;
-      case 'bench': if (RES.UI) RES.UI.open('craft'); break;
-      case 'notice': if (RES.UI) RES.UI.open('codex'); break;
+      case 'bench': if (RES.UI) RES.UI.openMenu('craft'); break;
+      case 'notice': if (RES.UI) RES.UI.openMenu('codex'); break;
       case 'sign': toast(t.data.text || 'A weathered sign.', 'voice'); break;
       case 'stone': knockStone(t); break;
       case 'crates': listenCrates(t); break;
@@ -933,7 +971,10 @@ RES.GAME = (function () {
     const p = G.player;
     p.hp = p.maxHp; p.voice = p.maxVoice; p.stamina = p.maxStamina;
     p.usedUnbroken = 0;
-    if (G.skills.h_watch) { p.inv.tonic = (p.inv.tonic || 0) + 1; }
+    if (G.skills.h_watch) { G.inv.tonic = (G.inv.tonic || 0) + 1; }
+    // a night's rest mends the companion: fully with Long Watch, most of the way without
+    if (G.companion) G.companion.hp = G.skills.h_watch ? G.companion.maxHp : Math.max(G.companion.hp, Math.round(G.companion.maxHp * .6));
+    G.narrow = 50;
     G.lastLamp = { zone: G.zoneKey, x: t.x, y: t.y + 26 };
     G.world.tod = .3; G.world.day++;
     for (const en of G.enemies) { if (!en.boss && !en.dead) { en.hp = en.maxHp; en.state = 'idle'; en.poise = en.maxPoise; } }
@@ -1090,18 +1131,37 @@ RES.GAME = (function () {
     sfx('ui'); save();
   }
 
+  // what a trader pays: half the item's worth, rounded up; quest goods and what you wear are not for sale
+  function sellPrice(id) {
+    const it = item(id);
+    if (!it.value || it.kind === 'quest' || it.kind === 'gold') return 0;
+    if (G.equip.weapon === id || G.equip.armor === id || G.equip.off === id || G.equip.charm === id) return 0;
+    return Math.max(1, Math.ceil(it.value / 2));
+  }
+  function sellItem(id) {
+    const price = sellPrice(id);
+    if (!price || !hasItem(id)) return false;
+    takeItem(id, 1); G.player.gold += price;
+    toast('Sold ' + item(id).name + ' for ' + price + ' sovereigns.', 'gold'); sfx('pickup');
+    save(); return true;
+  }
+
   function useItem(id) {
     const it = item(id);
     if (!it || !hasItem(id)) return;
     if (it.heal) { G.player.hp = Math.min(G.player.maxHp, G.player.hp + it.heal); E.floatText(G.player.x, G.player.y - 80, '+' + it.heal, '#b6e59a', 'heal'); takeItem(id, 1); sfx('heal'); }
     else if (it.voice) { G.player.voice = Math.min(G.player.maxVoice, G.player.voice + it.voice); E.floatText(G.player.x, G.player.y - 80, '+' + it.voice + ' voice', '#8ee6d2', 'heal'); takeItem(id, 1); sfx('heal'); }
     else if (id === 'lure') {
-      G.lure = { x: G.player.x, y: G.player.y, t: 14 };
+      // thrown a little way ahead, so the listeners gather there and not on you
+      const pl = G.player, throwTo = W.collide(G.zone, pl.x + (pl.fx || 0) * 190, pl.y + (pl.fy || 1) * 150, 8);
+      G.lure = { x: throwTo.x, y: throwTo.y, t: 14 }; pushNarrow(8);
       takeItem(id, 1); toast('The reed lies where it lands and begins to sing.', 'voice');
-      for (const en of G.enemies) if (!en.dead && dist(en, G.player) < 500) { en.state = 'idle'; en.x = lerp(en.x, G.lure.x, .25); en.y = lerp(en.y, G.lure.y, .25); }
+      for (const en of G.enemies) if (!en.dead && !en.boss && dist(en, G.player) < 500) { en.state = 'idle'; }
+      G.encounterCd = Math.max(G.encounterCd, 1.5);
       sfx('song', 'root');
     } else if (id === 'whistle') {
-      G.ward = 30; takeItem(id, 1); toast('The whistle keeps the Hush off for a while.', 'good'); sfx('song', 'root');
+      G.ward = 30; pushNarrow(-15); takeItem(id, 1); toast('The whistle keeps the Hush off for half a minute. The Quiet will not hear you.', 'good'); sfx('song', 'root');
+      for (const en of G.enemies) if (en.type === 'quiet' && !en.dead) en.state = 'idle';
     } else if (id === 'sap_list') {
       if (RES.UI) RES.UI.sapChoice();
     } else toast(it.desc || 'Nothing happens.', 'voice');
@@ -1134,7 +1194,7 @@ RES.GAME = (function () {
       let cx = 0, cy = 0, n = 0;
       for (const c of b.all) { cx += c.pos.x; cy += c.pos.y; n++; }
       const narrow = E.view && E.view.cssW < 720;
-      E.cameraTo(cx / Math.max(1, n), cy / Math.max(1, n) - 54, narrow ? .92 : 1.26);
+      E.cameraTo(cx / Math.max(1, n) + (narrow ? 0 : 40), cy / Math.max(1, n) - 50, narrow ? 1.08 : 1.58);
       return;
     }
     if (G.mode === 'title') {
@@ -1206,10 +1266,10 @@ RES.GAME = (function () {
       p.speed = sp;
       if (water < 1 && Math.random() < dt * 8) E.addParticle({ x: p.x + rand(-8, 8), y: p.y - 2, vx: rand(-30, 30), vy: rand(-30, -5), life: .5, max: .5, size: 2, col: 'rgba(180,230,220,.6)', type: 'dot', grav: 60 });
     } else p.speed = 0;
-    // aim + facing
-    const ang = aimAngle();
-    G.aim.x = Math.cos(ang); G.aim.y = Math.sin(ang);
-    p.fx = Math.cos(ang); p.fy = Math.sin(ang);
+    // facing: the way you walk. The cursor only turns you toward a locked target.
+    if (moving) { p.fx = mx; p.fy = my; }
+    else if (G.lockTarget && !G.lockTarget.dead) { const ang = aimAngle(); p.fx = Math.cos(ang); p.fy = Math.sin(ang); }
+    G.aim.x = p.fx; G.aim.y = p.fy;
     // guard held
     p.guarding = !!inp.guard && p.stamina > 0 && !p.action;
     if (p.guarding) { p.stamina -= 6 * dt; p.staminaDelay = .4; }
@@ -1269,6 +1329,7 @@ RES.GAME = (function () {
         E.floatText(G.player.x, G.player.y - 80, '+45', '#b6e59a', 'heal');
         sfx('heal'); toast('Lyra holds the tending note.', 'voice');
       } else {
+        if (G.net.role === 'guest' && G.net.connected) { toast('Your friend keeps the fight in this Reach.', 'voice'); return; }
         const t = G.lockTarget && !G.lockTarget.dead ? G.lockTarget : G.enemies.filter(e => !e.dead).sort((a, b) => dist(a, G.player) - dist(b, G.player))[0];
         if (!t) { toast('Nothing within reach.', 'voice'); return; }
         if (G.companion.cds.ability > 0) { toast('Kaelen is still drawing.', 'voice'); return; }
@@ -1294,17 +1355,49 @@ RES.GAME = (function () {
   //  close, y-sorted stage. Party, songs, items, guard, flee, boss.
   // ================================================================
   const BATTLE_LAYOUT = {
-    party: [[94, 22], [148, -42]],
-    enemy: [[-96, 14], [-152, -50], [-62, -82], [-158, 74]],
+    party: [[100, 24], [162, -40]],
+    enemy: [[-104, 20], [-184, -44], [-96, -104], [-196, 88]],
   };
   // Battles are staged on open ground, not wherever a doorway happens to be.
   const BATTLE_STAGE = {
-    oakhaven: [1500, 1870], reach: [1900, 1510], depot: [800, 600], grove: [1600, 1320], deepgrove: [1200, 1100],
+    oakhaven: [1180, 1310], reach: [1620, 1750], depot: [920, 640], grove: [1640, 1120], deepgrove: [1640, 1540],
   };
   const ABILITY = {
-    blade: ['glass_cut', 'Glass Cut'], cantor: ['tending_chorus', 'Tending Chorus'], corsair: ['dissonant_slash', 'Riposte'],
-    archivist: ['dissonant_slash', 'Read the Name'], penitent: ['dissonant_slash', 'Glass-Fire'], quarry: ['dissonant_slash', 'Quarry Blow'],
+    blade: ['glass_cut', 'Glass Cut'], cantor: ['tending_chorus', 'Tending Chorus'], corsair: ['glass_shot', 'Glass Shot'],
+    archivist: ['read_name', 'Read the Name'], penitent: ['glass_fire', 'Glass-Fire'], quarry: ['quarry_blow', 'Quarry Blow'],
   };
+  // What each art strikes with, how hard, how many break notes it cracks, and whether it is thrown from where you stand.
+  const ARTS = {
+    glass_cut: { type: 'glass', mult: 1.6, cracks: 2, desc: 'A glass edge: cracks two notes' },
+    glass_shot: { type: 'glass', mult: 1.6, cracks: 1, ranged: true, desc: 'Spends a pellet; breaks hounds' },
+    read_name: { type: 'name', mult: 1.4, cracks: 1, ranged: true, desc: 'Names a foe; no voice' },
+    glass_fire: { type: 'fire', mult: 1.5, cracks: 1, burn: true, desc: 'Burns for three rounds' },
+    quarry_blow: { type: 'heavy', mult: 2.0, cracks: 1, armour: true, desc: 'Heavy; cracks armour twice' },
+    dissonant_slash: { type: 'heavy', mult: 2.2, cracks: 1, desc: 'A heavier art' },
+  };
+  const RANGED_ARTS = { glass_shot: 1, read_name: 1 };
+  const RANGED_FOES = { proctor: 1, quiet: 1 };
+  // Break notes: every foe has a row of notes, each a way to hurt it; crack them all and it is Shattered.
+  const NOTES = {
+    hound: { n: 3, weak: ['glass', 'song'] },
+    legionnaire: { n: 4, weak: ['name', 'heavy'] },
+    proctor: { n: 3, weak: ['song', 'blade'] },
+    golem: { n: 5, weak: ['heavy', 'fire'] },
+    quiet: { n: 3, weak: ['blade', 'heavy'], immune: ['song', 'glass'] },
+    mite: { n: 2, weak: ['song', 'fire'] },
+    wearer: { n: 6, weak: ['name', 'glass', 'heavy'] },
+  };
+  const ARMOURED = { legionnaire: 1, golem: 1, wearer: 1 };
+  const BREATH_MAX = 5, BOOST_MAX = 3;
+  // regular foes are leaner in the line than on the road, so a field fight runs three to six rounds
+  const FOE_HP = { regular: .9 };
+  const WEAPON_TYPE = { maul: 'heavy', mace: 'heavy', pistol: 'glass', glassblade: 'glass' };
+
+  function songCost(a, s) {
+    return Math.round(s.cost * (G.skills.s_breath ? .8 : 1) * (G.equip.charm === 'fork_charm' ? .9 : 1) * (a.isPlayer && G.callingId === 'cantor' ? .8 : 1));
+  }
+  function inNarrowBand() { return G.narrow >= 35 && G.narrow <= 65; }
+  function pushNarrow(n) { G.narrow = clamp((G.narrow == null ? 50 : G.narrow) + n, 0, 100); }
 
   function makePartyMember() {
     const p = G.player;
@@ -1314,9 +1407,9 @@ RES.GAME = (function () {
       side: 'party', id: 'p_player', role: 'player', isPlayer: true, name: G.name,
       look: p.look, weapon: p.weapon, level: p.level,
       hp: Math.max(0, p.hp), maxHp: p.maxHp, voice: p.voice, maxVoice: p.maxVoice,
-      atk: Math.round(weaponDef().dmg * 1.35 + p.level * 2.4),
+      atk: Math.round(weaponDef().dmg * 1.35 + p.level * 2.4), strikeType: WEAPON_TYPE[G.equip.weapon] || 'blade',
       def: armorDef().def || 0, spd: Math.round(86 + (call.speed || 1) * 24),
-      alive: p.hp > 0, guard: 0, ward: 0, hurtT: 0,
+      alive: p.hp > 0, guard: 0, ward: 0, hurtT: 0, breath: 1, shield: 0, attacks: 0,
       songs: Object.keys(SONGS).filter(songUnlocked), ability: ab[0], abilityName: ab[1],
       pos: { x: p.x + BATTLE_LAYOUT.party[0][0], y: p.y + BATTLE_LAYOUT.party[0][1], bx: p.x + BATTLE_LAYOUT.party[0][0], by: p.y + BATTLE_LAYOUT.party[0][1] },
       height: 96, seed: 1,
@@ -1337,22 +1430,28 @@ RES.GAME = (function () {
       party.push({
         side: 'party', id: 'p_comp', role: 'companion', name: c.name, look: c.look, weapon: c.weapon,
         level: p.level, hp: c.hp, maxHp: c.maxHp, voice: c.voice || 40, maxVoice: c.maxVoice || 40,
-        atk: Math.round((c.id === 'kaelen' ? 24 : 13) + p.level * 2.2), def: c.id === 'kaelen' ? 10 : 5,
-        spd: Math.round(c.id === 'kaelen' ? 104 : 96), alive: c.hp > 0, guard: 0, ward: 0, hurtT: 0,
-        songs: [], ability: c.id === 'lyra' ? 'tending_chorus' : 'dissonant_slash', abilityName: c.id === 'lyra' ? 'Tending Chorus' : 'Dissonant Blade',
+        atk: Math.round((c.id === 'kaelen' ? 24 : 13) + p.level * 2.2), def: c.id === 'kaelen' ? 10 : 5, strikeType: 'blade',
+        spd: Math.round(c.id === 'kaelen' ? 104 : 96), alive: c.hp > 0, guard: 0, ward: 0, hurtT: 0, breath: 1, shield: 0, attacks: 0,
+        // Unison: the companion can sing whatever you have learned
+        songs: G.skills.s_unison ? Object.keys(SONGS).filter(songUnlocked) : [],
+        ability: c.id === 'lyra' ? 'tending_chorus' : 'dissonant_slash', abilityName: c.id === 'lyra' ? 'Tending Chorus' : 'Dissonant Blade',
         pos: { x: p.x + pl[0], y: p.y + pl[1], bx: p.x + pl[0], by: p.y + pl[1] }, height: 96, seed: 3,
       });
     }
+    const ledger = G.callingId === 'archivist';
     const foes = group.map((en, i) => {
       const d = C.ENEMIES[en.type] || C.ENEMIES.hound;
       const lay = BATTLE_LAYOUT.enemy[i % BATTLE_LAYOUT.enemy.length];
-      const hp = en.boss ? Math.min(en.maxHp, 500 + p.level * 42) : en.hp;
+      const hp = Math.round(en.boss ? 1000 + p.level * 90 : en.hp * FOE_HP.regular);
+      const nd = NOTES[en.type] || { n: 3, weak: ['blade'] };
       return {
         side: 'enemy', id: 'f' + i, name: en.name || d.name, type: en.type, look: d.look, scale: en.scale || 1,
         hp, maxHp: hp, atk: Math.round(d.dmg * (en.boss ? 1.25 : 1)), def: Math.round(d.poise * .16),
         spd: Math.round(46 + d.speed * .4), alive: true, guard: 0, ward: 0, hurtT: 0, seed: en.seed + 17,
         boss: !!en.boss, worldRef: en, pos: { x: p.x + lay[0], y: p.y + lay[1], bx: p.x + lay[0], by: p.y + lay[1] }, height: d.height,
-        phase2: false, intent: null,
+        phase2: false, intent: null, plan: [],
+        notes: nd.n, shield: nd.n, weak: nd.weak.slice(), immune: (nd.immune || []).slice(),
+        known: ledger ? nd.weak.slice() : [], shattered: false, burn: null,
       };
     });
     const stage = BATTLE_STAGE[G.zoneKey] || [p.x, p.y];
@@ -1367,19 +1466,20 @@ RES.GAME = (function () {
     G.battle = {
       party, foes, all: party.concat(foes), round: 1, queue: [], turn: 0, phase: 'intro', t: 0,
       active: null, anim: null, log: [], pending: null, boss, encounter: group, result: null,
-      saved: { x: p.x, y: p.y, zone: G.zoneKey }, stage, started: Date.now(), notice: '',
+      saved: { x: p.x, y: p.y, zone: G.zoneKey }, stage, started: Date.now(), notice: '', boost: 0, quickUsed: false,
     };
     G.mode = 'battle'; G.lockTarget = null; G.encounterCd = 2;
+    pushNarrow(3);   // a fight is loud
     p.action = ''; p.guarding = false; p.speed = 0;
     if (G.companion) { G.companion.action = ''; G.companion.speed = 0; }
     rollBattleQueue(G.battle);
     E.audio.init();
     E.screenFlash(255, 236, 196, .18, .7);
     E.shake(boss ? .45 : .18, boss ? .8 : .35);
-    E.cameraTo(stage[0] + 8, stage[1] - 42, (E.view && E.view.cssW < 720) ? .92 : 1.26, true);
+    E.cameraTo(stage[0] + 8, stage[1] - 42, (E.view && E.view.cssW < 720) ? 1.08 : 1.58, true);
     sfx(boss ? 'boss' : 'tell');
     G.battle.log.push(boss ? 'The Wearer turns toward you. It has been practising.' : 'Cacophony. The air goes tight and bright.');
-    G.battle.log.push('Round 1 — choose your opening.');
+    G.battle.log.push(ledger ? 'Round 1. You read their weak notes before they move.' : 'Round 1. Find the notes that break them.');
     if (RES.UI) { RES.UI.battleStart(G.battle); RES.UI.refreshHUD(); }
     return true;
   }
@@ -1390,29 +1490,74 @@ RES.GAME = (function () {
     b.queue = alive; b.turn = 0;
   }
 
+  function logLine(b, text) { b.log.push(text); if (b.log.length > 8) b.log.splice(0, b.log.length - 8); }
+
+  // things that happen to an actor as its turn opens: burns, echoes, Breath, a Shattered foe losing its turn
+  function openTurn(b, a) {
+    if (a.burn && a.burn.t > 0) {
+      a.burn.t--; battleDamage(a, a.burn.dmg, false, { type: 'fire', noCrack: true });
+      logLine(b, a.name + ' burns.');
+      if (!a.alive) return false;
+    }
+    if (a.side === 'party') {
+      a.breath = Math.min(BREATH_MAX, (a.breath || 0) + 1 + (a.isPlayer && G.skills.h_second ? 1 : 0));
+      if (a.echo) { const e = a.echo; a.echo = null; songEffect(b, a, e.id, e.power, null, true); }
+    }
+    if (a.side === 'enemy' && a.shattered) {
+      a.shattered = false; a.shield = a.notes;
+      logLine(b, a.name + ' is still ringing and cannot act. Its notes close again.');
+      return false;
+    }
+    return true;
+  }
+
   function beginBattleTurn(b) {
     if (!b || b.phase === 'victory' || b.phase === 'defeat' || b.phase === 'fled') return;
     if (!b.all.some(c => c.alive)) return;
-    let guard = 0;
-    while (guard++ < 12) {
-      if (b.turn >= b.queue.length) { b.round++; b.queue = b.queue.filter(c => c.alive); if (!b.queue.length) rollBattleQueue(b); else { b.queue = b.all.filter(c => c.alive); b.queue.sort((a, c) => c.spd - a.spd); b.turn = 0; } b.log.push('Round ' + b.round + '.'); }
-      if (b.turn >= b.queue.length) { b.turn = 0; continue; }
+    for (let tries = 0; tries < 24; tries++) {
+      if (b.turn >= b.queue.length) {
+        b.round++;
+        b.queue = b.all.filter(c => c.alive);
+        b.queue.sort((a, c) => c.spd - a.spd);
+        b.turn = 0;
+        logLine(b, 'Round ' + b.round + '.');
+      }
       const a = b.queue[b.turn];
-      if (a && a.alive) { b.active = a; a.guard = Math.max(0, a.guard || 0); a.ward = Math.max(0, (a.ward || 0) - 1); break; }
-      b.turn++;
+      if (!a || !a.alive) { b.turn++; continue; }
+      b.active = a; a.ward = Math.max(0, (a.ward || 0) - 1);
+      if (!openTurn(b, a)) {
+        if (!b.foes.some(c => c.alive)) { battleVictory(b); return; }
+        if (!b.party.some(c => c.alive)) { battleDefeat(b); return; }
+        b.turn++; continue;
+      }
+      break;
     }
-    if (!b.active || !b.active.alive) return;
-    b.active.guard = 0;
-    b.active.hurtT = 0;
-    if (b.active.side === 'party') {
-      b.phase = 'command'; b.t = 0; b.pending = null;
-      b.notice = b.active.isPlayer ? 'Your turn.' : b.active.name + '\'s turn.';
-      if (RES.UI) RES.UI.battleCommand(b.active);
+    const act = b.active;
+    if (!act || !act.alive) return;
+    act.guard = 0;
+    if (act.side === 'party') {
+      b.phase = 'command'; b.t = 0; b.pending = null; b.boost = 0;
+      b.notice = act.isPlayer ? 'Your turn.' : act.name + '\'s turn.';
+      if (RES.UI) RES.UI.battleCommand(act);
     } else {
-      b.phase = 'think'; b.t = 0; b.active.action = enemyActionFor(b.active, b);
-      b.notice = b.active.name + ' is ' + b.active.action.foretell + '.';
+      b.phase = 'think'; b.t = 0;
+      if (!act.plan || !act.plan.length) act.plan = [enemyActionFor(act, b)];
+      act.action = act.plan.shift();
+      if (G.skills.h_ear) act.plan = [enemyActionFor(act, b)];
+      b.notice = act.name + ' is ' + act.action.foretell + '.' + foretellExtra(act, b);
       if (RES.UI) RES.UI.battleRefresh();
     }
+  }
+
+  // The Ledger shows how hard the foretold blow will land; Hollow Ear shows what comes after it.
+  function foretellExtra(c, b) {
+    let s = '';
+    if (G.callingId === 'archivist' && c.action) {
+      const tg = c.action.aoe ? b.party.find(p => p.alive) : c.action.target;
+      if (tg) s += ' About ' + Math.max(1, Math.round(c.atk * (c.action.mult || 1) - tg.def * .55)) + (c.action.aoe ? ' to each of you.' : ' to ' + tg.name + '.');
+    }
+    if (G.skills.h_ear && c.plan && c.plan[0]) s += ' Then: ' + c.plan[0].foretell + '.';
+    return s;
   }
 
   function enemyActionFor(c, b) {
@@ -1422,7 +1567,7 @@ RES.GAME = (function () {
     if (c.type === 'golem') { act.label = 'vents a wall of steam'; act.foretell = 'building pressure'; act.aoe = true; act.mult = .78; }
     else if (c.type === 'proctor') { act.label = 'reads a name aloud'; act.foretell = 'reading from the mask'; act.mult = 1.15; }
     else if (c.type === 'quiet') { act.label = 'takes the air out of the room'; act.foretell = 'swallowing sound'; act.mult = .7; act.drain = 12; }
-    else if (c.type === 'swarm') { act.label = 'strips the sound away'; act.foretell = 'gathering in a cloud'; act.aoe = true; act.mult = .5; }
+    else if (c.type === 'mite') { act.label = 'strips the sound away'; act.foretell = 'gathering in a cloud'; act.aoe = true; act.mult = .5; }
     else if (c.type === 'legionnaire') { act.label = 'brings the bell down'; act.foretell = 'raising the bell'; act.mult = 1.25; }
     else if (c.type === 'hound') { act.label = 'lunges low'; act.foretell = 'gathering to leap'; act.mult = 1.2; }
     else if (c.type === 'wearer') {
@@ -1436,24 +1581,25 @@ RES.GAME = (function () {
 
   function battleAction(actor, action) {
     const b = G.battle; if (!b) return;
-    b.anim = { actor, action, t: 0, dur: action.kind === 'guard' ? .6 : action.kind === 'flee' ? .65 : 1.0, hit: .38, hitDone: false };
-    b.phase = 'anim'; b.t = 0; b.pending = null;
+    // Breath spent on this action
+    if (actor.side === 'party' && action.kind !== 'guard' && action.kind !== 'flee') {
+      const boost = Math.min(b.boost || 0, actor.breath || 0, BOOST_MAX);
+      action.boost = boost; actor.breath = (actor.breath || 0) - boost;
+    }
+    b.boost = 0;
+    const hits = action.kind === 'attack' ? 1 + (action.boost || 0) : 1;
+    b.anim = { actor, action, t: 0, dur: action.kind === 'guard' ? .6 : action.kind === 'flee' ? .65 : hits > 1 ? 1.0 + .22 * (hits - 1) : 1.0, hit: .38, hitDone: false, hits, hitsDone: 0 };
+    b.phase = 'anim'; b.t = 0; b.pending = null; b.notice = '';
     const target = action.target ? action.target.name : (action.aoe ? 'the party' : '');
-    if (action.kind === 'guard') b.log.push(actor.name + ' sets their guard.');
-    else if (action.kind === 'flee') b.log.push(actor.name + ' breaks for the open ground.');
-    else if (action.kind === 'song') b.log.push(actor.name + ' sings ' + (SONGS[action.id] ? SONGS[action.id].name : action.id) + '.');
-    else if (action.kind === 'item') b.log.push(actor.name + ' uses ' + item(action.id).name + '.');
-    else if (action.kind === 'ability') b.log.push(actor.name + ' uses ' + (actor.abilityName || 'their art') + '.');
-    else if (action.kind === 'enemy') b.log.push(actor.name + ' ' + action.label + (action.aoe ? '.' : ' at ' + target + '.'));
-    else b.log.push(actor.name + ' strikes' + (target ? ' ' + target : '') + '.');
-    if (b.log.length > 7) b.log.length = 7;
+    const boosted = action.boost ? ' (Breath ' + action.boost + ')' : '';
+    if (action.kind === 'guard') logLine(b, actor.name + ' sets their guard.');
+    else if (action.kind === 'flee') logLine(b, actor.name + ' breaks for the open ground.');
+    else if (action.kind === 'song') logLine(b, actor.name + ' sings ' + (SONGS[action.id] ? SONGS[action.id].name : action.id) + boosted + '.');
+    else if (action.kind === 'item') logLine(b, actor.name + ' uses ' + item(action.id).name + (action.target && action.target.side === 'enemy' ? ' on ' + target : '') + boosted + '.');
+    else if (action.kind === 'ability') logLine(b, actor.name + ' uses ' + (actor.abilityName || 'their art') + boosted + '.');
+    else if (action.kind === 'enemy') logLine(b, actor.name + ' ' + action.label + (action.aoe ? '.' : ' at ' + target + '.'));
+    else logLine(b, actor.name + ' strikes' + (target ? ' ' + target : '') + boosted + '.');
     if (RES.UI) RES.UI.battleRefresh();
-  }
-
-  function battleTargetsFor(kind) {
-    const b = G.battle; if (!b) return [];
-    if (kind === 'attack' || kind === 'ability' || kind === 'song_name') return b.foes.filter(c => c.alive);
-    return b.party;
   }
 
   function battleCommand(kind) {
@@ -1466,30 +1612,42 @@ RES.GAME = (function () {
     if (kind === 'item') { b.pending = { kind: 'itemMenu' }; if (RES.UI) RES.UI.battleItemMenu(); return; }
     if (kind === 'ability') {
       if (!a.ability) return;
-      if (a.ability === 'dissonant_slash') { b.pending = { kind: 'ability' }; b.notice = 'Choose a target.'; if (RES.UI) RES.UI.battleTargeting(); }
+      // every art but the party-wide chorus strikes one foe
+      if (a.ability !== 'tending_chorus') { b.pending = { kind: 'ability' }; b.notice = 'Choose a target.'; if (RES.UI) RES.UI.battleTargeting(); }
       else battleAction(a, { kind: 'ability' });
-      return;
     }
+  }
+
+  // Breath: how much of it the next action spends (0 to 3, never more than the actor holds)
+  function battleBoost(delta) {
+    const b = G.battle; if (!b || b.phase !== 'command' || !b.active) return 0;
+    const cap = Math.min(BOOST_MAX, b.active.breath || 0);
+    b.boost = delta === 'cycle' ? ((b.boost || 0) + 1) % (cap + 1) : clamp((b.boost || 0) + delta, 0, cap);
+    if (RES.UI) RES.UI.battleRefresh();
+    return b.boost;
   }
 
   function battleSong(id) {
     const b = G.battle; if (!b || b.phase !== 'command' || !b.active) return;
     const a = b.active, s = SONGS[id];
     if (!s || !a.songs.includes(id)) return;
-    const cost = Math.round(s.cost * (G.skills.s_breath ? .8 : 1) * (G.equip.charm === 'fork_charm' ? .9 : 1));
+    const cost = songCost(a, s);
     if (a.voice < cost) { b.notice = 'Not enough voice.'; if (RES.UI) RES.UI.battleRefresh(); return; }
+    if (id === 'name') { b.pending = { kind: 'song', id, cost }; b.notice = 'Choose a name to read.'; if (RES.UI) RES.UI.battleTargeting(); return; }
     a.voice -= cost;
-    if (id === 'name') { b.pending = { kind: 'song', id }; b.notice = 'Choose a name to read.'; if (RES.UI) RES.UI.battleTargeting(); return; }
     battleAction(a, { kind: 'song', id });
   }
 
+  function battleUsable(id) {
+    const it = item(id);
+    return !!(it.heal || it.voice || id === 'pellets');
+  }
   function battleItem(id) {
     const b = G.battle; if (!b || b.phase !== 'command' || !b.active) return;
     if (!hasItem(id)) return;
-    const it = item(id);
-    if (!it.heal && !it.voice) { b.notice = 'That has no use here.'; if (RES.UI) RES.UI.battleRefresh(); return; }
+    if (!battleUsable(id)) { b.notice = 'That has no use here.'; if (RES.UI) RES.UI.battleRefresh(); return; }
     b.pending = { kind: 'item', id };
-    b.notice = 'Choose who receives it.';
+    b.notice = id === 'pellets' ? 'Choose a foe to shoot.' : 'Choose who receives it.';
     if (RES.UI) RES.UI.battleTargeting();
   }
 
@@ -1499,9 +1657,13 @@ RES.GAME = (function () {
     if (!target) return;
     const pend = b.pending;
     if (pend.kind === 'item') {
-      if (target.side !== 'party' && !item(pend.id).heal) return;
-      if (target.side !== 'party') return;
-    } else if (target.side !== 'enemy') return;
+      if (pend.id === 'pellets') { if (target.side !== 'enemy' || !target.alive) return; }
+      else if (target.side !== 'party') return;
+    } else if (target.side !== 'enemy' || !target.alive) return;
+    if (pend.kind === 'song' && pend.cost) {
+      if (b.active.voice < pend.cost) { b.pending = null; b.notice = 'Not enough voice.'; if (RES.UI) RES.UI.battleRefresh(); return; }
+      b.active.voice -= pend.cost;
+    }
     b.pending = null;
     battleAction(b.active, Object.assign({}, pend, { target }));
   }
@@ -1512,83 +1674,155 @@ RES.GAME = (function () {
     if (RES.UI) { RES.UI.battleCommand(b.active); RES.UI.battleRefresh(); }
   }
 
+  // ---- striking: types, break notes, shattering
+  function strike(b, a, t, amount, opts) {
+    const o = opts || {};
+    if (!t || !t.alive) return 0;
+    let dmg = amount, cracks = o.cracks == null ? 1 : o.cracks;
+    if (t.side === 'enemy') {
+      const type = o.type || 'blade';
+      if (t.immune && t.immune.includes(type)) {
+        dmg *= .25; cracks = 0;
+        if (!o.quiet) logLine(b, (type === 'song' ? 'The song' : 'The glass') + ' does not ring inside ' + t.name + '.');
+      } else if (t.weak && t.weak.includes(type) && !t.shattered) {
+        if (!t.known.includes(type)) t.known.push(type);
+        if (ARMOURED[t.type] && o.armour) cracks++;
+        crackNotes(b, t, cracks);
+      }
+    }
+    return battleDamage(t, dmg, !!o.crit, o);
+  }
+  function crackNotes(b, t, n) {
+    if (n <= 0 || t.shattered) return;
+    t.shield = Math.max(0, t.shield - n);
+    E.spark(t.pos.x, t.pos.y - (t.height || 80) - 14, '#bff3e6', 6 + n * 3, 160);
+    if (t.shield <= 0) {
+      t.shattered = true;
+      logLine(b, t.name + ' is Shattered. It loses its next turn and takes more until then.');
+      E.shockwave(t.pos.x, t.pos.y - 40, 8, 120, '#bff3e6', .7, 4);
+      E.floatText(t.pos.x, t.pos.y - (t.height || 80) - 30, 'SHATTERED', '#bff3e6', 'crit');
+      E.shake(.3, .3); sfx('parry');
+    }
+  }
+
+  function songEffect(b, a, id, power, target, echo) {
+    const tag = echo ? ' echoes' : '';
+    if (id === 'tending') {
+      b.party.filter(c => c.alive).forEach(c => battleHeal(c, Math.round(32 * power), '#b6e59a'));
+      if (echo) logLine(b, 'The Tending Note' + tag + '.');
+      E.shockwave(a.pos.x, a.pos.y, 10, 200, '#8ee6d2', .9, 3);
+      sfx('heal');
+    } else if (id === 'fifth') {
+      b.foes.filter(c => c.alive).forEach(t => strike(b, a, t, Math.round(21 * power), { type: 'song', quiet: echo }));
+      E.shockwave(a.pos.x, a.pos.y, 20, 300, '#ffd9a0', 1, 5); E.shake(.25, .35); sfx('song', 'fifth');
+      logLine(b, 'The fifth' + (echo ? ' echoes' : ' falls') + ' across the whole line.');
+    } else if (id === 'root') {
+      b.party.filter(c => c.alive).forEach(c => { c.ward = 3; c.guard = 1; });
+      E.shockwave(a.pos.x, a.pos.y, 10, 200, '#8ee6d2', 1, 3); sfx('song', 'root');
+      logLine(b, 'The Root Note' + (echo ? ' echoes' : ' closes') + ' over the party.');
+    } else if (id === 'name') {
+      const t = target && target.alive ? target : b.foes.find(f => f.alive);
+      if (!t) return;
+      strike(b, a, t, Math.round(52 * power), { type: 'name', crit: true });
+      E.floatText(t.pos.x, t.pos.y - 92, 'NAMED', '#c0a6ff', 'crit');
+      E.shockwave(t.pos.x, t.pos.y, 8, 110, '#c0a6ff', .8, 3); sfx('song', 'name');
+      logLine(b, t.name + ' hears its own name' + (echo ? ' again.' : ' and stops.'));
+    }
+  }
+
+  // one landed blow of an action (an attack boosted with Breath lands several)
   function resolveBattleAction(b) {
     const anim = b.anim; if (!anim) return;
     const a = anim.actor, act = anim.action;
     const p = G.player;
+    const boost = act.boost || 0;
     if (act.kind === 'attack') {
-      const t = act.target; if (!t || !t.alive) return;
-      const crit = Math.random() < .1;
-      let dmg = (a.atk * rand(.9, 1.1) - t.def * .5) * (crit ? 1.65 : 1);
-      if (G.skills.b_edge && a.isPlayer) dmg *= 1.12;
-      if (G.skills.b_execute && t.hp / t.maxHp < .35) dmg *= 1.3;
-      battleDamage(t, dmg, crit);
+      const t = act.target && act.target.alive ? act.target : b.foes.find(f => f.alive);
+      if (!t) return;
+      a.attacks = (a.attacks || 0) + 1;
+      const third = a.attacks % 3 === 0;
+      const crit = Math.random() < (.1 + (inNarrowBand() ? .04 : 0));
+      let dmg = (a.atk * rand(.9, 1.1) - t.def * .5) * (crit ? 1.65 : 1) * (anim.hits > 1 ? .85 : 1);
+      if (G.skills.b_edge && a.isPlayer) dmg *= 1.15;
+      if (G.skills.b_execute && a.isPlayer && (t.shattered || t.hp / t.maxHp < .35)) dmg *= 1.45;
+      let cracks = 1;
+      if (G.skills.b_momentum && a.isPlayer && third) { dmg *= 1.4; cracks++; }
+      strike(b, a, t, dmg, { type: a.strikeType || 'blade', crit, cracks });
       E.slash(t.pos.x, t.pos.y - 40, 0, 64, 1.7, '#fff0cc', .26, 10);
-      if (t.side === 'enemy' && G.skills.b_glass && a.isPlayer) { t.hp -= 4; E.floatText(t.pos.x, t.pos.y - 88, '4', '#8ee6d2', 'small'); }
+      if (t.side === 'enemy' && G.skills.b_glass && a.isPlayer && t.alive) strike(b, a, t, 4, { type: 'glass', cracks: 0, quiet: true });
+      // Glass Tideline: every third attack leaves glass on the whole line
+      if (a.isPlayer && G.callingId === 'blade' && third) {
+        b.foes.filter(f => f.alive).forEach(f => strike(b, a, f, 6, { type: 'glass', quiet: true }));
+        logLine(b, 'Glass Tideline: shards cut the whole line.');
+      }
       E.shake(crit ? .3 : .16, .2); sfx('hit', !!crit);
     } else if (act.kind === 'ability') {
+      const mult = 1 + .4 * boost;
       if (a.ability === 'tending_chorus') {
-        b.party.filter(c => c.alive).forEach(c => battleHeal(c, 26 + p.level * 2, '#b6e59a'));
-        b.log.push('The Tending Chorus closes the worst of it.');
+        b.party.filter(c => c.alive).forEach(c => battleHeal(c, (26 + p.level * 2) * mult, '#b6e59a'));
+        logLine(b, 'The Tending Chorus closes the worst of it.');
         E.shockwave(a.pos.x, a.pos.y, 10, 180, '#8ee6d2', .8, 3); sfx('heal');
       } else {
-        const t = act.target; if (!t || !t.alive) return;
-        battleDamage(t, a.atk * 2.2, true);
-        t.stagger = 1;
-        b.log.push(t.name + ' is staggered by ' + (a.abilityName || 'the blow') + '.');
-        E.slash(t.pos.x, t.pos.y - 40, 0, 78, 1.9, '#9ff5e4', .3, 14);
-        E.shake(.25, .3); sfx('parry');
+        const art = ARTS[a.ability] || ARTS.dissonant_slash;
+        const t = act.target && act.target.alive ? act.target : b.foes.find(f => f.alive);
+        if (!t) return;
+        let m = art.mult;
+        if (a.ability === 'glass_shot') {
+          if (hasItem('pellets')) { takeItem('pellets', 1); pushNarrow(6); }
+          else { m = .8; logLine(b, 'No shot left: the pistol butt will have to do.'); }
+        }
+        const opts = { type: a.ability === 'glass_shot' && m < 1 ? 'blade' : art.type, crit: true, cracks: art.cracks + boost, armour: !!art.armour };
+        strike(b, a, t, a.atk * m * mult, opts);
+        if (art.burn && t.alive) { t.burn = { t: 3, dmg: Math.max(4, Math.round(t.maxHp * .08)) }; logLine(b, t.name + ' catches the glass-fire.'); }
+        // Whirl: the art carries on into every other foe
+        if (G.skills.b_whirl && a.isPlayer) b.foes.filter(f => f.alive && f !== t).forEach(f => strike(b, a, f, a.atk * m * mult * .6, Object.assign({}, opts, { crit: false, quiet: true })));
+        if (!art.ranged) E.slash(t.pos.x, t.pos.y - 40, 0, 78, 1.9, '#9ff5e4', .3, 14);
+        else E.shockwave(t.pos.x, t.pos.y - 40, 6, 70, a.ability === 'read_name' ? '#c0a6ff' : '#bff3e6', .5, 3);
+        E.shake(.25, .3); sfx(art.ranged ? 'swing' : 'parry');
       }
     } else if (act.kind === 'song') {
       const s = SONGS[act.id]; if (!s) return;
-      const power = (G.equip.charm === 'fork_charm' ? 1.25 : 1) * (1 + (p.level - 1) * .035);
-      if (act.id === 'tending') {
-        b.party.filter(c => c.alive).forEach(c => battleHeal(c, Math.round(32 * power), '#b6e59a'));
-        E.shockwave(a.pos.x, a.pos.y, 10, 200, '#8ee6d2', .9, 3);
-        for (let i = 0; i < 20; i++) E.addParticle({ x: a.pos.x + rand(-30, 30), y: a.pos.y - rand(0, 50), vx: 0, vy: -rand(20, 60), life: 1.2, max: 1.2, size: rand(1.5, 3), col: '#b6e59a', type: 'dot', glow: true });
-        sfx('heal');
-      } else if (act.id === 'fifth') {
-        b.foes.filter(c => c.alive).forEach(t => { battleDamage(t, Math.round(21 * power), false); t.stagger = 1; });
-        E.shockwave(a.pos.x, a.pos.y, 20, 300, '#ffd9a0', 1, 5); E.shake(.25, .35); sfx('song', 'fifth');
-        b.log.push('The fifth falls across the whole line.');
-      } else if (act.id === 'root') {
-        b.party.filter(c => c.alive).forEach(c => { c.ward = 3; c.guard = 1; });
-        E.shockwave(a.pos.x, a.pos.y, 10, 200, '#8ee6d2', 1, 3); sfx('song', 'root');
-        b.log.push('The Root Note closes over the party.');
-      } else if (act.id === 'name') {
-        const t = act.target; if (!t || !t.alive) return;
-        battleDamage(t, Math.round(52 * power), true);
-        t.stagger = 1;
-        E.floatText(t.pos.x, t.pos.y - 92, 'NAMED', '#c0a6ff', 'crit');
-        E.shockwave(t.pos.x, t.pos.y, 8, 110, '#c0a6ff', .8, 3); sfx('song', 'name');
-        b.log.push(t.name + ' hears its own name and stops.');
-      }
+      const power = (G.equip.charm === 'fork_charm' ? 1.25 : 1) * (1 + (p.level - 1) * .035) * (1 + .5 * boost);
+      songEffect(b, a, act.id, power, act.target, false);
+      if (!G.skills.s_narrow) pushNarrow(4);
+      if (G.skills.s_chord) a.echo = { id: act.id, power: power * .4 };
+      if (G.skills.s_grace) { a.shield = (a.shield || 0) + 40; E.floatText(a.pos.x, a.pos.y - 96, '+40 ward', '#8ee6d2', 'heal'); }
     } else if (act.kind === 'item') {
       const t = act.target || a; const it = item(act.id);
       takeItem(act.id, 1);
-      if (it.heal) { battleHeal(t, it.heal, '#b6e59a'); if (!t.alive && t.hp > 0) { t.alive = true; b.log.push(t.name + ' comes back to their feet.'); } }
-      if (it.voice) battleVoice(t, it.voice);
-      sfx('heal');
+      if (act.id === 'pellets') {
+        strike(b, a, t, (18 + p.level * 1.5) * (1 + .5 * boost), { type: 'glass', cracks: 1 + boost });
+        pushNarrow(6); sfx('swing');
+      } else {
+        if (it.heal) { battleHeal(t, it.heal * (1 + .5 * boost), '#b6e59a'); if (!t.alive && t.hp > 0) { t.alive = true; logLine(b, t.name + ' comes back to their feet.'); } }
+        if (it.voice) battleVoice(t, it.voice * (1 + .5 * boost));
+        sfx('heal');
+      }
     } else if (act.kind === 'guard') {
-      a.guard = 1; battleVoice(a, 9); b.log.push(a.name + ' will take less from the next blow.');
+      a.guard = 1; battleVoice(a, 9); logLine(b, a.name + ' will take less from the next blow.');
+      // Iron Guard: your guard covers the companion too
+      if (a.isPlayer && G.skills.b_guard) b.party.filter(c => c !== a && c.alive).forEach(c => { c.guard = 1; });
       E.shockwave(a.pos.x, a.pos.y, 8, 70, '#ffd9a0', .5, 2);
     } else if (act.kind === 'flee') {
-      if (b.boss) { b.log.push('There is nowhere to run from this.'); }
+      if (b.boss) { logLine(b, 'There is nowhere to run from this.'); }
       else {
         const partySpd = b.party.filter(c => c.alive).reduce((s, c) => s + c.spd, 0) / Math.max(1, b.party.filter(c => c.alive).length);
         const foeSpd = b.foes.filter(c => c.alive).reduce((s, c) => s + c.spd, 0) / Math.max(1, b.foes.filter(c => c.alive).length);
-        if (Math.random() < .55 + (partySpd - foeSpd) * .004) { b.phase = 'fled'; b.t = 0; b.notice = 'You break away.'; b.log.push('You get clear of the line.'); }
-        else b.log.push('The way is closed. You stand your ground.');
+        if (Math.random() < .55 + (partySpd - foeSpd) * .004) { b.phase = 'fled'; b.t = 0; b.notice = 'You break away.'; logLine(b, 'You get clear of the line.'); }
+        else logLine(b, 'The way is closed. You stand your ground.');
       }
       sfx('swing');
     } else if (act.kind === 'enemy') {
       const targets = act.aoe ? b.party.filter(c => c.alive) : [act.target].filter(c => c && c.alive);
       for (const t of targets) {
+        // Nine Lives: a single blow aimed at you can miss
+        if (!act.aoe && t.isPlayer && G.skills.h_nine && Math.random() < .15) { E.floatText(t.pos.x, t.pos.y - 70, 'MISS', '#ffe9c0', 'small'); logLine(b, t.name + ' is not where the blow lands.'); continue; }
         let dmg = a.atk * (act.mult || 1) * rand(.9, 1.1) - t.def * .55;
         if (t.ward > 0) dmg *= .75;
-        battleDamage(t, dmg, false);
-        if (act.drain) battleVoice(t, -act.drain);
+        battleDamage(t, dmg, false, { aoe: act.aoe, source: a });
+        if (act.drain) battleVoice(t, -(t.isPlayer && G.callingId === 'penitent' ? act.drain / 2 : act.drain));
         E.spark(t.pos.x, t.pos.y - 46, a.type === 'quiet' ? '#c0a6ff' : '#ff9a86', 10, 160);
+        foeBlowFx(a, t);
       }
       E.shake(act.aoe ? .38 : .22, act.aoe ? .5 : .25);
       E.screenFlash(act.aoe ? 180 : 120, 60, 40, .12, .3);
@@ -1597,18 +1831,65 @@ RES.GAME = (function () {
     }
   }
 
-  function battleDamage(target, amount, crit) {
-    if (!target || !target.alive) return;
-    let dmg = Math.max(1, Math.round(amount * (target.guard ? .42 : 1) * (target.ward ? .8 : 1)));
+  function foeBlowFx(a, t) {
+    const sx = a.pos.x, sy = a.pos.y - (a.height || 80) * .55, tx = t.pos.x, ty = t.pos.y - 50;
+    if (a.type === 'proctor') {
+      // a bolt from the press
+      for (let i = 0; i < 14; i++) { const k = i / 13; E.addParticle({ x: lerp(sx, tx, k), y: lerp(sy, ty, k), vx: rand(-10, 10), vy: rand(-10, 10), life: .35 + k * .2, max: .55, size: 2.4, col: '#a6e6ff', type: 'dot', glow: true }); }
+    } else if (a.type === 'quiet') {
+      E.screenFlash(20, 18, 30, .28, .6); E.shockwave(tx, ty + 40, 6, 90, '#c0a6ff', .6, 3);
+    } else if (a.type === 'golem') {
+      for (let i = 0; i < 16; i++) E.addParticle({ x: sx + rand(-20, 20), y: sy - 30, vx: rand(-60, 60), vy: rand(-90, -30), life: 1.1, max: 1.1, size: rand(6, 12), col: 'rgba(220,215,200,.45)', type: 'dot', drag: .04 });
+    } else if (a.type === 'mite') {
+      for (let i = 0; i < 18; i++) { const k = Math.random(); E.addParticle({ x: lerp(sx, tx, k), y: lerp(sy, ty, k) + rand(-14, 14), vx: (tx - sx) * .6, vy: rand(-20, 20), life: .5, max: .5, size: 2, col: i % 3 ? '#2a211e' : '#ff9a5a', type: 'dot' }); }
+    } else if (a.type === 'legionnaire') {
+      E.slash(tx, ty, Math.PI, 90, 2.4, '#ffd9a0', .32, 14);
+    } else {
+      E.slash(tx, ty, Math.PI, 56, 1.4, '#ff9a5a', .22, 9);
+    }
+  }
+
+  function battleDamage(target, amount, crit, opts) {
+    const o = opts || {};
+    if (!target || !target.alive) return 0;
+    const b = G.battle;
+    let guardMul = .42;
+    if (target.isPlayer && G.skills.b_guard) guardMul = .25;
+    if (target.isPlayer && G.callingId === 'quarry' && o.aoe) guardMul = .25;   // Load-Bearing
+    let mul = (target.guard ? guardMul : 1) * (target.ward ? .8 : 1);
+    if (target.side === 'enemy' && target.shattered) mul *= inNarrowBand() ? 1.65 : 1.5;
+    let dmg = Math.max(1, Math.round(amount * mul));
+    if (target.shield > 0 && target.side === 'party') { const s = Math.min(target.shield, dmg); target.shield -= s; dmg -= s; if (s) E.floatText(target.pos.x, target.pos.y - 84, '-' + s + ' ward', '#8ee6d2', 'small'); }
+    // Unbroken: once between rests, a killing blow leaves you standing
+    if (target.isPlayer && G.skills.b_unbroken && dmg >= target.hp && !G.player.usedUnbroken) {
+      G.player.usedUnbroken = 1; dmg = Math.max(0, target.hp - 1);
+      if (b) logLine(b, 'Unbroken. ' + target.name + ' stays on their feet.');
+      E.screenFlash(255, 220, 160, .3, .6);
+    }
+    const guarded = !!target.guard;
     target.hp = Math.max(0, target.hp - dmg); target.hurtT = .4; target.guard = 0;
-    E.floatText(target.pos.x + rand(-6, 6), target.pos.y - 66, dmg, crit ? '#fff3cf' : '#ffe9c0', crit ? 'crit' : '');
+    target.flashT = .1; target.knock = 8 + 26 * Math.min(1, dmg / Math.max(1, target.maxHp) * 3);
+    if (b) b.stop = Math.max(b.stop || 0, crit ? .1 : .055);
+    if (dmg > 0) E.floatText(target.pos.x + rand(-6, 6), target.pos.y - 66, dmg, crit ? '#fff3cf' : '#ffe9c0', crit ? 'crit' : '');
     if (target.hp <= 0) {
       target.alive = false; target.deadT = 0;
-      G.battle.log.unshift(target.name + (target.side === 'enemy' ? ' breaks apart.' : ' goes down.'));
-      if (G.battle.log.length > 8) G.battle.log.length = 8;
+      if (b) {
+        b.log.push(target.name + (target.side === 'enemy' ? ' breaks apart.' : ' goes down.'));
+        if (b.log.length > 8) b.log.splice(0, b.log.length - 8);
+      }
       if (target.side === 'enemy') E.burst(target.pos.x, target.pos.y - 30, 26, { col: target.type === 'quiet' ? '#c0a6ff' : '#ffd9a0', speed: 110, life: 1, glow: true });
+      // Blooded: a kill of yours closes your own wounds a little
+      const party = b && b.party.find(c => c.isPlayer);
+      if (target.side === 'enemy' && G.skills.b_blooded && b && b.anim && b.anim.actor && b.anim.actor.isPlayer && party && party.alive) battleHeal(party, party.maxHp * .1, '#b6e59a');
+    } else if (guarded && target.isPlayer && G.skills.b_riposte && o.source && o.source.alive && b) {
+      // Riposte: a guarded blow is answered at once
+      const src = o.source;
+      E.floatText(target.pos.x, target.pos.y - 96, 'RIPOSTE', '#bfe8ff', 'crit');
+      logLine(b, target.name + ' answers the blow.');
+      strike(b, target, src, target.atk * .8, { type: target.strikeType || 'blade', quiet: true });
     }
     battleSync();
+    return dmg;
   }
 
   function battleHeal(target, amount, col) {
@@ -1624,7 +1905,7 @@ RES.GAME = (function () {
   function battleVoice(target, n) {
     if (!target) return;
     target.voice = clamp(target.voice + n, 0, target.maxVoice);
-    if (n < 0) E.floatText(target.pos.x, target.pos.y - 80, n, '#c0a6ff', 'small');
+    if (n < 0) E.floatText(target.pos.x, target.pos.y - 80, Math.round(n), '#c0a6ff', 'small');
     battleSync();
   }
 
@@ -1637,6 +1918,14 @@ RES.GAME = (function () {
     if (RES.UI) RES.UI.refreshHUD();
   }
 
+  const DROPS = {
+    legionnaire: [['scrap', .7], ['brass', .3]],
+    proctor: [['v_mesh', .4], ['silver', .25]],
+    golem: [['v_gear', .5], ['brass', .5]],
+    quiet: [['glass', .3]],
+    hound: [['hide', .25]],
+    mite: [['reed', .2]],
+  };
   function battleVictory(b) {
     if (!b || b.phase === 'victory') return;
     b.phase = 'victory'; b.t = 0;
@@ -1647,7 +1936,12 @@ RES.GAME = (function () {
       xp += d.xp || 20;
       gold += 2 + Math.floor(Math.random() * 5);
       if (Math.random() < .72) { const ds = ['herb', 'tallow', 'flint', 'thread', 'hide', 'brass', 'reed', 'hushwool']; const id = ds[(Math.random() * ds.length) | 0]; loot[id] = (loot[id] || 0) + 1; }
-      if (f.type === 'wearer') { loot.glass = (loot.glass || 0) + 2; loot.silver = (loot.silver || 0) + 2; }
+      if (f.type === 'wearer') { loot.glass = (loot.glass || 0) + 2; loot.silver = (loot.silver || 0) + 2; loot.v_fork = (loot.v_fork || 0) + 1; }
+      // what each kind of foe leaves behind: the materials the bench and the traders ask for
+      const drop = DROPS[f.type];
+      if (drop) for (const [id, chance] of drop) if (Math.random() < chance) loot[id] = (loot[id] || 0) + 1;
+      // the elite Legionnaire in Depot Three carries a Synod blade, once
+      if (f.type === 'legionnaire' && f.worldRef && f.worldRef.elite && !G.flags.longsword_found) { G.flags.longsword_found = 1; loot.longsword = 1; }
       if (f.worldRef) { f.worldRef.dead = true; f.worldRef.fade = 1; f.worldRef.state = 'dead'; }
     }
     for (const id in loot) { G.inv[id] = (G.inv[id] || 0) + loot[id]; }
@@ -1657,7 +1951,7 @@ RES.GAME = (function () {
     b.party.forEach(c => { if (c.hp <= 0) { c.hp = 1; c.alive = true; } });
     battleSync();
     b.result = { xp, gold, loot, kill: b.foes.length };
-    b.log.unshift('Victory. ' + xp + ' experience; ' + gold + ' sovereigns.');
+    logLine(b, 'Victory. ' + xp + ' experience; ' + gold + ' sovereigns.');
     if (b.boss) {
       G.bossActive = false; G.bossBar = false; G.flags.boss_down = 1;
       stageQuest('mq', 6); G.pendingFinale = 2.6;
@@ -1671,7 +1965,7 @@ RES.GAME = (function () {
   function battleDefeat(b) {
     if (!b || b.phase === 'defeat') return;
     b.phase = 'defeat'; b.t = 0;
-    b.log.unshift('The line breaks.');
+    logLine(b, 'The line breaks.');
     sfx('death'); E.screenFlash(90, 8, 6, .5, 1.2);
     if (RES.UI) RES.UI.battleDefeat();
   }
@@ -1681,6 +1975,11 @@ RES.GAME = (function () {
     const partyDown = !b.party.some(c => c.alive);
     if (foesDown) { battleVictory(b); return; }
     if (partyDown) { battleDefeat(b); return; }
+    const actor = b.active;
+    if (actor && actor.isPlayer && actor.alive && G.callingId === 'corsair' && !b.quickUsed) {
+      b.quickUsed = true; logLine(b, 'Quick Hands: ' + actor.name + ' moves again.');
+      b.phase = 'between'; b.t = 0; return;
+    }
     b.turn++;
     b.phase = 'between'; b.t = 0;
   }
@@ -1701,6 +2000,20 @@ RES.GAME = (function () {
 
   function updateBattle(dt) {
     const b = G.battle; if (!b) return;
+    for (const c of b.all) {
+      if (c.hurtT > 0) c.hurtT = Math.max(0, c.hurtT - dt);
+      if (c.flashT > 0) c.flashT = Math.max(0, c.flashT - dt);
+      if (!c.alive) {
+        const before = c.deadT || 0; c.deadT = before + dt;
+        // the body breaks into glass and ash, then is gone
+        if (c.side === 'enemy' && before < .35 && c.deadT >= .35) {
+          E.burst(c.pos.x, c.pos.y - (c.height || 80) * .45, 34, { col: c.type === 'quiet' ? '#c0a6ff' : '#bff3e6', speed: 140, life: .9, glow: true, grav: 160 });
+          E.burst(c.pos.x, c.pos.y - 20, 16, { col: 'rgba(60,52,46,.8)', speed: 60, life: 1.2, grav: -20 });
+        }
+      } else c.deadT = 0;
+    }
+    // hit-stop: the world holds its breath for a moment when a blow lands
+    if (b.stop > 0) { b.stop -= dt; return; }
     b.t += dt;
     if (b.phase === 'intro') {
       if (b.t > 1.0) { b.phase = 'start'; b.t = 0; beginBattleTurn(b); }
@@ -1713,8 +2026,12 @@ RES.GAME = (function () {
     if (b.phase === 'anim') {
       if (!b.anim) { b.phase = 'between'; b.t = 0; return; }
       b.anim.t += dt;
-      if (!b.anim.hitDone && b.anim.t >= b.anim.hit) { b.anim.hitDone = true; resolveBattleAction(b); }
-      if (b.anim.t >= b.anim.dur) { b.anim = null; finishBattleAnim(b); }
+      const due = b.anim.hit + .22 * b.anim.hitsDone;
+      if (b.anim.hitsDone < b.anim.hits && b.anim.t >= due) {
+        b.anim.hitsDone++;
+        if (b.anim.hitsDone === 1 || b.foes.some(f => f.alive)) resolveBattleAction(b);
+      }
+      if (b.anim.t >= b.anim.dur && b.anim.hitsDone >= b.anim.hits) { b.anim = null; finishBattleAnim(b); }
       return;
     }
     if (b.phase === 'between') {
@@ -1726,7 +2043,16 @@ RES.GAME = (function () {
       return;
     }
     if (b.phase === 'defeat') {
-      if (b.t > 1.7) { b.t = 0; G.battle = null; G.mode = 'play'; if (RES.UI) RES.UI.battleEnd(); playerDeath(); }
+      if (b.t > 1.7) {
+        b.t = 0; G.battle = null; G.mode = 'play';
+        if (b.boss) {
+          G.bossActive = false; G.bossBar = false;
+          G.enemies = G.enemies.filter(e => !e.boss); G.boss = null;
+          if (RES.UI) { RES.UI.boss(null); RES.UI.cinema(false); }
+        }
+        if (RES.UI) RES.UI.battleEnd();
+        playerDeath();
+      }
       return;
     }
     if (b.phase === 'fled') {
@@ -1744,7 +2070,7 @@ RES.GAME = (function () {
 
   // ---------------------------------------------------------------- update
   function update(dtRaw) {
-    const dt = Math.min(dtRaw, 1 / 20);
+    let dt = Math.min(dtRaw, 1 / 20);
     if (G.mode === 'title') {
       if (!G.zone) { loadZone('oakhaven', 1500, 1200); E.setCinematic({ x: 1500, y: 1000, zoom: 1.1 }); }
       G.world.tod = .70;
@@ -1790,7 +2116,24 @@ RES.GAME = (function () {
     // telegraphs expire
     for (let i = G.telegraphs.length - 1; i >= 0; i--) { const t = G.telegraphs[i]; t.t += dt; if (t.t > t.life || !t.src || t.src.dead) G.telegraphs.splice(i, 1); }
     if (G.decals.length > 40) G.decals.splice(0, G.decals.length - 40);
-    if (G.lure) { G.lure.t -= dt; if (G.lure.t <= 0) G.lure = null; }
+    if (G.lure) {
+      G.lure.t -= dt;
+      G.lure.noteT = (G.lure.noteT || 0) - dt;
+      if (G.lure.noteT <= 0) { G.lure.noteT = .45; E.noteFx(G.lure.x + rand(-6, 6), G.lure.y - rand(8, 24), '#8ee6d2'); }
+      if (G.lure.t <= 0) { G.lure = null; toast('The lure reed falls silent.', 'voice'); }
+    }
+    // weather that comes and goes: showers roll over the open zones and pass
+    const W_ = G.world;
+    W_.rainT = (W_.rainT == null ? 40 + Math.random() * 60 : W_.rainT) - dt;
+    if (W_.rainT <= 0) {
+      const open = G.zoneKey === 'oakhaven' || G.zoneKey === 'reach' || G.zoneKey === 'grove';
+      W_.rainTarget = open && Math.random() < .35 ? .6 + Math.random() * .4 : 0;
+      W_.rainT = W_.rainTarget ? 45 + Math.random() * 60 : 70 + Math.random() * 110;
+    }
+    W_.rain = (W_.rain || 0) + ((W_.rainTarget || 0) - (W_.rain || 0)) * Math.min(1, dt * .2);
+    // the Narrow settles back toward the middle as you walk
+    if (G.narrow != null) G.narrow += (50 - G.narrow) * Math.min(1, dt * .025);
+    if (G.ward > 0) { G.ward -= dt; if (G.ward <= 0) { G.ward = 0; toast('The whistle\'s note has worn off. The Hush can hear you again.', 'voice'); } }
     if (G.lockTarget && (G.lockTarget.dead || dist(G.lockTarget, G.player) > 480)) G.lockTarget = null;
     if (G.pendingFinale > 0) { G.pendingFinale -= dt; if (G.pendingFinale <= 0) { G.pendingFinale = 0; G.dialogue = { tree: 'finale', node: 'wake', npc: null }; G.prevMode = 'play'; G.mode = 'dialogue'; if (RES.UI) RES.UI.openDialogue(null, C.DIALOGUES.finale.nodes.wake); } }
     if (G.boss && G.bossBar && RES.UI) RES.UI.boss(G.boss);
@@ -1826,22 +2169,51 @@ RES.GAME = (function () {
       const b = G.battle;
       const anim = b.anim;
       const out = [];
+      const ease = t => t * t * (3 - 2 * t);
       for (const c of b.all) {
-        if (!c.alive && (!c.deadT || c.deadT > .0) && c.side === 'enemy' && c.fadeDone) continue;
-        if (!c.alive && c.side === 'party') continue;
-        const prog = anim && anim.actor === c ? clamp(anim.t / anim.dur, 0, 1) : 0;
-        const lunge = anim && anim.actor === c && anim.action && anim.action.kind !== 'guard' ? Math.sin(prog * Math.PI) * (c.side === 'party' ? 34 : -34) : 0;
-        const recoil = c.hurtT > 0 ? Math.sin((c.hurtT / .4) * Math.PI) * (c.side === 'party' ? -8 : 8) : 0;
-        const isAct = anim && anim.actor === c;
-        let act = '';
-        if (isAct && anim.action) act = anim.action.kind === 'attack' ? 'light1' : anim.action.kind === 'enemy' ? 'windup' : anim.action.kind === 'guard' ? '' : 'cast';
+        // fallen foes break apart and are gone; fallen allies stay down, greyed, until healed or the fight ends
+        if (!c.alive && c.side === 'enemy' && (c.deadT || 0) > .7) continue;
+        const isAct = !!(anim && anim.actor === c && anim.action);
+        const prog = isAct ? clamp(anim.t / anim.dur, 0, 1) : 0;
+        const kind = isAct ? anim.action.kind : '';
+        const t = isAct ? anim.action.target : null;
+        const ranged = (kind === 'attack' && c.weapon === 'pistol') || (kind === 'ability' && RANGED_ARTS[c.ability]) || (kind === 'enemy' && RANGED_FOES[c.type]);
+        const melee = isAct && t && t.pos && !ranged && (kind === 'attack' || kind === 'ability' || (kind === 'enemy' && !anim.action.aoe));
+        let x = c.pos.x, y = c.pos.y, speed = 0, phase = c.seed, act = '', actT = 0;
+        if (melee) {
+          // run in, strike at contact, walk back: the blow lands at anim.hit, inside the hold
+          const reach = c.side === 'party' ? 54 : -54;
+          const m = prog < .3 ? ease(prog / .3) : prog < .62 ? 1 : 1 - ease((prog - .62) / .38);
+          x = lerp(c.pos.x, t.pos.x + reach, m); y = lerp(c.pos.y, t.pos.y + 4, m);
+          if (prog < .3 || prog > .62) { speed = 220; phase = c.seed + prog * 26; }
+          // a hound covers the gap in one leap
+          if (kind === 'enemy' && c.type === 'hound' && prog < .3) { y -= Math.sin(prog / .3 * Math.PI) * 46; speed = 0; }
+          const swings = ['light1', 'light2', 'heavy'];
+          act = kind === 'enemy' ? 'windup' : kind === 'ability' ? 'heavy' : c.weapon === 'spear' ? 'thrust' : swings.at((b.round + (c.seed | 0)) % 3);
+          actT = clamp((prog - .22) / .45, 0, 1);
+        } else if (isAct && kind !== 'guard') {
+          // songs, items, shots and blows aimed at the whole line: a short step forward, then back
+          x += Math.sin(prog * Math.PI) * (c.side === 'party' ? -18 : 18);
+          const shot = (kind === 'attack' && c.weapon === 'pistol') || (kind === 'ability' && c.ability === 'glass_shot') || (kind === 'item' && anim.action.id === 'pellets');
+          act = kind === 'enemy' ? 'windup' : shot ? 'shot' : kind === 'item' ? 'drink' : 'cast';
+          actT = clamp(prog * 1.15, 0, 1);
+        } else if (isAct && kind === 'guard') { act = 'guard'; actT = 1; }
+        else if (c.side === 'party' && c.alive && c.guard) { act = 'guard'; actT = 1; }
+        // the line steps in from the edges as the fight opens; the party raises a hand at victory
+        if (b.phase === 'intro') { const k = 1 - ease(clamp(b.t / .8, 0, 1)); x += (c.side === 'party' ? 320 : -320) * k; if (k > .02) { speed = 200; phase = c.seed + b.t * 20; } }
+        if (b.phase === 'victory' && c.side === 'party' && c.alive) { act = 'cast'; actT = .5; }
+        const swell = isAct && kind === 'enemy' && c.type === 'quiet' ? 1 + Math.sin(prog * Math.PI) * .18 : 1;
+        // knocked back away from the blow, harder for a bigger hit
+        if (c.hurtT > 0) x += Math.sin((1 - c.hurtT / .4) * Math.PI) * (c.knock || 10) * (c.side === 'party' ? 1 : -1);
+        const fadeOut = !c.alive && c.side === 'enemy' ? clamp(1 - ((c.deadT || 0) - .35) / .35, 0, 1) : 1;
         out.push({
-          y: c.pos.y, sortY: 9000 + out.length, kind: c.side === 'party' ? (c.isPlayer ? 'player' : 'companion') : 'enemy',
-          type: c.type, x: c.pos.x + lunge + recoil, fx: c.side === 'party' ? -1 : 1, fy: 0,
-          speed: 0, phase: c.seed + (c.hurtT > 0 ? 2 : 0), seed: c.seed, scale: c.scale || 1,
+          y, sortY: 9000 + y, kind: c.side === 'party' ? (c.isPlayer ? 'player' : 'companion') : 'enemy',
+          type: c.type, x, fx: c.side === 'party' ? -1 : 1, fy: 0,
+          speed, phase, seed: c.seed, scale: (c.scale || 1) * swell,
           look: c.look, weapon: c.weapon, weaponOff: null, height: c.height || 96, radius: 14,
-          state: { action: act, actionT: act ? clamp(prog * 1.15, 0, 1) : 0, hurt: c.hurtT > 0, dead: !c.alive },
+          state: { action: act, actionT: actT, hurt: c.hurtT > 0, dead: !c.alive, hitFlash: (c.flashT || 0) > 0 },
           dead: !c.alive, locked: false,
+          flash: (c.flashT || 0) > 0, alpha: fadeOut, grey: !c.alive && c.side === 'party',
         });
       }
       return out;
@@ -1871,11 +2243,20 @@ RES.GAME = (function () {
     return out;
   }
 
+  function battleMarks() {
+    const b = G.battle; if (!b || G.mode !== 'battle') return [];
+    return b.foes.filter(f => f.alive).map(f => ({
+      x: f.pos.x, y: f.pos.y - (f.height || 80) * (f.scale || 1) - 34, notes: f.notes, shield: f.shield,
+      weak: f.weak, known: f.known, shattered: f.shattered, burning: !!(f.burn && f.burn.t > 0),
+    }));
+  }
+
   function pickupDraws() {
     if (!G.zone) return [];
     const list = [];
     for (const it of G.zone.interact) {
       if (it.kind !== 'pickup' || it.taken) continue;
+      if (it.data.hidden && !(G.player && G.player.lamp)) continue;
       const icon = E_icons[it.data.item] || E_icons.herb;
       list.push({ x: it.x, y: it.y, icon, seed: it.x });
     }
@@ -1893,7 +2274,7 @@ RES.GAME = (function () {
       inv: G.inv, equip: G.equip, skills: G.skills || {}, quests: G.quests, flags: G.flags,
       affinity: G.affinity, unlocked: G.unlocked, world: G.world, meta: G.meta,
       zone: G.zoneKey, x: G.player.x, y: G.player.y, lastLamp: G.lastLamp,
-      companion: G.companion ? G.companion.id : null, companionMode: G.companionMode,
+      companion: G.companion ? G.companion.id : null, companionMode: G.companionMode, narrow: G.narrow,
       played: G.meta.playtime, time: Date.now(),
     };
   }
@@ -1909,6 +2290,7 @@ RES.GAME = (function () {
     restore(data); return true;
   }
   function restore(data) {
+    resetRun();
     G.name = data.name || 'Wren'; G.callingId = data.calling || 'blade';
     G.look = data.look || {};
     G.player = makePlayer(G.name, G.callingId, G.look, G.look.cloak);
@@ -1919,13 +2301,15 @@ RES.GAME = (function () {
     G.player.hp = clamp(data.hp || G.player.maxHp, 1, G.player.maxHp);
     G.player.voice = clamp(data.voice || G.player.maxVoice, 0, G.player.maxVoice);
     G.player.stamina = data.stamina || G.player.maxStamina;
-    G.inv = data.inv || {}; G.equip = data.equip || { weapon: C.CALLINGS[G.callingId].weapon, armor: C.CALLINGS[G.callingId].armor };
+    G.inv = data.inv || {}; G.player.inv = G.inv; G.equip = data.equip || { weapon: C.CALLINGS[G.callingId].weapon, armor: C.CALLINGS[G.callingId].armor };
     G.player.weapon = G.equip.weapon; G.player.weaponOff = G.equip.off ? 'buckler' : null;
     G.skills = data.skills || {}; (C.CALLINGS[G.callingId].skills || []).forEach(s => G.skills[s] = 1);
+    G.player.lamp = !!G.skills.h_lamp;
     G.quests = data.quests || {}; G.flags = data.flags || {}; G.affinity = data.affinity || {};
     G.unlocked = data.unlocked || []; G.world = data.world || { tod: .7, day: 1, taken: {}, cleared: {} };
     G.meta = data.meta || { playtime: 0, kills: 0, deaths: 0 };
     G.lastLamp = data.lastLamp || { zone: 'oakhaven', x: 1500, y: 1140 };
+    G.narrow = typeof data.narrow === 'number' ? clamp(data.narrow, 0, 100) : 50;
     G.mode = 'play';
     loadZone(data.zone || 'oakhaven', data.x || 1500, data.y || 1900, { snap: true });
     if (data.companion) setCompanion(data.companion);
@@ -2015,6 +2399,7 @@ RES.GAME = (function () {
   // per-frame painters must hang off the state as well.
   G.drawActors = drawActors;
   G.pickupDraws = pickupDraws;
+  G.battleMarks = battleMarks;
 
   // ---------------------------------------------------------------- public
   const API = {
@@ -2025,11 +2410,12 @@ RES.GAME = (function () {
     restAt, useGate, wake, damagePlayer, damageEnemy, killEnemy, addXp, giveItem, takeItem, hasItem,
     craft, learnSkill, equipItem, useItem, resolveSap, endGame,
     drawActors, pickupDraws, codexList, update, setQuestIconCache(icons) { Object.assign(E_icons, icons || {}); },
-    startBattle, battleCommand, battleSong, battleItem, battleTarget, battleBack, battleLog,
+    startBattle, battleCommand, battleSong, battleItem, battleTarget, battleBack, battleLog, battleBoost, battleUsable, songCost,
+    NOTES, ARTS, inNarrowBand, pushNarrow,
     get battle() { return G.battle; },
     get zoneKey() { return G.zoneKey; }, setMode(m) { G.mode = m; },
     setGuestIntent: applyGuestIntent, snapshotState, resolveSongs: SONGS, setCompanion,
-    item, weaponDef, armorDef, SONGS, xpNeed,
+    item, weaponDef, armorDef, SONGS, xpNeed, sellPrice, sellItem, narrowState,
   };
   return API;
 })();
