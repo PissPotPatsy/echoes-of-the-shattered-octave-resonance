@@ -268,7 +268,7 @@ RES.ENGINE = (function () {
     drawLightMap(tod, game);
     drawWeatherFront(tod);
     drawGlow();
-    if (quality.tiltshift !== false && !(game && game.mode === 'title')) tiltShift();
+    if (quality.tiltshift !== false && !(game && game.mode === 'title')) tiltShift(game && game.mode === 'battle');
 
     // final grade
     screenPath();
@@ -714,11 +714,11 @@ RES.ENGINE = (function () {
 
   // HD-2D's diorama look: the top and bottom of the frame drift out of focus.
   let tsC = null, tsG = null;
-  function tiltShift() {
+  function tiltShift(battle) {
     if (!('filter' in ctx)) return;
-    const w = canvas.width, h = canvas.height, band = Math.round(h * .22);
+    const w = canvas.width, h = canvas.height, band = Math.round(h * (battle ? .3 : .22));
     if (!tsC || tsC.width !== w || tsC.height !== band) { tsC = document.createElement('canvas'); tsC.width = w; tsC.height = band; tsG = tsC.getContext('2d'); }
-    const blur = Math.max(1.5, 2.6 * (w / Math.max(1, cssW)));
+    const blur = Math.max(1.5, (battle ? 4.4 : 2.6) * (w / Math.max(1, cssW)));   // in battle the world beyond the fight goes soft
     for (const top of [true, false]) {
       const sy = top ? 0 : h - band;
       tsG.globalCompositeOperation = 'source-over';

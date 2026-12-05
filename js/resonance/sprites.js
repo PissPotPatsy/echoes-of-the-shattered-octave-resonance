@@ -152,19 +152,26 @@ RES.SPRITES = (function () {
 
   // ---------------------------------------------------------------- character
   // st: { x,y, fx,fy, speed, phase, action, actionT, time, dead, hurt, glow }
-  function drawCharacter(g, look, st) {
-    const s = (st.scale || 1) * (look.tall || 1);
-    const facingX = st.fx == null ? 0 : st.fx;
+  function drawCharacter(g, look, stIn) {
+    const s = (stIn.scale || 1) * (look.tall || 1);
+    const facingX = stIn.fx == null ? 0 : stIn.fx;
     const flip = facingX < -.15 ? -1 : 1;
+    // The figure is mirrored once, below, to face left. Inside it, forward is always +x,
+    // so every pose, offset and weapon works with the size of the facing, never its sign.
+    const st = Object.assign({}, stIn, { fx: Math.abs(facingX) });
     g.save();
     g.translate(st.x, st.y);
     g.scale(s * flip, s);
     if (st.dead) { g.globalAlpha = .55; g.rotate(-.9); g.translate(0, 6); }
+    else if (st.kneel) { g.translate(0, 9); g.scale(1, .82); }   // down on one knee, waiting to be lifted
     else if (st.dodge) { g.rotate((st.dodgeT || 0) * TAU * (flip > 0 ? 1 : -1)); g.translate(0, -8 * Math.sin((st.dodgeT || 0) * Math.PI)); }
 
     const p = basePose(st);
     combatPose(p, st);
-    const fx = flip * Math.abs(facingX || 0), fy = st.fy == null ? 1 : st.fy;
+    if (st.kneel) { p.lean = .38; p.headTilt = .22; p.handR = [10, p.chestY + 30]; p.handL = [-6, p.chestY + 32]; }
+    // a lurch as you set off, a settle as you stop
+    if (st.lurch) { p.lean += st.lurch * .16; p.headTilt += st.lurch * .05; }
+    const fx = Math.abs(facingX || 0), fy = st.fy == null ? 1 : st.fy;
     const back = fy < -.25;
     const profile = Math.abs(fx) > .5;
 
@@ -199,15 +206,15 @@ RES.SPRITES = (function () {
     // ---- back leg
     drawLeg(g, p.kneeR, p.footR, coat, trim, fy, true);
     // ---- back arm
-    if (!glassArm) drawArm(g, [p.shoulderW * .7, shY], p.elbowR, p.handR, coat, skin, true);
+    if (!glassArm) drawArm(g, [profile ? -2 : p.shoulderW * .7, shY], p.elbowR, p.handR, coat, skin, true);
 
     // ---- torso
     g.save();
     g.rotate(p.lean);
-    const torsoW = female ? 11 : 13;
+    const torsoW = (female ? 11 : 13) * (profile ? .74 : 1);
     const torso = [
-      [-torsoW + fx * 1.5, shY - 2], [torsoW + fx * 1.5, shY - 2],
-      [torsoW * .9, hipY + 6], [-torsoW * .9, hipY + 6],
+      [-torsoW + fx * 1.5, shY - 2], [torsoW + fx * 3, shY - 2],
+      [torsoW * .9 + fx * 1.5, hipY + 6], [-torsoW * .9, hipY + 6],
     ];
     const tg = g.createLinearGradient(-torsoW, shY, torsoW, hipY);
     tg.addColorStop(0, shade(coat, .16)); tg.addColorStop(.55, coat); tg.addColorStop(1, shade(coat, -.2));
@@ -220,7 +227,7 @@ RES.SPRITES = (function () {
     }
     // belt
     g.fillStyle = look.belt || '#3a2a1c'; g.fillRect(-torsoW - 1, hipY - 2, torsoW * 2 + 2, 5);
-    g.fillStyle = accent; g.fillRect(-3, hipY - 2, 6, 5);
+    g.fillStyle = accent; g.fillRect(-3 + (profile ? torsoW * .6 : 0), hipY - 2, profile ? 4 : 6, 5);
     // apron / dress / robe
     if (look.apron) {
       poly(g, [[-12, shY + 10], [12, shY + 10], [15, hipY + 22], [-14, hipY + 22]], look.apron, 'rgba(40,30,20,.25)');
@@ -257,7 +264,7 @@ RES.SPRITES = (function () {
       g.strokeStyle = 'rgba(200,255,244,.55)'; g.lineWidth = 1;
       g.beginPath(); g.moveTo(el[0] - 1, el[1]); g.lineTo(hd[0] - 2, hd[1] - 2); g.stroke();
     } else {
-      drawArm(g, [p.shoulderW * .9 + fx * 2, shY], p.elbowL, p.handL, coat, skin, false);
+      drawArm(g, [profile ? 3 : p.shoulderW * .9 + fx * 2, shY], p.elbowL, p.handL, coat, skin, false);
     }
 
     // ---- head
@@ -333,16 +340,23 @@ RES.SPRITES = (function () {
       const ex = profile ? hw * .42 : hw * .38;
       const eyeCol = st.hurt ? '#8a3a2a' : (look.eye || '#2a2019');
       g.fillStyle = eyeCol;
-      if (profile) { g.beginPath(); g.ellipse(ex, -1, 1.9, 1.5, 0, 0, TAU); g.fill(); }
-      else {
+      if (profile) {
+        // three-quarter view: both eyes, turned toward the way they face; the far eye is narrower
+        const near = hw * .6, far = hw * .1;
+        g.beginPath(); g.ellipse(far, -1.4, 1.5, 1.5, 0, 0, TAU); g.fill();
+        g.beginPath(); g.ellipse(near, -1.4, 2, 1.6, .06, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(255,248,232,.8)'; g.fillRect(far - .2, -2.1, .7, .7); g.fillRect(near - .9, -2.2, .8, .8);
+      } else {
         g.beginPath(); g.ellipse(-ex, -1.5, 2.1, 1.6, -.06, 0, TAU); g.fill();
         g.beginPath(); g.ellipse(ex, -1.5, 2.1, 1.6, .06, 0, TAU); g.fill();
         g.fillStyle = 'rgba(255,248,232,.8)'; g.fillRect(-ex + .3, -2.2, .8, .8); g.fillRect(ex - 1.1, -2.2, .8, .8);
       }
       // brows
       g.strokeStyle = rgba(shade(hair, -.15), .85); g.lineWidth = 1.3;
-      if (profile) { g.beginPath(); g.moveTo(ex - 2, -5); g.lineTo(ex + 2, -4.6); g.stroke(); }
-      else {
+      if (profile) {
+        g.beginPath(); g.moveTo(hw * .1 - 1.8, -4.7); g.lineTo(hw * .1 + 1.6, -5); g.stroke();
+        g.beginPath(); g.moveTo(hw * .6 - 2.2, -5.1); g.lineTo(hw * .6 + 2.2, -4.6 - (st.angry ? 1 : 0)); g.stroke();
+      } else {
         g.beginPath(); g.moveTo(-ex - 2.4, -4.6 - (st.angry ? 1 : 0)); g.lineTo(-ex + 2, -5.1); g.stroke();
         g.beginPath(); g.moveTo(ex + 2.4, -4.6 - (st.angry ? 1 : 0)); g.lineTo(ex - 2, -5.1); g.stroke();
       }
@@ -351,14 +365,15 @@ RES.SPRITES = (function () {
       g.beginPath(); g.moveTo(profile ? hw * .72 : .8, -1); g.lineTo(profile ? hw * .8 : 1.6, 3.4); g.lineTo(profile ? hw * .55 : .2, 4); g.stroke();
       // mouth
       g.strokeStyle = look.lip || 'rgba(120,60,52,.75)'; g.lineWidth = 1.2;
-      g.beginPath(); g.moveTo(-3, 7.4); g.quadraticCurveTo(0, 8.6, 3, 7.2); g.stroke();
+      const mx = profile ? hw * .36 : 0, mw = profile ? 2.4 : 3;
+      g.beginPath(); g.moveTo(mx - mw, 7.4); g.quadraticCurveTo(mx, 8.6, mx + mw, 7.2); g.stroke();
       // stubble / beard
       if (look.beard) {
         g.fillStyle = rgba(hair, .7);
         g.beginPath(); g.moveTo(-hw * .75, 5); g.quadraticCurveTo(0, 17, hw * .75, 5); g.quadraticCurveTo(hw * .5, 12, 0, 13); g.quadraticCurveTo(-hw * .5, 12, -hw * .75, 5); g.fill();
       }
       // cheek warm
-      g.fillStyle = 'rgba(170,80,60,.08)'; g.beginPath(); g.ellipse(-ex + 1, 3, 3.2, 2, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(170,80,60,.08)'; g.beginPath(); g.ellipse(profile ? hw * .55 : -ex + 1, 3, 3.2, 2, 0, 0, TAU); g.fill();
     }
     // hair front shapes
     g.fillStyle = hair;
@@ -367,7 +382,7 @@ RES.SPRITES = (function () {
       g.beginPath(); g.ellipse(0, -7, hw + 1, 7, 0, Math.PI, TAU); g.fill();
       if (!back) { g.beginPath(); g.moveTo(-hw, -2); g.quadraticCurveTo(-hw - 2, 6, -hw + 2, 10); g.lineTo(-hw + 6, 2); g.closePath(); g.fill(); }
       // braid
-      g.save(); g.translate(-(profile ? 2 : hw * .6), 5); g.rotate(.18);
+      g.save(); g.translate(-(profile ? hw * .8 : hw * .6), 5); g.rotate(.18);   // in a turned view the braid hangs at the back of the head
       for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? shade(hair, .1) : hair; g.beginPath(); g.ellipse(0, i * 4.4, 3.1 - i * .15, 2.8, .2, 0, TAU); g.fill(); }
       g.strokeStyle = look.hairRibbon || '#b9a684'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-3, 25); g.lineTo(3, 25); g.stroke();
       g.restore();

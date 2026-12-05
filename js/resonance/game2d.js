@@ -1266,6 +1266,9 @@ RES.GAME = (function () {
       p.speed = sp;
       if (water < 1 && Math.random() < dt * 8) E.addParticle({ x: p.x + rand(-8, 8), y: p.y - 2, vx: rand(-30, 30), vy: rand(-30, -5), life: .5, max: .5, size: 2, col: 'rgba(180,230,220,.6)', type: 'dot', grav: 60 });
     } else p.speed = 0;
+    if (moving !== !!p.wasMoving) p.lurchT = moving ? .22 : -.22;
+    p.wasMoving = moving;
+    if (p.lurchT) p.lurchT = p.lurchT > 0 ? Math.max(0, p.lurchT - dt) : Math.min(0, p.lurchT + dt);
     // facing: the way you walk. The cursor only turns you toward a locked target.
     if (moving) { p.fx = mx; p.fy = my; }
     else if (G.lockTarget && !G.lockTarget.dead) { const ang = aimAngle(); p.fx = Math.cos(ang); p.fy = Math.sin(ang); }
@@ -1480,6 +1483,15 @@ RES.GAME = (function () {
     sfx(boss ? 'boss' : 'tell');
     G.battle.log.push(boss ? 'The Wearer turns toward you. It has been practising.' : 'Cacophony. The air goes tight and bright.');
     G.battle.log.push(ledger ? 'Round 1. You read their weak notes before they move.' : 'Round 1. Find the notes that break them.');
+    if (ledger) {
+      for (const f of foes) {
+        const d = C.ENEMIES[f.type], key = 'ledger_' + f.type;
+        if (!d || G.flags[key]) continue;
+        G.flags[key] = 1;
+        const words = { blade: 'the blade', heavy: 'heavy blows', glass: 'glass', song: 'song', name: 'its name', fire: 'glass-fire' };
+        G.battle.log.push('Ledger, ' + d.name + ': ' + d.desc + ' It breaks to ' + f.weak.map(w => words[w] || w).join(' and ') + '.');
+      }
+    }
     if (RES.UI) { RES.UI.battleStart(G.battle); RES.UI.refreshHUD(); }
     return true;
   }
@@ -1594,7 +1606,11 @@ RES.GAME = (function () {
     const boosted = action.boost ? ' (Breath ' + action.boost + ')' : '';
     if (action.kind === 'guard') logLine(b, actor.name + ' sets their guard.');
     else if (action.kind === 'flee') logLine(b, actor.name + ' breaks for the open ground.');
-    else if (action.kind === 'song') logLine(b, actor.name + ' sings ' + (SONGS[action.id] ? SONGS[action.id].name : action.id) + boosted + '.');
+    else if (action.kind === 'song') {
+      logLine(b, actor.name + ' sings ' + (SONGS[action.id] ? SONGS[action.id].name : action.id) + boosted + '.');
+      const col = action.id === 'fifth' ? '#ffd9a0' : action.id === 'name' ? '#c0a6ff' : '#8ee6d2';
+      for (let i = 0; i < 10 + 4 * (action.boost || 0); i++) E.noteFx(actor.pos.x + rand(-26, 26), actor.pos.y - rand(30, 110), col);
+    }
     else if (action.kind === 'item') logLine(b, actor.name + ' uses ' + item(action.id).name + (action.target && action.target.side === 'enemy' ? ' on ' + target : '') + boosted + '.');
     else if (action.kind === 'ability') logLine(b, actor.name + ' uses ' + (actor.abilityName || 'their art') + boosted + '.');
     else if (action.kind === 'enemy') logLine(b, actor.name + ' ' + action.label + (action.aoe ? '.' : ' at ' + target + '.'));
@@ -2211,8 +2227,8 @@ RES.GAME = (function () {
           type: c.type, x, fx: c.side === 'party' ? -1 : 1, fy: 0,
           speed, phase, seed: c.seed, scale: (c.scale || 1) * swell,
           look: c.look, weapon: c.weapon, weaponOff: null, height: c.height || 96, radius: 14,
-          state: { action: act, actionT: actT, hurt: c.hurtT > 0, dead: !c.alive, hitFlash: (c.flashT || 0) > 0 },
-          dead: !c.alive, locked: false,
+          state: { action: act, actionT: actT, hurt: c.hurtT > 0, dead: !c.alive && c.side === 'enemy', kneel: !c.alive && c.side === 'party', hitFlash: (c.flashT || 0) > 0 },
+          dead: !c.alive && c.side === 'enemy', locked: false,
           flash: (c.flashT || 0) > 0, alpha: fadeOut, grey: !c.alive && c.side === 'party',
         });
       }
@@ -2236,7 +2252,7 @@ RES.GAME = (function () {
       out.push({
         y: p.y, kind: 'player', x: p.x, fx: p.fx, fy: p.fy, speed: p.speed, phase: p.phase,
         look: p.look, weapon: p.weapon, weaponOff: p.weaponOff, seed: 1,
-        state: { action: p.action, actionT: p.actionT, dodging: p.dodging, dodgeT: p.dodging ? 1 - p.dodging / .3 : 0, hurt: p.hurtT > 0, angry: !!G.lockTarget, dead: p.dead },
+        state: { lurch: (p.lurchT || 0) / .22, action: p.action, actionT: p.actionT, dodging: p.dodging, dodgeT: p.dodging ? 1 - p.dodging / .3 : 0, hurt: p.hurtT > 0, angry: !!G.lockTarget, dead: p.dead },
         height: 96, radius: 13, dead: p.dead, locked: false,
       });
     }
