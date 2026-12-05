@@ -279,6 +279,26 @@ const frames = (page, n) => page.evaluate((count) => new Promise((resolve) => {
     ok(world.cacheHidden && world.cacheShown, 'a hidden cache shows only under the Lantern-Keeper\'s light');
     ok(world.victoryPose === 'cast', 'the party raises a hand at victory (' + world.victoryPose + ')');
 
+    // fallen allies kneel; the Clerk's Ledger writes the bestiary line once
+    const late = await page.evaluate(() => {
+      const G = RES.GAME.G, out = {};
+      RES.GAME.newGame('Sleeves', 'archivist', {}, null); RES.GAME.loadZone('reach', 1900, 1510, { snap: true }); RES.UI.startPlay();
+      RES.GAME.setCompanion('lyra');
+      const p = G.player, mk = () => ({ kind: 'enemy', type: 'legionnaire', x: p.x, y: p.y, hp: 400, maxHp: 400, seed: 1, scale: 1, radius: 14, height: 100 });
+      RES.GAME.startBattle([mk()]);
+      out.ledger = G.battle.log.some((l) => /^Ledger, Carillon Legionnaire: .* It breaks to its name and heavy blows\.$/.test(l));
+      const ally = G.battle.party.find((c) => c.role === 'companion'); ally.alive = false; ally.hp = 0;
+      const drawn = RES.GAME.drawActors().find((a) => a.kind === 'companion');
+      out.kneel = !!(drawn && drawn.state.kneel && !drawn.state.dead && drawn.grey);
+      G.battle = null; G.mode = 'play'; RES.UI.battleEnd();
+      RES.GAME.startBattle([mk()]);
+      out.ledgerOnce = !G.battle.log.some((l) => /^Ledger,/.test(l));
+      G.battle = null; G.mode = 'play'; RES.UI.battleEnd();
+      return out;
+    });
+    ok(late.ledger && late.ledgerOnce, 'the Ledger writes a foe\'s bestiary line the first time only (' + JSON.stringify(late) + ')');
+    ok(late.kneel, 'a fallen ally kneels, greyed, instead of vanishing');
+
     // a shared #join= link opens the lobby with the code filled in
     const linkPage = await context.newPage();
     linkPage.on('pageerror', (e) => errors.push(e.message));
