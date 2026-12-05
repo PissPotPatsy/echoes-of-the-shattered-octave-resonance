@@ -1596,7 +1596,7 @@ RES.GAME = (function () {
         known: ledger ? nd.weak.slice() : [], shattered: false, burn: null,
       };
     });
-    const stage = BATTLE_STAGE[G.zoneKey] || [p.x, p.y];
+    const stage = BATTLE_STAGE[G.zoneKey] || (C.BATTLE_STAGE_EXTRA || {})[G.zoneKey] || [p.x, p.y];
     party.forEach((c, i) => {
       const lay = BATTLE_LAYOUT.party[Math.min(i, BATTLE_LAYOUT.party.length - 1)];
       c.pos = { x: stage[0] + lay[0], y: stage[1] + lay[1], bx: stage[0] + lay[0], by: stage[1] + lay[1] };
