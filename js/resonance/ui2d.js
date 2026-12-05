@@ -603,7 +603,7 @@ RES.UI = (function () {
               <span>Voice</span><b>${Math.floor(p.voice)} / ${p.maxVoice}</b>
               <span>The Narrow</span><b>${({ loud: 'Loud', quiet: 'Quiet', narrow: 'In the band' })[RES.GAME.narrowState()]}</b>
               <span>Attack</span><b>${w.dmg} (${esc(w.name)})</b>
-              <span>Defence</span><b>${a.def || 0} (${esc(a.name)})</b>
+              <span>Defence</span><b>${RES.GAME.gearDef()}</b>
               <span>Sovereigns</span><b>${p.gold}</b>
               <span>Skill points</span><b>${p.points}</b>
               <span>Played</span><b>${playtime()}</b>
@@ -621,7 +621,10 @@ RES.UI = (function () {
           <div class="paperdoll"><canvas id="pdoll" width="300" height="390"></canvas></div>
           <div style="margin-top:12px">
             <div class="equip-row"><span>Weapon</span><b>${esc(w.name)}</b></div>
-            <div class="equip-row"><span>Armour</span><b>${esc(a.name)}</b></div>
+            <div class="equip-row"><span>Head</span><b>${G.equip.head ? esc(RES.GAME.item(G.equip.head).name) : '—'}</b></div>
+            <div class="equip-row"><span>Body</span><b>${esc(a.name)}</b></div>
+            <div class="equip-row"><span>Hands</span><b>${G.equip.hands ? esc(RES.GAME.item(G.equip.hands).name) : '—'}</b></div>
+            <div class="equip-row"><span>Feet</span><b>${G.equip.feet ? esc(RES.GAME.item(G.equip.feet).name) : '—'}</b></div>
             <div class="equip-row"><span>Off hand</span><b>${G.equip.off ? esc(RES.GAME.item(G.equip.off).name) : '—'}</b></div>
             <div class="equip-row"><span>Ward</span><b>${G.equip.charm ? esc(RES.GAME.item(G.equip.charm).name) : '—'}</b></div>
             ${G.companion ? `<div class="equip-row"><span>Companion</span><b>${esc(G.companion.name)}</b></div>` : ''}
@@ -645,7 +648,7 @@ RES.UI = (function () {
     const detail = sel.item ? inventoryDetail(sel.item) : '<div class="panel-card"><h3>Pack</h3><p class="hero-bio">Empty. The road will fill it.</p></div>';
     return header(sel.trade ? 'Trading with ' + sel.trade : 'The pack', sel.trade ? 'What will you sell?' : 'What you carry', p.gold + ' sovereigns · ' + ids.length + ' kinds of thing · ' + (sel.trade ? 'pick a thing to see its price' : 'quest goods are kept safe')) + `
       <div class="grid-2">
-        <div class="item-grid">${ids.map(id => {
+        ${shopWares()}<div class="item-grid">${ids.map(id => {
           const it = RES.GAME.item(id);
           return `<button class="item${sel.item === id ? ' sel' : ''}" data-m="item" data-id="${id}">${icon(id)}<b>${esc(it.name)}</b><span>${esc(it.kind)}</span><em>${G.inv[id]}</em><p>${esc(it.desc || '')}</p></button>`;
         }).join('') || '<p class="hero-bio">Nothing but lamp-oil and conviction.</p>'}</div>
@@ -653,12 +656,27 @@ RES.UI = (function () {
       </div>`;
   }
 
+  // the trader's own wares, above your pack, when you are trading with someone who sells
+  function tradeShop() {
+    if (!sel.trade || !C.SHOPS) return null;
+    for (const k in C.SHOPS) if (C.SHOPS[k].who === sel.trade || k === sel.trade) return C.SHOPS[k];
+    return null;
+  }
+  function shopWares() {
+    const shop = tradeShop(); if (!shop) return '';
+    return `<div class="wares"><h3>${esc(shop.who)} sells</h3><div class="wares-row">${shop.wares.map(([id, price]) => {
+      const it = RES.GAME.item(id), can = G.player.gold >= price;
+      return `<button class="ware${can ? '' : ' dim'}" data-m="buy" data-id="${id}" data-price="${price}" title="${esc(it.desc || '')}">${icon(id)}<b>${esc(it.name)}</b><em>${price}</em></button>`;
+    }).join('')}</div></div>`;
+  }
+
   function inventoryDetail(id) {
     const it = RES.GAME.item(id), n = G.inv[id] || 0;
     const kind = it.kind;
     let action = '';
-    if (kind === 'weapon') action = `<button class="btn gold small" data-m="equip" data-id="${id}">Equip</button>`;
-    else if (kind === 'armor' || kind === 'ward') action = `<button class="btn gold small" data-m="equip" data-id="${id}">Wear</button>`;
+    const worn = RES.GAME.isEquipped(id);
+    if (kind === 'weapon') action = worn ? `<span class="map-hint">In your hand.</span>` : `<button class="btn gold small" data-m="equip" data-id="${id}">Equip</button>`;
+    else if (kind === 'armor' || kind === 'ward') action = `<button class="btn gold small" data-m="equip" data-id="${id}">${worn ? (it.slot === 'body' || !it.slot ? 'Worn' : 'Take off') : 'Wear'}</button>`;
     else if (kind === 'use') action = `<button class="btn gold small" data-m="use" data-id="${id}">Use</button>`;
     const price = sel.trade ? RES.GAME.sellPrice(id) : 0;
     if (price) action += `<button class="btn small" data-m="sell" data-id="${id}">Sell one for ${price}</button>`;
@@ -670,7 +688,8 @@ RES.UI = (function () {
       <div style="display:flex;gap:12px;align-items:center">${icon(id, 'ic')}<span style="font:11px var(--font-sc);color:var(--gold-dim);text-transform:uppercase;letter-spacing:.16em">${esc(kind)} · ${n} held</span></div>
       <p class="hero-bio">${esc(it.desc || '')}</p>
       ${it.dmg ? `<div class="craft-effect">${it.dmg} damage · reach ${it.reach || 60} · ${it.glass ? 'leaves glass' : 'honest steel'}</div>` : ''}
-      ${it.def ? `<div class="craft-effect">+${it.def} defence${it.hush ? ' · the Hush leans away' : ''}</div>` : ''}
+      ${it.def ? `<div class="craft-effect">+${it.def} defence · ${({ head: 'head', body: 'body', hands: 'hands', feet: 'feet', off: 'off hand' })[it.slot] || 'body'}${it.hush ? ' · the Hush leans away' : ''}${it.noise > 0 ? ' · loud: the hounds hear it' : it.noise < 0 ? ' · quiet: the hounds lose you, the Quiet finds you' : ''}${it.disguise ? ' · Office eyes slide past you' : ''}</div>` : ''}
+      ${it.ranged ? `<div class="craft-effect">Shoots from the back line.</div>` : ''}
       ${it.heal ? `<div class="craft-effect">Restores ${it.heal} health.</div>` : ''}
       ${it.voice ? `<div class="craft-effect">Restores ${it.voice} voice.</div>` : ''}
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">${action}</div>
@@ -905,6 +924,7 @@ RES.UI = (function () {
     const act = b.dataset.m, id = b.dataset.id;
     if (act === 'item') { sel.item = id; sel.sap = false; renderMenu(); E.audio.ui(); }
     else if (act === 'sell') { RES.GAME.sellItem(id); renderMenu(); }
+    else if (act === 'buy') { if (RES.GAME.buyItem(id, +b.dataset.price)) sel.item = id; renderMenu(); }
     else if (act === 'sap') { RES.GAME.resolveSap(id === 'burn' ? 'burn' : 'give'); }
     else if (act === 'recipe') { sel.recipe = id; renderMenu(); E.audio.ui(); }
     else if (act === 'use') { RES.GAME.useItem(id); renderMenu(); }

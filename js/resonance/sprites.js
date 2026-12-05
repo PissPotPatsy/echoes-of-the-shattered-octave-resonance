@@ -454,6 +454,19 @@ RES.SPRITES = (function () {
       g.fillStyle = hilt; g.fillRect(-14, -1.6, 70, 3.2);
       poly(g, [[56, -4], [74, 0], [56, 4]], steel, 'rgba(20,20,18,.5)');
       g.fillStyle = gold; g.fillRect(52, -3, 4, 6);
+    } else if (kind === 'axe') {
+      g.fillStyle = hilt; g.fillRect(-8, -1.8, 32, 3.6);
+      poly(g, [[20, -3], [26, -12], [34, -10], [32, 2], [24, 3]], steel, 'rgba(20,20,18,.5)');
+      poly(g, [[18, 1], [14, 6], [20, 3]], steel, 'rgba(20,20,18,.4)');
+    } else if (kind === 'tollhammer') {
+      g.fillStyle = hilt; g.fillRect(-8, -1.8, 32, 3.6);
+      g.fillStyle = gold; g.beginPath(); g.moveTo(20, -8); g.quadraticCurveTo(28, -10, 32, -6); g.lineTo(32, 6); g.quadraticCurveTo(28, 10, 20, 8); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,230,170,.4)'; g.lineWidth = 1; g.stroke();
+    } else if (kind === 'crossbow') {
+      g.fillStyle = hilt; g.fillRect(-4, -2, 26, 4);
+      g.strokeStyle = '#4a4a48'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(18, -11); g.quadraticCurveTo(24, 0, 18, 11); g.stroke();
+      g.strokeStyle = 'rgba(230,220,190,.7)'; g.lineWidth = .8; g.beginPath(); g.moveTo(18, -11); g.lineTo(6, 0); g.lineTo(18, 11); g.stroke();
+      g.fillStyle = steel; g.fillRect(6, -.8, 20, 1.6);
     } else if (kind === 'pistol') {
       g.fillStyle = hilt; g.fillRect(-2, -2, 12, 4);
       g.fillStyle = '#4a4a48'; g.fillRect(8, -2.4, 16, 3.4);
@@ -465,6 +478,13 @@ RES.SPRITES = (function () {
     g.restore();
   }
   function drawOffhand(g, kind, hx, hy, p) {
+    if (kind === 'kite') {
+      g.save(); g.translate(hx + 5, hy - 2);
+      g.fillStyle = '#d8d2c4'; g.beginPath(); g.moveTo(0, -14); g.quadraticCurveTo(10, -12, 9, -2); g.quadraticCurveTo(6, 10, 0, 18); g.quadraticCurveTo(-6, 10, -9, -2); g.quadraticCurveTo(-10, -12, 0, -14); g.fill();
+      g.strokeStyle = '#a8863f'; g.lineWidth = 1.6; g.stroke();
+      g.fillStyle = '#7a2a26'; g.fillRect(-1.2, -11, 2.4, 24); g.fillRect(-7, -4, 14, 2.4);
+      g.restore(); return;
+    }
     if (kind !== 'buckler') return;
     g.save(); g.translate(hx + 5, hy - 2);
     g.fillStyle = '#5a4029'; g.beginPath(); g.ellipse(0, 0, 9, 12, 0, 0, TAU); g.fill();

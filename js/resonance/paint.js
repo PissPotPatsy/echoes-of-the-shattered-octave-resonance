@@ -1014,6 +1014,14 @@ RES.PAINT = (function () {
     g.save(); g.scale(k, k); g.lineCap = 'round'; g.lineJoin = 'round';
     g.strokeStyle = '#e0c48c'; g.fillStyle = '#e0c48c'; g.lineWidth = 1.8;
     switch (kind) {
+      case 'axe': g.beginPath(); g.moveTo(10, 34); g.lineTo(28, 10); g.stroke(); g.beginPath(); g.moveTo(24, 6); g.quadraticCurveTo(36, 8, 34, 20); g.lineTo(27, 14); g.closePath(); g.fill(); break;
+      case 'crossbow': g.beginPath(); g.moveTo(20, 8); g.lineTo(20, 34); g.stroke(); g.beginPath(); g.moveTo(6, 16); g.quadraticCurveTo(20, 6, 34, 16); g.stroke(); g.beginPath(); g.moveTo(6, 16); g.lineTo(20, 22); g.lineTo(34, 16); g.stroke(); break;
+      case 'helm': g.beginPath(); g.arc(20, 22, 11, Math.PI, 0); g.lineTo(34, 24); g.lineTo(6, 24); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(4, 26); g.lineTo(36, 26); g.stroke(); break;
+      case 'glove': g.beginPath(); g.moveTo(12, 34); g.lineTo(12, 18); g.lineTo(14, 8); g.lineTo(17, 18); g.lineTo(19, 6); g.lineTo(22, 18); g.lineTo(25, 8); g.lineTo(27, 19); g.lineTo(32, 14); g.lineTo(28, 26); g.lineTo(26, 34); g.closePath(); g.stroke(); break;
+      case 'bottle': g.beginPath(); g.moveTo(16, 6); g.lineTo(24, 6); g.lineTo(24, 13); g.lineTo(30, 20); g.lineTo(30, 34); g.lineTo(10, 34); g.lineTo(10, 20); g.lineTo(16, 13); g.closePath(); g.stroke(); g.globalAlpha = .4; g.fillRect(11, 24, 18, 9); g.globalAlpha = 1; break;
+      case 'bell': g.beginPath(); g.moveTo(10, 30); g.quadraticCurveTo(12, 8, 20, 8); g.quadraticCurveTo(28, 8, 30, 30); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(20, 4); g.lineTo(20, 8); g.stroke(); break;
+      case 'book': g.strokeRect(9, 7, 22, 27); g.beginPath(); g.moveTo(13, 7); g.lineTo(13, 34); g.stroke(); break;
+      case 'silk': for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(8, 10 + i * 6); g.quadraticCurveTo(20, 4 + i * 6, 32, 10 + i * 6); g.stroke(); } break;
       case 'sword': g.beginPath(); g.moveTo(8, 32); g.lineTo(28, 8); g.lineTo(33, 5); g.lineTo(30, 12); g.lineTo(12, 34); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(8, 26); g.lineTo(16, 34); g.stroke(); break;
       case 'knife': g.beginPath(); g.moveTo(10, 30); g.lineTo(30, 12); g.lineTo(31, 18); g.lineTo(16, 33); g.closePath(); g.stroke(); break;
       case 'maul': g.beginPath(); g.moveTo(12, 12); g.lineTo(24, 10); g.lineTo(28, 22); g.lineTo(16, 24); g.closePath(); g.fill(); g.beginPath(); g.moveTo(18, 24); g.lineTo(10, 34); g.stroke(); break;
