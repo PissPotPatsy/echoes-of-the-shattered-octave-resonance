@@ -1093,6 +1093,7 @@ RES.GAME = (function () {
     E.screenFlash(255, 240, 200, .3, .9); E.shake(.1, .3);
     sfx('heal');
     toast('You rest until dawn. The lamp is warm.', 'good');
+    if (RES.STORY && RES.STORY.emit) RES.STORY.emit('rest', t, g);
     if (RES.UI) RES.UI.fade(false);
     save();
   }
@@ -2161,6 +2162,7 @@ RES.GAME = (function () {
 
   function battleDefeat(b) {
     if (!b || b.phase === 'defeat') return;
+    if (RES.STORY && RES.STORY.emit) RES.STORY.emit('defeat', b, g);
     b.phase = 'defeat'; b.t = 0;
     logLine(b, 'The line breaks.');
     sfx('death'); E.screenFlash(90, 8, 6, .5, 1.2);

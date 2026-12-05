@@ -143,14 +143,25 @@
   for (const k in C.SCENES) C.SCENES[k].id = C.SCENES[k].id || k;
 
   // ---------------------------------------------------------------- hooks
+  // An event bus the parts of the book hang their play on (js/resonance/book/part*.js):
+  //   RES.STORY.on('newgame' | 'zone' | 'interact' | 'victory' | 'defeat' | 'rest' | 'tick', fn)
+  //   interact handlers return true when they have handled the thing; the first that does wins.
+  const handlers = {};
   RES.STORY = {
+    on(ev, fn) { (handlers[ev] = handlers[ev] || []).push(fn); },
+    emit(ev, ...args) { for (const fn of (handlers[ev] || [])) { try { const r = fn(...args); if (r === true && ev === 'interact') return true; } catch (e) { console.warn('story ' + ev, e); } } return false; },
     play(id) { return RES.SCENES ? RES.SCENES.play(id) : Promise.resolve(false); },
     onNewGame() {
       const G = RES.GAME.G;
+      this.emit('newgame', RES.GAME.g);
       // automated test browsers skip straight to play; they call RES.STORY.play('opening') when they want it
       if (G.flags.seen_opening || (typeof navigator !== 'undefined' && navigator.webdriver)) return;
       setTimeout(() => this.play('opening').then(() => { const p = G.player; if (p) RES.ENGINE.cameraTo(p.x, p.y - 30, 1.05); }), 700);
     },
-    onZone(key, o) { /* chapters hang their arrivals here */ },
+    onZone(key, o) { this.emit('zone', key, o || {}, RES.GAME.g); },
+    interact(t, g) { return this.emit('interact', t, g); },
+    onVictory(b, g) { this.emit('victory', b, g); },
+    // the Wearer's end belongs to the Coda (part four sets this); until then the old ending stands
+    onWearerDown: null,
   };
 })();
