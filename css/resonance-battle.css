@@ -117,7 +117,7 @@ body.playing #pause-hint { display: block; }
 @keyframes tgt-in { from { opacity: 0; transform: translate(-50%, -92%); } }
 
 /* banner */
-.bt-banner { position: absolute; left: 50%; top: 32%; transform: translateX(-50%); text-align: center; pointer-events: none; animation: banner 2.2s ease-out forwards; }
+.bt-banner { position: absolute; left: 50%; top: 13%; white-space: nowrap; transform: translateX(-50%); text-align: center; pointer-events: none; animation: banner 2.2s ease-out forwards; }
 .bt-banner span { display: block; font: 10px var(--font-sc); letter-spacing: .55em; color: var(--gold); text-transform: uppercase; text-shadow: 0 2px 8px #000; }
 .bt-banner b { display: block; margin-top: 6px; font: 500 clamp(26px, 3.2vw, 48px) var(--font-display); letter-spacing: .14em; color: #f5e2bc; text-shadow: 0 4px 30px rgba(0,0,0,.9), 0 0 40px rgba(224,168,78,.15); }
 @keyframes banner { 0% { opacity: 0; transform: translate(-50%, 12px); } 15% { opacity: 1; transform: translate(-50%, 0); } 72% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -8px); } }
@@ -150,3 +150,15 @@ body.playing #pause-hint { display: block; }
   .bt-order { display: none; }
   .bt-result { padding: 20px; }
 }
+
+/* Breath: points banked a turn at a time, spent to strike again or sing deeper */
+.bt-breath { display: flex; gap: 3px; margin-top: 4px; }
+.bt-breath i { width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid rgba(191,243,230,.45); background: transparent; }
+.bt-breath i.on { background: rgba(191,243,230,.85); }
+.bt-breath i.spend { background: #ffd98a; border-color: #ffd98a; box-shadow: 0 0 6px rgba(255,217,138,.6); }
+.bt-breath.big i { width: 10px; height: 10px; }
+.bt-breath-row { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; font: 10px var(--font-sc); letter-spacing: .2em; text-transform: uppercase; color: var(--gold-dim, #a88a5a); }
+.bt-breath-row .bt-breath { margin: 0 4px 0 0; gap: 6px; }
+.bt-breath-row b { min-width: 52px; text-align: center; font: 600 11px var(--font-sc); color: #f3e3bd; letter-spacing: .12em; }
+.bt-mini { width: 24px; height: 24px; border: 1px solid rgba(224,168,78,.35); background: rgba(0,0,0,.25); color: #f3e3bd; font: 14px/1 var(--font-display); cursor: pointer; }
+.bt-mini:disabled { opacity: .3; cursor: default; }

@@ -61,7 +61,7 @@ RES.SPRITES = (function () {
     const side = Math.abs(fx) > .4 ? Math.sign(fx) : 0;
     const front = clamp(fy, -1, 1);
     const shoulderW = 11 - Math.abs(front) * 2.5;
-    const armSwing = moving ? sw * (run ? 15 : 8) : 0;
+    const armSwing = moving ? sw * (run ? 16 : 12) : 0;
     return {
       moving, run, ph, sw, bob, lean, torso, legLen, hipY, chestY, headY,
       stride, lift, fx, fy, side, front, shoulderW, armSwing, breathe,
@@ -98,7 +98,28 @@ RES.SPRITES = (function () {
       p.handL = [8 * s, p.chestY + 12]; p.elbowL = [14 * s, p.chestY + 20];
       p.lean = -.06; return p;
     }
-    if (!kind || kind === 'hit' || kind === 'dodge' || kind === 'thrust') return p;
+    if (kind === 'thrust') {
+      // a spear driven straight forward from the hip
+      const wind = clamp(at / .3, 0, 1), drive = clamp((at - .3) / .25, 0, 1), back = clamp((at - .7) / .3, 0, 1);
+      const reach = lerp(lerp(6, -4, wind), 40, ease(drive)) * (1 - back * .7);
+      p.handR = [reach * s, p.chestY + 12]; p.elbowR = [(reach * .45 + 4) * s, p.chestY + 16];
+      p.handL = [(reach * .6) * s, p.chestY + 16]; p.elbowL = [(reach * .25) * s, p.chestY + 20];
+      p.lean = lerp(-.06, .2, ease(drive)) * (1 - back); return p;
+    }
+    if (kind === 'shot') {
+      // the arm comes up level, holds, and kicks back at the shot
+      const up = clamp(at / .35, 0, 1), kick = at > .45 && at < .6 ? Math.sin((at - .45) / .15 * Math.PI) : 0;
+      p.handR = [lerp(10, 30, ease(up)) * s - kick * 6 * s, lerp(p.chestY + 24, p.chestY + 2, ease(up)) - kick * 4];
+      p.elbowR = [lerp(8, 16, ease(up)) * s, p.chestY + 8];
+      p.lean = -.04 - kick * .08; p.headTilt = -.04; return p;
+    }
+    if (kind === 'drink') {
+      // a flask to the mouth
+      const up = Math.sin(clamp(at, 0, 1) * Math.PI);
+      p.handR = [lerp(12, 5, up) * s, lerp(p.chestY + 24, p.headY + 8, up)]; p.elbowR = [14 * s, p.chestY + 12];
+      p.headTilt = -.14 * up; p.lean = -.05 * up; return p;
+    }
+    if (!kind || kind === 'hit' || kind === 'dodge') return p;
     // light / heavy combos: wind back, then sweep through
     const wind = at < .32 ? at / .32 : 1;
     const strike = at < .32 ? 0 : Math.min(1, (at - .32) / .34);
@@ -131,19 +152,26 @@ RES.SPRITES = (function () {
 
   // ---------------------------------------------------------------- character
   // st: { x,y, fx,fy, speed, phase, action, actionT, time, dead, hurt, glow }
-  function drawCharacter(g, look, st) {
-    const s = (st.scale || 1) * (look.tall || 1);
-    const facingX = st.fx == null ? 0 : st.fx;
+  function drawCharacter(g, look, stIn) {
+    const s = (stIn.scale || 1) * (look.tall || 1);
+    const facingX = stIn.fx == null ? 0 : stIn.fx;
     const flip = facingX < -.15 ? -1 : 1;
+    // The figure is mirrored once, below, to face left. Inside it, forward is always +x,
+    // so every pose, offset and weapon works with the size of the facing, never its sign.
+    const st = Object.assign({}, stIn, { fx: Math.abs(facingX) });
     g.save();
     g.translate(st.x, st.y);
     g.scale(s * flip, s);
     if (st.dead) { g.globalAlpha = .55; g.rotate(-.9); g.translate(0, 6); }
+    else if (st.kneel) { g.translate(0, 9); g.scale(1, .82); }   // down on one knee, waiting to be lifted
     else if (st.dodge) { g.rotate((st.dodgeT || 0) * TAU * (flip > 0 ? 1 : -1)); g.translate(0, -8 * Math.sin((st.dodgeT || 0) * Math.PI)); }
 
     const p = basePose(st);
     combatPose(p, st);
-    const fx = flip * Math.abs(facingX || 0), fy = st.fy == null ? 1 : st.fy;
+    if (st.kneel) { p.lean = .38; p.headTilt = .22; p.handR = [10, p.chestY + 30]; p.handL = [-6, p.chestY + 32]; }
+    // a lurch as you set off, a settle as you stop
+    if (st.lurch) { p.lean += st.lurch * .16; p.headTilt += st.lurch * .05; }
+    const fx = Math.abs(facingX || 0), fy = st.fy == null ? 1 : st.fy;
     const back = fy < -.25;
     const profile = Math.abs(fx) > .5;
 
@@ -178,15 +206,15 @@ RES.SPRITES = (function () {
     // ---- back leg
     drawLeg(g, p.kneeR, p.footR, coat, trim, fy, true);
     // ---- back arm
-    if (!glassArm) drawArm(g, [p.shoulderW * .7, shY], p.elbowR, p.handR, coat, skin, true);
+    if (!glassArm) drawArm(g, [profile ? -2 : p.shoulderW * .7, shY], p.elbowR, p.handR, coat, skin, true);
 
     // ---- torso
     g.save();
     g.rotate(p.lean);
-    const torsoW = female ? 11 : 13;
+    const torsoW = (female ? 11 : 13) * (profile ? .74 : 1);
     const torso = [
-      [-torsoW + fx * 1.5, shY - 2], [torsoW + fx * 1.5, shY - 2],
-      [torsoW * .9, hipY + 6], [-torsoW * .9, hipY + 6],
+      [-torsoW + fx * 1.5, shY - 2], [torsoW + fx * 3, shY - 2],
+      [torsoW * .9 + fx * 1.5, hipY + 6], [-torsoW * .9, hipY + 6],
     ];
     const tg = g.createLinearGradient(-torsoW, shY, torsoW, hipY);
     tg.addColorStop(0, shade(coat, .16)); tg.addColorStop(.55, coat); tg.addColorStop(1, shade(coat, -.2));
@@ -199,7 +227,7 @@ RES.SPRITES = (function () {
     }
     // belt
     g.fillStyle = look.belt || '#3a2a1c'; g.fillRect(-torsoW - 1, hipY - 2, torsoW * 2 + 2, 5);
-    g.fillStyle = accent; g.fillRect(-3, hipY - 2, 6, 5);
+    g.fillStyle = accent; g.fillRect(-3 + (profile ? torsoW * .6 : 0), hipY - 2, profile ? 4 : 6, 5);
     // apron / dress / robe
     if (look.apron) {
       poly(g, [[-12, shY + 10], [12, shY + 10], [15, hipY + 22], [-14, hipY + 22]], look.apron, 'rgba(40,30,20,.25)');
@@ -236,7 +264,7 @@ RES.SPRITES = (function () {
       g.strokeStyle = 'rgba(200,255,244,.55)'; g.lineWidth = 1;
       g.beginPath(); g.moveTo(el[0] - 1, el[1]); g.lineTo(hd[0] - 2, hd[1] - 2); g.stroke();
     } else {
-      drawArm(g, [p.shoulderW * .9 + fx * 2, shY], p.elbowL, p.handL, coat, skin, false);
+      drawArm(g, [profile ? 3 : p.shoulderW * .9 + fx * 2, shY], p.elbowL, p.handL, coat, skin, false);
     }
 
     // ---- head
@@ -312,16 +340,23 @@ RES.SPRITES = (function () {
       const ex = profile ? hw * .42 : hw * .38;
       const eyeCol = st.hurt ? '#8a3a2a' : (look.eye || '#2a2019');
       g.fillStyle = eyeCol;
-      if (profile) { g.beginPath(); g.ellipse(ex, -1, 1.9, 1.5, 0, 0, TAU); g.fill(); }
-      else {
+      if (profile) {
+        // three-quarter view: both eyes, turned toward the way they face; the far eye is narrower
+        const near = hw * .6, far = hw * .1;
+        g.beginPath(); g.ellipse(far, -1.4, 1.5, 1.5, 0, 0, TAU); g.fill();
+        g.beginPath(); g.ellipse(near, -1.4, 2, 1.6, .06, 0, TAU); g.fill();
+        g.fillStyle = 'rgba(255,248,232,.8)'; g.fillRect(far - .2, -2.1, .7, .7); g.fillRect(near - .9, -2.2, .8, .8);
+      } else {
         g.beginPath(); g.ellipse(-ex, -1.5, 2.1, 1.6, -.06, 0, TAU); g.fill();
         g.beginPath(); g.ellipse(ex, -1.5, 2.1, 1.6, .06, 0, TAU); g.fill();
         g.fillStyle = 'rgba(255,248,232,.8)'; g.fillRect(-ex + .3, -2.2, .8, .8); g.fillRect(ex - 1.1, -2.2, .8, .8);
       }
       // brows
       g.strokeStyle = rgba(shade(hair, -.15), .85); g.lineWidth = 1.3;
-      if (profile) { g.beginPath(); g.moveTo(ex - 2, -5); g.lineTo(ex + 2, -4.6); g.stroke(); }
-      else {
+      if (profile) {
+        g.beginPath(); g.moveTo(hw * .1 - 1.8, -4.7); g.lineTo(hw * .1 + 1.6, -5); g.stroke();
+        g.beginPath(); g.moveTo(hw * .6 - 2.2, -5.1); g.lineTo(hw * .6 + 2.2, -4.6 - (st.angry ? 1 : 0)); g.stroke();
+      } else {
         g.beginPath(); g.moveTo(-ex - 2.4, -4.6 - (st.angry ? 1 : 0)); g.lineTo(-ex + 2, -5.1); g.stroke();
         g.beginPath(); g.moveTo(ex + 2.4, -4.6 - (st.angry ? 1 : 0)); g.lineTo(ex - 2, -5.1); g.stroke();
       }
@@ -330,14 +365,15 @@ RES.SPRITES = (function () {
       g.beginPath(); g.moveTo(profile ? hw * .72 : .8, -1); g.lineTo(profile ? hw * .8 : 1.6, 3.4); g.lineTo(profile ? hw * .55 : .2, 4); g.stroke();
       // mouth
       g.strokeStyle = look.lip || 'rgba(120,60,52,.75)'; g.lineWidth = 1.2;
-      g.beginPath(); g.moveTo(-3, 7.4); g.quadraticCurveTo(0, 8.6, 3, 7.2); g.stroke();
+      const mx = profile ? hw * .36 : 0, mw = profile ? 2.4 : 3;
+      g.beginPath(); g.moveTo(mx - mw, 7.4); g.quadraticCurveTo(mx, 8.6, mx + mw, 7.2); g.stroke();
       // stubble / beard
       if (look.beard) {
         g.fillStyle = rgba(hair, .7);
         g.beginPath(); g.moveTo(-hw * .75, 5); g.quadraticCurveTo(0, 17, hw * .75, 5); g.quadraticCurveTo(hw * .5, 12, 0, 13); g.quadraticCurveTo(-hw * .5, 12, -hw * .75, 5); g.fill();
       }
       // cheek warm
-      g.fillStyle = 'rgba(170,80,60,.08)'; g.beginPath(); g.ellipse(-ex + 1, 3, 3.2, 2, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(170,80,60,.08)'; g.beginPath(); g.ellipse(profile ? hw * .55 : -ex + 1, 3, 3.2, 2, 0, 0, TAU); g.fill();
     }
     // hair front shapes
     g.fillStyle = hair;
@@ -346,7 +382,7 @@ RES.SPRITES = (function () {
       g.beginPath(); g.ellipse(0, -7, hw + 1, 7, 0, Math.PI, TAU); g.fill();
       if (!back) { g.beginPath(); g.moveTo(-hw, -2); g.quadraticCurveTo(-hw - 2, 6, -hw + 2, 10); g.lineTo(-hw + 6, 2); g.closePath(); g.fill(); }
       // braid
-      g.save(); g.translate(-(profile ? 2 : hw * .6), 5); g.rotate(.18);
+      g.save(); g.translate(-(profile ? hw * .8 : hw * .6), 5); g.rotate(.18);   // in a turned view the braid hangs at the back of the head
       for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? shade(hair, .1) : hair; g.beginPath(); g.ellipse(0, i * 4.4, 3.1 - i * .15, 2.8, .2, 0, TAU); g.fill(); }
       g.strokeStyle = look.hairRibbon || '#b9a684'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-3, 25); g.lineTo(3, 25); g.stroke();
       g.restore();
@@ -418,6 +454,30 @@ RES.SPRITES = (function () {
       g.fillStyle = hilt; g.fillRect(-14, -1.6, 70, 3.2);
       poly(g, [[56, -4], [74, 0], [56, 4]], steel, 'rgba(20,20,18,.5)');
       g.fillStyle = gold; g.fillRect(52, -3, 4, 6);
+    } else if (kind === 'axe') {
+      g.fillStyle = hilt; g.fillRect(-8, -1.8, 32, 3.6);
+      poly(g, [[20, -3], [26, -12], [34, -10], [32, 2], [24, 3]], steel, 'rgba(20,20,18,.5)');
+      poly(g, [[18, 1], [14, 6], [20, 3]], steel, 'rgba(20,20,18,.4)');
+    } else if (kind === 'tollhammer') {
+      g.fillStyle = hilt; g.fillRect(-8, -1.8, 32, 3.6);
+      g.fillStyle = gold; g.beginPath(); g.moveTo(20, -8); g.quadraticCurveTo(28, -10, 32, -6); g.lineTo(32, 6); g.quadraticCurveTo(28, 10, 20, 8); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,230,170,.4)'; g.lineWidth = 1; g.stroke();
+    } else if (kind === 'crossbow') {
+      g.fillStyle = hilt; g.fillRect(-4, -2, 26, 4);
+      g.strokeStyle = '#4a4a48'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(18, -11); g.quadraticCurveTo(24, 0, 18, 11); g.stroke();
+      g.strokeStyle = 'rgba(230,220,190,.7)'; g.lineWidth = .8; g.beginPath(); g.moveTo(18, -11); g.lineTo(6, 0); g.lineTo(18, 11); g.stroke();
+      g.fillStyle = steel; g.fillRect(6, -.8, 20, 1.6);
+    } else if (kind === 'stave') {
+      // a Flambeau's fire-stave: black iron as tall as a man, an iron cage, a fist of amber glass, a white-gold flame
+      g.fillStyle = '#1c1a18'; g.fillRect(-16, -1.6, 72, 3.2);
+      const fl = g.createRadialGradient(64, 0, 1, 64, 0, 14); fl.addColorStop(0, 'rgba(255,252,236,1)'); fl.addColorStop(.3, 'rgba(255,226,150,.95)'); fl.addColorStop(.65, 'rgba(232,170,70,.45)'); fl.addColorStop(1, 'rgba(232,170,70,0)');
+      g.fillStyle = fl; g.beginPath(); g.arc(64, 0, 14, 0, TAU); g.fill();
+      g.fillStyle = '#d99a3a'; g.beginPath(); g.ellipse(63, 0, 4.5, 4, 0, 0, TAU); g.fill();
+      g.strokeStyle = '#1c1a18'; g.lineWidth = 1.2; for (const yy of [-5, 0, 5]) { g.beginPath(); g.moveTo(57, yy * .9); g.quadraticCurveTo(63, yy * 1.4, 69, yy * .9); g.stroke(); }
+    } else if (kind === 'censer') {
+      g.strokeStyle = gold; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.lineTo(10, 14); g.stroke();
+      g.fillStyle = gold; g.beginPath(); g.arc(11, 17, 4.5, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(220,220,210,.35)'; g.beginPath(); g.arc(13, 10, 4, 0, TAU); g.fill();
     } else if (kind === 'pistol') {
       g.fillStyle = hilt; g.fillRect(-2, -2, 12, 4);
       g.fillStyle = '#4a4a48'; g.fillRect(8, -2.4, 16, 3.4);
@@ -429,6 +489,13 @@ RES.SPRITES = (function () {
     g.restore();
   }
   function drawOffhand(g, kind, hx, hy, p) {
+    if (kind === 'kite') {
+      g.save(); g.translate(hx + 5, hy - 2);
+      g.fillStyle = '#d8d2c4'; g.beginPath(); g.moveTo(0, -14); g.quadraticCurveTo(10, -12, 9, -2); g.quadraticCurveTo(6, 10, 0, 18); g.quadraticCurveTo(-6, 10, -9, -2); g.quadraticCurveTo(-10, -12, 0, -14); g.fill();
+      g.strokeStyle = '#a8863f'; g.lineWidth = 1.6; g.stroke();
+      g.fillStyle = '#7a2a26'; g.fillRect(-1.2, -11, 2.4, 24); g.fillRect(-7, -4, 14, 2.4);
+      g.restore(); return;
+    }
     if (kind !== 'buckler') return;
     g.save(); g.translate(hx + 5, hy - 2);
     g.fillStyle = '#5a4029'; g.beginPath(); g.ellipse(0, 0, 9, 12, 0, 0, TAU); g.fill();
@@ -515,6 +582,54 @@ RES.SPRITES = (function () {
       for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(0, -40, 44 + i * 12 + Math.sin(st.time + i) * 4, 0, TAU); g.stroke(); }
     } else if (def.kind === 'boss') {
       drawWearer(g, look, st, e, bob);
+    } else if (def.kind === 'sentinel') {
+      // the Aegis: nine feet of bell-bronze and iron round a glass core; a choir-guard with no face to speak with
+      g.translate(0, -2 + bob * .5);
+      const bronze = look.bronze || '#8f7a52', iron = look.iron || '#4f4c47', glow = look.core || '#c0a6ff';
+      limb(g, -12, -52, -14, -2, 11, 8, shade(iron, -.15));
+      limb(g, 12, -52, 15, -2, 11, 8, shade(iron, -.15));
+      g.fillStyle = shade(iron, -.3); g.fillRect(-20, -6, 14, 6); g.fillRect(6, -6, 15, 6);
+      // the bell of the body
+      const bg = g.createLinearGradient(-26, 0, 26, 0); bg.addColorStop(0, shade(bronze, -.25)); bg.addColorStop(.45, shade(bronze, .18)); bg.addColorStop(1, shade(bronze, -.35));
+      g.fillStyle = bg; g.beginPath(); g.moveTo(-18, -120); g.quadraticCurveTo(-30, -90, -27, -50); g.lineTo(27, -50); g.quadraticCurveTo(30, -90, 18, -120); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(25,18,10,.55)'; g.lineWidth = 1.6; g.stroke();
+      g.fillStyle = shade(bronze, -.3); g.fillRect(-28, -54, 56, 6);
+      for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(255,230,170,.25)'; g.beginPath(); g.arc(-18 + i * 9, -51, 1.4, 0, TAU); g.fill(); }
+      // the glass core, which hums
+      const cg = g.createRadialGradient(0, -92, 1, 0, -92, 16); cg.addColorStop(0, '#f6f0ff'); cg.addColorStop(.35, glow); cg.addColorStop(1, rgba(glow, 0));
+      g.fillStyle = cg; g.beginPath(); g.arc(0, -92, 16, 0, TAU); g.fill();
+      g.strokeStyle = shade(iron, .1); g.lineWidth = 2; g.beginPath(); g.arc(0, -92, 8, 0, TAU); g.stroke();
+      // shoulders and arms
+      g.fillStyle = shade(bronze, .05); g.beginPath(); g.ellipse(-24, -114, 11, 8, -.3, 0, TAU); g.fill(); g.beginPath(); g.ellipse(24, -114, 11, 8, .3, 0, TAU); g.fill();
+      const sw = st.attackT > .1 ? Math.sin(st.attackT * Math.PI) * 18 : 0;
+      limb(g, -26, -110, -34, -78, 8, 7, shade(iron, .05)); limb(g, -34, -78, -30, -52, 7, 6, iron);
+      limb(g, 26, -110, 36, -80 - sw, 8, 7, shade(iron, .05)); limb(g, 36, -80 - sw, 40 + sw, -54 - sw, 7, 6, iron);
+      g.fillStyle = shade(bronze, -.1); g.beginPath(); g.roundRect(34 + sw, -60 - sw, 14, 14, 4); g.fill();
+      // the red choir-cloak, folded in the left fist
+      if (look.cloak !== false) { g.fillStyle = '#8a2a24'; g.beginPath(); g.moveTo(-36, -56); g.lineTo(-24, -56); g.lineTo(-27, -30); g.lineTo(-38, -34); g.closePath(); g.fill(); g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 1; g.stroke(); }
+      // the helm: a small bell with a grille, no mouth
+      g.fillStyle = shade(bronze, .12); g.beginPath(); g.moveTo(-11, -122); g.quadraticCurveTo(-13, -146, 0, -148); g.quadraticCurveTo(13, -146, 11, -122); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(20,14,8,.75)'; for (let i = 0; i < 4; i++) g.fillRect(-7, -140 + i * 4, 14, 1.6);
+      g.fillStyle = rgba(glow, .7); g.beginPath(); g.arc(0, -150, 2, 0, TAU); g.fill();
+    } else if (def.kind === 'spider') {
+      // weaverlings, and the Weaver: legs like hand-spans, silk the colour of lilac
+      g.translate(0, -10 + bob * .4);
+      const body = look.body || '#2a2430', silk = look.silk || '#c0a6ff';
+      const ph = st.phase || 0;
+      for (let i = 0; i < 4; i++) for (const side of [-1, 1]) {
+        const a = (i - 1.5) * .42, kx = side * (16 + i * 3), sw = Math.sin(ph + i + (side > 0 ? 1.6 : 0)) * 4;
+        g.strokeStyle = shade(body, -.1); g.lineWidth = 2.6;
+        g.beginPath(); g.moveTo(side * 6, -18 + i * 2); g.quadraticCurveTo(kx + side * 4, -40 - a * 10 + sw, kx + side * 14, -2 + sw * .3); g.stroke();
+      }
+      g.fillStyle = body; g.beginPath(); g.ellipse(-8, -20, 16, 12, 0, 0, TAU); g.fill();
+      g.fillStyle = shade(body, .15); g.beginPath(); g.ellipse(10, -22, 9, 8, 0, 0, TAU); g.fill();
+      g.strokeStyle = rgba(silk, .5); g.lineWidth = 1; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-20, -24 + i * 4); g.quadraticCurveTo(-8, -30 + i * 4, 4, -24 + i * 4); g.stroke(); }
+      g.fillStyle = look.eye || '#c0a6ff'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(14 + i * 2.4, -25 + (i % 2) * 2, 1.4, 0, TAU); g.fill(); }
+      if (def.weaver) {
+        // the Weaver's shroud: threads to the ground, and faces in them
+        g.strokeStyle = rgba(silk, .35); g.lineWidth = 1;
+        for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(-14 + i * 3, -30); g.lineTo(-30 + i * 7, 8); g.stroke(); }
+      }
     } else if (def.kind === 'golem') {
       g.translate(0, -4 + bob);
       const iron = look.iron || '#5a5650', brass = look.brass || '#a8863f';
@@ -552,7 +667,10 @@ RES.SPRITES = (function () {
         human.coat = look.armor || '#8f8a7e'; human.trim = look.bell || '#a8863f'; human.cloak = look.cloth || '#4a2e28';
       }
       human.steel = '#d6d0c0';
+      // drawEnemy has already moved to the enemy, flipped it and laid it down if dead;
+      // the body is drawn in that local space, so it must not do any of it again.
       drawCharacter(g, human, Object.assign({}, st, {
+        x: 0, y: 0, fx: Math.abs(st.fx || 0), dead: false,
         weapon: def.kind === 'caster' ? null : (look.weapon || 'spear'),
         scale: 1,
         rim: .6,

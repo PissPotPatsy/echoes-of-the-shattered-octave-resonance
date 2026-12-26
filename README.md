@@ -16,22 +16,28 @@ Then open <http://localhost:8080>. Any static host will do the same. A modern br
 
 ## Controls
 
+Exploration is live; a battle begins when the Cacophony reaches you, and the fight is then turn-based.
+
 | Action | Key |
 |---|---|
-| Move | W A S D |
-| Look / aim | Mouse |
-| Strike | Left mouse |
-| Heavy | Hold left mouse |
-| Guard / parry | Right mouse |
-| Dodge roll | Space |
-| Songs | Q |
-| Interact | E |
-| Lock on | Tab |
+| Move | W A S D or arrow keys |
+| Speak / use | E |
+| Map | M |
+| Journal | J |
+| Pack | I |
+| Character | C |
+| Skills | K |
+| Crafting | R |
+| Codex | L |
+| Together (co-op) | P |
+| Options | O |
 | Tonic | 1 |
 | Honey | 2 |
-| Companion | F / X |
+| Companion: follow / wait | F |
+| Companion: ability | X |
 | Menu | Esc |
-| Map | M |
+| Battle: choose a command or target | 1–9, or click |
+| Battle: back | Esc |
 
 ## What is inside
 
@@ -45,6 +51,10 @@ Start at [`lore/README.md`](lore/README.md) for the archive index. The main read
 ## Saves and co-op
 
 Saves live in the browser’s local storage for this origin. Clearing site data removes them. **Play Together** uses a six-letter room code over the bundled PeerJS transport; both players need the page open and a network path to the public PeerJS broker.
+
+## Tests
+
+`npm test` runs two Playwright browser tests: a headless single-player smoke test (`test/smoke.test.js`) and the two-browser co-op test (`test/coop.test.js`, which needs a headed browser, e.g. under `xvfb-run`). CI runs both on every push and pull request.
 
 ## Credits and status
 

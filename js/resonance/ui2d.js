@@ -28,7 +28,7 @@ RES.UI = (function () {
 
   // ---------------------------------------------------------------- options
   function loadOptions() {
-    const base = { music: .32, sfx: .42, mute: false, musicOn: true, bloom: true, weather: true, grain: true, scale: 1 };
+    const base = { music: .32, sfx: .42, mute: false, musicOn: true, bloom: true, weather: true, grain: true, scale: 1, tiltshift: true, rim: true };
     try { return Object.assign(base, JSON.parse(localStorage.getItem('octave.resonance.opts') || '{}')); } catch (e) { return base; }
   }
   function saveOptions() { try { localStorage.setItem('octave.resonance.opts', JSON.stringify(opts)); } catch (e) { /* no storage */ } }
@@ -37,7 +37,7 @@ RES.UI = (function () {
       E.audio.setMuted(opts.mute);
       E.audio.setMusic(opts.musicOn);
       E.audio.setVolumes(opts.music, opts.sfx);
-      E.setQuality({ bloom: !!opts.bloom, weather: !!opts.weather });
+      E.setQuality({ bloom: !!opts.bloom, weather: !!opts.weather, tiltshift: opts.tiltshift !== false, rim: opts.rim !== false });
       E.setRenderScale(opts.scale || 1);
       const grain = $('grain'); if (grain) grain.style.opacity = opts.grain ? '.035' : '0';
     } catch (e) { /* renderer may not be ready */ }
@@ -93,10 +93,33 @@ RES.UI = (function () {
   }
   function fade(on) { const f = $('fade'); if (!f) return; f.classList.toggle('on', !!on); }
 
+  // A shared link (…#join=KRT-4MW) opens the Together lobby with the code filled in. The hash is read
+  // now, while the page is still parsing, because the transport strips it once the page has loaded.
+  const ROOM_CODE = /^[2-9A-HJKMNP-TV-Z]{6}$/;
+  function codeFromHash() {
+    let m = null;
+    try { m = /[#&]join=([A-Za-z0-9-]{4,16})/.exec(location.hash || ''); } catch (e) { return ''; }
+    const code = m ? m[1].toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
+    return ROOM_CODE.test(code) ? code : '';
+  }
+  let pendingJoin = codeFromHash();
+  function showCode(code) { return code.slice(0, 3) + '-' + code.slice(3); }
+  function joinLink(code) { return location.origin + location.pathname + '#join=' + showCode(code); }
+  function openPendingJoin() {
+    if (!pendingJoin || G.mode !== 'title') return;
+    const code = pendingJoin; pendingJoin = '';
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* file: */ }
+    showCoop('title');
+    const box = $('join-code'); if (box) box.value = showCode(code);
+    const btn = $('coop-join'); if (btn) btn.focus();
+    toast('Your friend\'s room code is filled in. Press Join.', 'voice');
+  }
+
   function ready() {
     if (!el.loading) return;
     el.loading.classList.add('out');
     setTimeout(() => { if (el.loading) el.loading.classList.add('hidden'); }, 900);
+    openPendingJoin();
   }
   function progress(n, text) {
     if (el.loadFill) el.loadFill.style.width = clamp(n, 0, 100) + '%';
@@ -115,7 +138,7 @@ RES.UI = (function () {
         <canvas class="c-prev" width="72" height="92" data-prev="${c.id}"></canvas>
         <div class="c-copy"><h3>${esc(c.name)}</h3><div class="c-line">${esc(c.line)}</div>
         <p>${esc(c.blurb)}</p>
-        <div class="c-stats"><span>${c.hp} HP</span><span>${c.voice} voice</span><span>${Math.round(c.stamina)} stam</span><span>${esc(c.passive.split(':')[0])}</span></div></div>
+        <div class="c-stats"><span>${c.hp} HP</span><span>${c.voice} voice</span><span>${c.speed > 1 ? 'quick' : c.speed < 1 ? 'steady' : 'even'} pace</span><span>${esc(c.passive.split(':')[0])}</span></div></div>
       </button>`).join('');
     for (const b of grid.querySelectorAll('[data-call]')) b.addEventListener('click', () => { selectCalling(b.dataset.call); });
     const sw = $('swatches');
@@ -152,7 +175,7 @@ RES.UI = (function () {
     const c = C.CALLINGS[sel.calling];
     for (const b of document.querySelectorAll('.calling')) b.classList.toggle('sel', b.dataset.call === sel.calling);
     const sum = $('creation-summary');
-    if (sum) sum.innerHTML = `<b style="color:var(--gold-2)">${esc(c.name)}</b><br>${c.hp} health · ${c.voice} voice · ${Math.round(c.stamina)} stamina<br><i>${esc(c.passive)}</i>`;
+    if (sum) sum.innerHTML = `<b style="color:var(--gold-2)">${esc(c.name)}</b><br>${c.hp} health · ${c.voice} voice<br><i>${esc(c.passive)}</i>`;
     const sw = $('swatches'); if (sw) for (const b of sw.querySelectorAll('[data-cloak]')) b.classList.toggle('sel', b.dataset.cloak === sel.cloak);
   }
 
@@ -265,7 +288,7 @@ RES.UI = (function () {
         if (el.compName) el.compName.textContent = co.name;
         if (el.compState) el.compState.textContent = co.hp <= 0 ? 'Down' : co.mode === 'wait' ? 'Waiting here' : 'Following';
         if (el.compFace) {
-          el.compFace.style.backgroundImage = 'url(img/p_' + (co.id === 'lyra' ? 'lyra' : 'kaelen') + '.jpg)';
+          el.compFace.style.backgroundImage = 'url(img/p_' + ((C.PARTY && C.PARTY[co.id] && C.PARTY[co.id].portrait) || co.id) + '.jpg)';
           el.compFace.textContent = '';
         }
         if (el.compHp) el.compHp.style.setProperty('--v', pct(co.hp, co.maxHp) / 100);
@@ -428,9 +451,14 @@ RES.UI = (function () {
 
   function drawNarrow() {
     if (!el.narrowNeedle) return;
-    const t = E.time;
-    const v = 43 + Math.sin(t * .55) * 8 + Math.sin(t * 1.7) * 3;
+    const v = G.narrow == null ? 50 : G.narrow;
     el.narrowNeedle.style.left = clamp(v, 2, 98) + '%';
+    const meter = $('narrow-meter');
+    if (meter) {
+      const st = RES.GAME.narrowState();
+      meter.dataset.state = st;
+      meter.title = st === 'loud' ? 'Loud: the hounds and swarms hear you from further off' : st === 'quiet' ? 'Quiet: the Quiet comes looking' : 'In the Narrow: Shattered foes take more, and blows land true more often';
+    }
   }
 
   // ---------------------------------------------------------------- dialogue
@@ -500,7 +528,28 @@ RES.UI = (function () {
     renderMenu();
     E.audio.ui();
   }
+  // From the title, the Codex (of the saved chronicle) and Options open in the same shell, alone.
+  function openTitleMenu(tab) {
+    if (G.mode !== 'title') return;
+    sel.titleView = true; sel.tab = tab;
+    G.mode = 'menu';
+    el.menu.classList.add('title-view');
+    showOnly('menu');
+    renderMenu();
+    E.audio.ui();
+  }
+  function savedUnlocked() {
+    try { const d = JSON.parse(localStorage.getItem('octave.resonance.save.v1') || 'null'); return (d && d.unlocked) || []; } catch (e) { return []; }
+  }
+  function openTrade(who) {
+    if (!G.player) return;
+    sel.trade = who || 'the trader'; sel.item = null;
+    if (G.mode === 'dialogue') RES.GAME.endDialogue();
+    openMenu('inventory');
+  }
   function closeMenu() {
+    sel.trade = null;
+    if (sel.titleView) { sel.titleView = false; el.menu.classList.remove('title-view'); bootTitle(); return; }
     el.menu.classList.add('hidden');
     if (G.mode === 'menu') G.mode = 'play';
     el.hud.classList.remove('hidden');
@@ -513,6 +562,7 @@ RES.UI = (function () {
     switch (sel.tab) {
       case 'character': main.innerHTML = renderCharacter(); drawPaperdoll(); break;
       case 'inventory': main.innerHTML = renderInventory(); break;
+      case 'party': main.innerHTML = renderParty(); drawPartyFigures(); break;
       case 'skills': main.innerHTML = renderSkills(); break;
       case 'craft': main.innerHTML = renderCraft(); break;
       case 'journal': main.innerHTML = renderJournal(); break;
@@ -552,9 +602,9 @@ RES.UI = (function () {
               <span>Level</span><b>${p.level}</b>
               <span>Health</span><b>${Math.ceil(p.hp)} / ${p.maxHp}</b>
               <span>Voice</span><b>${Math.floor(p.voice)} / ${p.maxVoice}</b>
-              <span>Stamina</span><b>${Math.ceil(p.stamina)} / ${p.maxStamina}</b>
+              <span>The Narrow</span><b>${({ loud: 'Loud', quiet: 'Quiet', narrow: 'In the band' })[RES.GAME.narrowState()]}</b>
               <span>Attack</span><b>${w.dmg} (${esc(w.name)})</b>
-              <span>Defence</span><b>${a.def || 0} (${esc(a.name)})</b>
+              <span>Defence</span><b>${RES.GAME.gearDef()}</b>
               <span>Sovereigns</span><b>${p.gold}</b>
               <span>Skill points</span><b>${p.points}</b>
               <span>Played</span><b>${playtime()}</b>
@@ -572,7 +622,10 @@ RES.UI = (function () {
           <div class="paperdoll"><canvas id="pdoll" width="300" height="390"></canvas></div>
           <div style="margin-top:12px">
             <div class="equip-row"><span>Weapon</span><b>${esc(w.name)}</b></div>
-            <div class="equip-row"><span>Armour</span><b>${esc(a.name)}</b></div>
+            <div class="equip-row"><span>Head</span><b>${G.equip.head ? esc(RES.GAME.item(G.equip.head).name) : '—'}</b></div>
+            <div class="equip-row"><span>Body</span><b>${esc(a.name)}</b></div>
+            <div class="equip-row"><span>Hands</span><b>${G.equip.hands ? esc(RES.GAME.item(G.equip.hands).name) : '—'}</b></div>
+            <div class="equip-row"><span>Feet</span><b>${G.equip.feet ? esc(RES.GAME.item(G.equip.feet).name) : '—'}</b></div>
             <div class="equip-row"><span>Off hand</span><b>${G.equip.off ? esc(RES.GAME.item(G.equip.off).name) : '—'}</b></div>
             <div class="equip-row"><span>Ward</span><b>${G.equip.charm ? esc(RES.GAME.item(G.equip.charm).name) : '—'}</b></div>
             ${G.companion ? `<div class="equip-row"><span>Companion</span><b>${esc(G.companion.name)}</b></div>` : ''}
@@ -594,9 +647,9 @@ RES.UI = (function () {
     ids.sort((a, b) => (order[RES.GAME.item(a).kind] || 9) - (order[RES.GAME.item(b).kind] || 9) || a.localeCompare(b));
     if (!sel.item || !G.inv[sel.item]) sel.item = ids[0] || null;
     const detail = sel.item ? inventoryDetail(sel.item) : '<div class="panel-card"><h3>Pack</h3><p class="hero-bio">Empty. The road will fill it.</p></div>';
-    return header('The pack', 'What you carry', p.gold + ' sovereigns · ' + ids.length + ' kinds of thing · quest goods are kept safe') + `
+    return header(sel.trade ? 'Trading with ' + sel.trade : 'The pack', sel.trade ? 'What will you sell?' : 'What you carry', p.gold + ' sovereigns · ' + ids.length + ' kinds of thing · ' + (sel.trade ? 'pick a thing to see its price' : 'quest goods are kept safe')) + `
       <div class="grid-2">
-        <div class="item-grid">${ids.map(id => {
+        ${shopWares()}<div class="item-grid">${ids.map(id => {
           const it = RES.GAME.item(id);
           return `<button class="item${sel.item === id ? ' sel' : ''}" data-m="item" data-id="${id}">${icon(id)}<b>${esc(it.name)}</b><span>${esc(it.kind)}</span><em>${G.inv[id]}</em><p>${esc(it.desc || '')}</p></button>`;
         }).join('') || '<p class="hero-bio">Nothing but lamp-oil and conviction.</p>'}</div>
@@ -604,19 +657,40 @@ RES.UI = (function () {
       </div>`;
   }
 
+  // the trader's own wares, above your pack, when you are trading with someone who sells
+  function tradeShop() {
+    if (!sel.trade || !C.SHOPS) return null;
+    for (const k in C.SHOPS) if (C.SHOPS[k].who === sel.trade || k === sel.trade) return C.SHOPS[k];
+    return null;
+  }
+  function shopWares() {
+    const shop = tradeShop(); if (!shop) return '';
+    return `<div class="wares"><h3>${esc(shop.who)} sells</h3><div class="wares-row">${shop.wares.map(([id, price]) => {
+      const it = RES.GAME.item(id), can = G.player.gold >= price;
+      return `<button class="ware${can ? '' : ' dim'}" data-m="buy" data-id="${id}" data-price="${price}" title="${esc(it.desc || '')}">${icon(id)}<b>${esc(it.name)}</b><em>${price}</em></button>`;
+    }).join('')}</div></div>`;
+  }
+
   function inventoryDetail(id) {
     const it = RES.GAME.item(id), n = G.inv[id] || 0;
     const kind = it.kind;
     let action = '';
-    if (kind === 'weapon') action = `<button class="btn gold small" data-m="equip" data-id="${id}">Equip</button>`;
-    else if (kind === 'armor' || kind === 'ward') action = `<button class="btn gold small" data-m="equip" data-id="${id}">Wear</button>`;
+    const worn = RES.GAME.isEquipped(id);
+    if (kind === 'weapon') action = worn ? `<span class="map-hint">In your hand.</span>` : `<button class="btn gold small" data-m="equip" data-id="${id}">Equip</button>`;
+    else if (kind === 'armor' || kind === 'ward') action = `<button class="btn gold small" data-m="equip" data-id="${id}">${worn ? (it.slot === 'body' || !it.slot ? 'Worn' : 'Take off') : 'Wear'}</button>`;
     else if (kind === 'use') action = `<button class="btn gold small" data-m="use" data-id="${id}">Use</button>`;
-    else if (id === 'sap_list') action = `<button class="btn gold small" data-m="use" data-id="${id}">Decide</button>`;
+    const price = sel.trade ? RES.GAME.sellPrice(id) : 0;
+    if (price) action += `<button class="btn small" data-m="sell" data-id="${id}">Sell one for ${price}</button>`;
+    else if (sel.trade && !action) action = `<span class="map-hint">${esc(sel.trade)} will not buy this.</span>`;
+    if (id === 'sap_list') action = sel.sap
+      ? `<button class="btn gold small" data-m="sap" data-id="burn">Burn it in the tannery fire</button><button class="btn small" data-m="sap" data-id="give">Give it to the Inquisitor</button>`
+      : `<button class="btn gold small" data-m="use" data-id="${id}">Decide</button>`;
     return `<div class="panel-card"><h3>${esc(it.name)}</h3>
       <div style="display:flex;gap:12px;align-items:center">${icon(id, 'ic')}<span style="font:11px var(--font-sc);color:var(--gold-dim);text-transform:uppercase;letter-spacing:.16em">${esc(kind)} · ${n} held</span></div>
       <p class="hero-bio">${esc(it.desc || '')}</p>
       ${it.dmg ? `<div class="craft-effect">${it.dmg} damage · reach ${it.reach || 60} · ${it.glass ? 'leaves glass' : 'honest steel'}</div>` : ''}
-      ${it.def ? `<div class="craft-effect">+${it.def} defence${it.hush ? ' · the Hush leans away' : ''}</div>` : ''}
+      ${it.def ? `<div class="craft-effect">+${it.def} defence · ${({ head: 'head', body: 'body', hands: 'hands', feet: 'feet', off: 'off hand' })[it.slot] || 'body'}${it.hush ? ' · the Hush leans away' : ''}${it.noise > 0 ? ' · loud: the hounds hear it' : it.noise < 0 ? ' · quiet: the hounds lose you, the Quiet finds you' : ''}${it.disguise ? ' · Office eyes slide past you' : ''}</div>` : ''}
+      ${it.ranged ? `<div class="craft-effect">Shoots from the back line.</div>` : ''}
       ${it.heal ? `<div class="craft-effect">Restores ${it.heal} health.</div>` : ''}
       ${it.voice ? `<div class="craft-effect">Restores ${it.voice} voice.</div>` : ''}
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">${action}</div>
@@ -716,8 +790,48 @@ RES.UI = (function () {
     g.fillText(z.def.sub, Wc / 2, 54);
   }
 
+  // ---- the party: who has joined, who walks with you, and how they fight
+  function renderParty() {
+    const P = RES.GAME.ensureParty();
+    const roster = P.roster.filter(id => C.PARTY[id]);
+    const g = RES.GAME.g;
+    const cards = roster.map(id => {
+      const d = C.PARTY[id], st = RES.GAME.memberStats(id) || { maxHp: d.hp, maxVoice: d.voice };
+      const live = [RES.GAME.G.companion].concat(RES.GAME.G.followers || []).find(m => m && m.id === id);
+      const hp = live ? live.hp : (P.hp[id] == null ? st.maxHp : P.hp[id]);
+      const on = P.active.includes(id);
+      const ab = typeof d.battleAbility === 'function' ? d.battleAbility(g) : [d.ability, d.abilityName];
+      const away = d.away && d.away(g);
+      const note = typeof d.note === 'function' ? d.note(g) : '';
+      return `<div class="party-card${on ? ' on' : ''}${away ? ' away' : ''}">
+        <div class="party-face" style="background-image:url(img/p_${esc(d.portrait || id)}.jpg)"><canvas class="party-fig" data-fig="${id}" width="120" height="170"></canvas></div>
+        <div class="party-body">
+          <h3>${esc(d.name)}<em>${esc(d.role || '')}</em></h3>
+          <div class="party-bar"><i style="width:${Math.round(100 * hp / Math.max(1, st.maxHp))}%"></i><span>${Math.ceil(hp)} / ${st.maxHp}</span></div>
+          <p class="hero-bio">${esc(d.bio || '')}${note ? ' <b>' + esc(note) + '</b>' : ''}</p>
+          <div class="craft-effect">Art: ${esc(ab[1] || '—')}${d.reader ? ' · reads, never strikes' : ''}${d.deaf ? ' · deaf: the chord cannot drop her' : ''}${d.mute ? ' · has no voice' : ''}</div>
+          <div style="margin-top:10px">${away ? `<span class="map-hint">${esc(d.awayText || 'Not now.')}</span>` : `<button class="btn ${on ? '' : 'gold '}small" data-m="partytoggle" data-id="${id}">${on ? 'Rest at the lamps' : 'Walk with me'}</button>`}</div>
+        </div>
+      </div>`;
+    }).join('');
+    return header('The line', 'Party', roster.length ? 'Three walk and fight beside you; the rest wait at the lamps. ' + P.active.length + ' of 3 walking.' : 'You travel alone. The road will bring you company.') + `
+      <div class="party-auto"><label><input type="checkbox" data-m="partyauto" ${P.auto ? 'checked' : ''}> Let the party fight on their own (you still command yourself)</label></div>
+      <div class="party-grid">${cards || '<p class="hero-bio">No one yet.</p>'}</div>`;
+  }
+  function drawPartyFigures() {
+    for (const c of document.querySelectorAll('canvas[data-fig]')) {
+      const id = c.dataset.fig, d = C.PARTY[id]; if (!d) continue;
+      const g2 = c.getContext('2d'); g2.clearRect(0, 0, c.width, c.height);
+      try {
+        if (d.drawAs) S.drawEnemy(g2, d.drawAs, { seed: 1, scale: .74 }, { x: 60, y: 166, fx: -1, time: E.time || 0, phase: 0, speed: 0 });
+        else S.drawCharacter(g2, d.look, { x: 60, y: 164, fx: -.3, fy: 1, time: E.time || 0, phase: 0, speed: 0, weapon: d.weapon, scale: 1.15 });
+      } catch (e) { /* a figure that will not draw is left blank */ }
+    }
+  }
+
   function renderCodex() {
-    const list = RES.GAME.codexList();
+    const known = sel.titleView ? savedUnlocked() : null;
+    const list = known ? Object.keys(C.CODEX).map(id => ({ id, title: C.CODEX[id].title, body: C.CODEX[id].body, unlocked: known.includes(id) })) : RES.GAME.codexList();
     return header('What is known', 'Codex', 'The Reach, its powers and its people. Entries open as you meet them.') + `<div class="codex-grid">${list.map(c => `
       <div class="codex-card${c.unlocked ? '' : ' locked'}"><h3>${esc(c.title)}</h3><p>${esc(c.unlocked ? c.body : 'Not yet entered in the chronicle. Walk further, and ask.')}</p></div>`).join('')}</div>`;
   }
@@ -731,10 +845,18 @@ RES.UI = (function () {
           <div class="opt-row"><div><b>Mute all</b><small>Silence, held</small></div><input type="checkbox" ${opts.mute ? 'checked' : ''} data-opt="mute"></div>
           <div class="opt-row"><div><b>Generative score</b><small>Slow chords for the Reach</small></div><input type="checkbox" ${opts.musicOn ? 'checked' : ''} data-opt="musicOn"></div>
         </div>
+        <div class="panel-card"><h3>Narration</h3>
+          <div class="opt-row"><div><b>Read scenes aloud</b><small>Recorded voices where they exist; your browser reads the rest</small></div><input type="checkbox" ${RES.SCENES.settings.readAloud ? 'checked' : ''} data-narr="readAloud"></div>
+          <div class="opt-row"><div><b>Turn the page by itself</b><small>Move on when the voice stops</small></div><input type="checkbox" ${RES.SCENES.settings.auto ? 'checked' : ''} data-narr="auto"></div>
+          <div class="opt-row"><div><b>Reading speed</b><small>The browser's voice</small></div><input type="range" min=".7" max="1.3" step=".05" value="${RES.SCENES.settings.rate}" data-narr="rate"></div>
+          <div class="opt-row"><div><b>Reader's voice</b><small>Your own recordings in voices/custom always come first</small></div><select data-narr="voice"><option value="">Best English voice</option>${RES.SCENES.voices().filter(v => /^en/i.test(v.lang)).map(v => `<option${v.name === RES.SCENES.settings.voice ? ' selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div>
+        </div>
         <div class="panel-card"><h3>Light</h3>
           <div class="opt-row"><div><b>Bloom</b><small>Lamp-halo and glass-glow</small></div><input type="checkbox" ${opts.bloom ? 'checked' : ''} data-opt="bloom"></div>
           <div class="opt-row"><div><b>Weather</b><small>Leaves, petals, fireflies</small></div><input type="checkbox" ${opts.weather ? 'checked' : ''} data-opt="weather"></div>
           <div class="opt-row"><div><b>Grain</b><small>The paper of the world</small></div><input type="checkbox" ${opts.grain ? 'checked' : ''} data-opt="grain"></div>
+          <div class="opt-row"><div><b>Tilt-shift</b><small>Soft focus at the top and foot of the frame; off for slow devices</small></div><input type="checkbox" ${opts.tiltshift !== false ? 'checked' : ''} data-opt="tiltshift"></div>
+          <div class="opt-row"><div><b>Rim light</b><small>A warm edge on people and foes in the dark</small></div><input type="checkbox" ${opts.rim !== false ? 'checked' : ''} data-opt="rim"></div>
           <div class="opt-row"><div><b>Render scale</b><small>Higher is softer and sharper</small></div><select data-opt="scale"><option value=".75" ${opts.scale == .75 ? 'selected' : ''}>75%</option><option value="1" ${opts.scale == 1 ? 'selected' : ''}>100%</option><option value="1.25" ${opts.scale == 1.25 ? 'selected' : ''}>125%</option></select></div>
         </div>
       </div>
@@ -768,7 +890,7 @@ RES.UI = (function () {
     return header('Together', 'Play Together', 'One world, two travellers. The host keeps the hour and the quest; each keeps their own pack and their own chronicle.') + `
       <div class="coop-grid">
         <div class="coop-card"><h3>Host a world</h3><p>Keep the Reach. A friend joins with a six-letter code.</p>
-          ${role === 'host' ? `<div class="code-box"><span>Read this to your friend</span><strong>${esc((code || '').slice(0, 3) + '-' + (code || '').slice(3))}</strong><button class="mini-copy" data-m="copynetcode">Copy</button></div><div class="coop-status">${connected ? 'A traveller is here.' : 'Waiting at the gate.'}</div>` : `<button class="btn gold" data-m="coophost">Host</button>`}
+          ${role === 'host' ? `<div class="code-box"><span>Read this to your friend</span><strong>${esc((code || '').slice(0, 3) + '-' + (code || '').slice(3))}</strong><button class="mini-copy" data-m="copynetcode">Copy link</button></div><div class="coop-status">${connected ? 'A traveller is here.' : 'Waiting at the gate.'}</div>` : `<button class="btn gold" data-m="coophost">Host</button>`}
         </div>
         <div class="coop-card"><h3>Join a world</h3><p>Bring your own traveller. Your gear and chronicle come home with you.</p>
           <label class="code-entry"><input id="join-code-menu" placeholder="KRT-4MW" maxlength="8" autocomplete="off"><button class="btn" data-m="coopjoin">Join</button></label>
@@ -785,8 +907,8 @@ RES.UI = (function () {
     $('btn-continue').addEventListener('click', continueChronicle);
     $('btn-new').addEventListener('click', newChronicle);
     $('btn-coop').addEventListener('click', () => showCoop('title'));
-    $('btn-codex').addEventListener('click', () => toast('Begin or continue a chronicle to open its codex.', 'voice'));
-    $('btn-options').addEventListener('click', () => toast('Options live in the pause menu.', 'voice'));
+    $('btn-codex').addEventListener('click', () => openTitleMenu('codex'));
+    $('btn-options').addEventListener('click', () => openTitleMenu('options'));
     $('btn-create-back').addEventListener('click', bootTitle);
     $('btn-begin').addEventListener('click', beginChronicle);
     $('menu-close').addEventListener('click', closeMenu);
@@ -815,7 +937,7 @@ RES.UI = (function () {
     $('coop-host').addEventListener('click', doHost);
     $('coop-join').addEventListener('click', () => doJoin($('join-code')));
     $('coop-back').addEventListener('click', () => { hideCoop(); if (G.player && G.mode !== 'title') openMenu('coop'); else bootTitle(); });
-    $('copy-code').addEventListener('click', () => copyText($('host-code').textContent.replace(/-/g, ''), 'Code copied.'));
+    $('copy-code').addEventListener('click', () => { const c = $('host-code').textContent.replace(/-/g, ''); copyText(c && joinLink(c), 'Join link copied. Your friend can open it, or type the code.'); });
     $('q-toggle').addEventListener('click', () => openMenu('journal'));
     $('minimap-wrap').addEventListener('click', () => openMenu('map'));
     // input
@@ -846,7 +968,11 @@ RES.UI = (function () {
   function onMenuClick(e) {
     const b = e.target.closest('[data-m]'); if (!b) return;
     const act = b.dataset.m, id = b.dataset.id;
-    if (act === 'item') { sel.item = id; renderMenu(); E.audio.ui(); }
+    if (act === 'item') { sel.item = id; sel.sap = false; renderMenu(); E.audio.ui(); }
+    else if (act === 'sell') { RES.GAME.sellItem(id); renderMenu(); }
+    else if (act === 'partytoggle') { RES.GAME.toggleActive(id); renderMenu(); }
+    else if (act === 'buy') { if (RES.GAME.buyItem(id, +b.dataset.price)) sel.item = id; renderMenu(); }
+    else if (act === 'sap') { RES.GAME.resolveSap(id === 'burn' ? 'burn' : 'give'); }
     else if (act === 'recipe') { sel.recipe = id; renderMenu(); E.audio.ui(); }
     else if (act === 'use') { RES.GAME.useItem(id); renderMenu(); }
     else if (act === 'equip') { RES.GAME.equipItem(id); renderMenu(); }
@@ -869,12 +995,18 @@ RES.UI = (function () {
     else if (act === 'delete') { if (confirm('Delete this chronicle on this device? Export a Chronicle Code first if you want to keep it.')) { RES.GAME.deleteSave(); toast('Chronicle deleted.', 'bad'); closeMenu(); bootTitle(); } }
     else if (act === 'coophost') { doHost(); setTimeout(() => { if (G.mode === 'menu') renderMenu(); }, 700); }
     else if (act === 'coopjoin') { doJoin($('join-code-menu')); setTimeout(() => { if (G.mode === 'menu') renderMenu(); }, 700); }
-    else if (act === 'coopleave') { if (RES.NET) RES.NET.leave(); toast('You travel alone again.', 'voice'); renderMenu(); }
-    else if (act === 'copynetcode') { if (RES.NET && RES.NET.code()) copyText(RES.NET.code(), 'Code copied.'); }
+    else if (act === 'coopleave') { if (RES.NET) RES.NET.leave(); renderMenu(); }
+    else if (act === 'copynetcode') { if (RES.NET && RES.NET.code()) copyText(joinLink(RES.NET.code()), 'Join link copied. Your friend can open it, or type the code.'); }
   }
 
   function onMenuInput(e) {
     const t = e.target;
+    if (t.dataset && t.dataset.m === 'partyauto') { RES.GAME.ensureParty().auto = !!t.checked; RES.GAME.save(); return; }
+    if (t.dataset && t.dataset.narr) {
+      const N = RES.SCENES.settings, k = t.dataset.narr;
+      N[k] = t.type === 'checkbox' ? t.checked : t.type === 'range' ? parseFloat(t.value) : t.value;
+      RES.SCENES.saveSettings(); return;
+    }
     if (!t.dataset || !t.dataset.opt) return;
     const k = t.dataset.opt;
     let v;
@@ -974,6 +1106,29 @@ RES.UI = (function () {
     fade(false);
   }
   function cinema(on) { document.body.classList.toggle('cinema', !!on); }
+
+  // The field boss bar. The game calls boss(enemy) while a boss is up and boss(null) when it is gone.
+  function boss(en) {
+    if (!el.bossbar) return;
+    if (!en || en.dead) { el.bossbar.classList.add('hidden'); return; }
+    el.bossbar.classList.remove('hidden');
+    if (el.bossName) el.bossName.textContent = en.name || 'The Wearer';
+    const w = pct(Math.max(0, en.hp), en.maxHp) + '%';
+    if (el.bossFill) el.bossFill.style.width = w;
+    if (el.bossDelay) el.bossDelay.style.width = w;
+  }
+  function closeSongs() { if (el.songWheel) el.songWheel.classList.add('hidden'); }
+
+  // Rooke's List: the Pack's "Decide" button asks what to do with it.
+  function sapChoice() {
+    if (!G.player || !RES.GAME.hasItem('sap_list')) return;
+    sel.item = 'sap_list'; sel.sap = true;
+    if (G.mode === 'menu' && sel.tab === 'inventory') renderMenu(); else openMenu('inventory');
+  }
+  function closeSap() {
+    sel.sap = false;
+    if (G.mode === 'menu') renderMenu();
+  }
   function endContinue() {
     el.ending.classList.add('hidden');
     document.body.classList.remove('cinema');
@@ -1017,6 +1172,7 @@ RES.UI = (function () {
       if (v.indexOf('song:') === 0) { RES.GAME.battleSong(v.slice(5)); return; }
       if (v.indexOf('item:') === 0) { RES.GAME.battleItem(v.slice(5)); return; }
       if (v.indexOf('target:') === 0) { RES.GAME.battleTarget(v.slice(7)); return; }
+      if (v.indexOf('boost:') === 0) { RES.GAME.battleBoost(parseInt(v.slice(6), 10)); return; }
     });
   }
 
@@ -1030,7 +1186,8 @@ RES.UI = (function () {
     battleEls.result.classList.add('hidden');
     battleEls.banner.classList.remove('hidden');
     battleEls.bannerK.textContent = b.boss ? 'The Root-vault' : 'Cacophony';
-    battleEls.bannerT.textContent = b.boss ? 'THE WEARER' : b.foes.map(f => f.name).join(' · ');
+    // one line, not a roll-call: the turn strip already names every foe
+    battleEls.bannerT.textContent = b.boss ? 'THE WEARER' : b.foes.length === 1 ? b.foes[0].name : b.foes[0].name + ' and ' + (b.foes.length - 1) + ' more';
     battleEls.banner.style.animation = 'none'; void battleEls.banner.offsetWidth; battleEls.banner.style.animation = '';
     setTimeout(() => battleEls.banner.classList.add('hidden'), 2200);
     battleEls.cmd.classList.remove('hidden');
@@ -1061,17 +1218,18 @@ RES.UI = (function () {
     if (battleEls.round) battleEls.round.textContent = 'ROUND ' + b.round;
     if (battleEls.order) {
       const q = b.queue || [], cur = b.active;
-      battleEls.order.innerHTML = q.map((c, i) => `<span class="bt-o ${c === cur ? 'on' : ''} ${c.side === 'enemy' ? 'foe' : ''} ${!c.alive ? 'down' : ''}">${esc(c.name.split(' ')[0])}</span>`).join('<i>›</i>');
+      battleEls.order.innerHTML = q.map((c, i) => `<span class="bt-o ${c === cur ? 'on' : ''} ${c.side === 'enemy' ? 'foe' : ''} ${!c.alive ? 'down' : ''}">${esc(orderName(c))}</span>`).join('<i>›</i>');
     }
     if (battleEls.log) battleEls.log.innerHTML = b.log.slice(-4).map(l => `<div>${esc(l)}</div>`).join('');
     if (battleEls.party) {
       battleEls.party.innerHTML = b.party.map(c => {
-        const portrait = c.isPlayer ? playerPortrait : 'img/p_' + (c.name.toLowerCase().indexOf('lyra') >= 0 ? 'lyra' : 'kaelen') + '.jpg';
+        const portrait = c.isPlayer ? playerPortrait : 'img/p_' + ((C.PARTY && C.PARTY[c.memberId] && C.PARTY[c.memberId].portrait) || c.memberId || 'kaelen') + '.jpg';
         return `<div class="bt-card ${c === b.active ? 'on' : ''} ${!c.alive ? 'down' : ''}" data-b-targetcard="${c.id}">
           <div class="bt-face" style="background-image:url(${portrait})"></div>
           <div class="bt-cardbody"><b>${esc(c.name)}</b><span>${c.alive ? Math.ceil(c.hp) + ' / ' + c.maxHp : 'Down'}</span>
             <div class="bt-hp"><i style="width:${pct(c.hp, c.maxHp)}%"></i></div>
-            <div class="bt-vo"><i style="width:${pct(c.voice, c.maxVoice)}%"></i></div></div>
+            <div class="bt-vo"><i style="width:${pct(c.voice, c.maxVoice)}%"></i></div>
+            <div class="bt-breath" title="Breath">${[0, 1, 2, 3, 4].map(i => `<i class="${i < (c.breath || 0) ? 'on' : ''}"></i>`).join('')}</div></div>
         </div>`;
       }).join('');
     }
@@ -1091,36 +1249,46 @@ RES.UI = (function () {
 
   function battleCommand(active) {
     const b = G.battle; if (!b || !battleEls.cmd) return;
-    const hasItems = Object.keys(G.inv).some(id => { const it = RES.GAME.item(id); return (it.heal || it.voice) && G.inv[id] > 0; });
+    const hasItems = Object.keys(G.inv).some(id => RES.GAME.battleUsable(id) && G.inv[id] > 0);
     let buttons = [{ b: 'cmd:attack', k: 'Attack', t: 'Strike one foe' }];
     if (active.songs && active.songs.length) buttons.push({ b: 'cmd:song', k: 'Song', t: 'Voice of the Narrow' });
     if (active.ability) buttons.push({ b: 'cmd:ability', k: 'Ability', t: active.abilityName || (active.ability === 'tending_chorus' ? 'Mend the line' : 'A heavier art') });
     if (hasItems) buttons.push({ b: 'cmd:item', k: 'Item', t: 'From the pack' });
     buttons.push({ b: 'cmd:guard', k: 'Guard', t: 'Take less; recover voice' });
     buttons.push({ b: 'cmd:flee', k: 'Flee', t: b.boss ? 'No way out' : 'Break away', disabled: !!b.boss });
-    battleEls.cmd.innerHTML = `<div class="bt-who"><b>${esc(active.name)}</b><span>${active.isPlayer ? 'your command' : 'companion'}</span></div>${cmdButtons(buttons)}<div class="bt-foot">${esc(b.notice || 'Choose an action.')} <em>1–6</em></div>`;
+    battleEls.cmd.innerHTML = `<div class="bt-who"><b>${esc(active.name)}</b><span>${active.isPlayer ? 'your command' : 'companion'}</span></div>${breathRow(active)}${cmdButtons(buttons)}<div class="bt-foot">${esc(b.notice || 'Choose an action.')} <em>1–6 · B breath</em></div>`;
+  }
+
+  // Breath: spend up to three on the next action (more blows, a deeper song, a stronger art)
+  function breathRow(a) {
+    const b = G.battle, boost = b.boost || 0, have = a.breath || 0;
+    const pips = [0, 1, 2, 3, 4].map(i => `<i class="${i < boost ? 'spend' : i < have ? 'on' : ''}"></i>`).join('');
+    return `<div class="bt-breath-row"><span>Breath</span><div class="bt-breath big">${pips}</div>
+      <button class="bt-mini" data-b="boost:-1" ${boost <= 0 ? 'disabled' : ''} aria-label="Spend less Breath">−</button>
+      <b>${boost ? 'spend ' + boost : 'hold'}</b>
+      <button class="bt-mini" data-b="boost:1" ${boost >= Math.min(3, have) ? 'disabled' : ''} aria-label="Spend more Breath">+</button></div>`;
   }
 
   function battleSongMenu() {
     const b = G.battle, a = b.active;
     battleEls.cmd.innerHTML = `<div class="bt-who"><b>${esc(a.name)}</b><span>songs · ${Math.floor(a.voice)} voice</span></div>
       <div class="bt-list">${a.songs.map((id, i) => {
-        const s = RES.GAME.SONGS[id]; const cost = Math.round(s.cost * (G.skills.s_breath ? .8 : 1));
+        const s = RES.GAME.SONGS[id]; const cost = RES.GAME.songCost(a, s);
         return `<button class="bt-row" data-b="song:${id}" ${a.voice < cost ? 'disabled' : ''}><b>${i + 1}</b><span>${esc(s.name)}<em>${esc(s.desc)}</em></span><i>${cost}</i></button>`;
       }).join('')}</div><div class="bt-foot"><button class="bt-back" data-b="back">← Back</button></div>`;
   }
 
   function battleItemMenu() {
     const b = G.battle;
-    const ids = Object.keys(G.inv).filter(id => { const it = RES.GAME.item(id); return (it.heal || it.voice) && G.inv[id] > 0; });
+    const ids = Object.keys(G.inv).filter(id => RES.GAME.battleUsable(id) && G.inv[id] > 0);
     battleEls.cmd.innerHTML = `<div class="bt-who"><b>${esc(b.active.name)}</b><span>the pack</span></div>
-      <div class="bt-list">${ids.length ? ids.map((id, i) => { const it = RES.GAME.item(id); return `<button class="bt-row" data-b="item:${id}"><b>${i + 1}</b><span>${esc(it.name)}<em>${it.heal ? 'Heals ' + it.heal : 'Restores ' + it.voice + ' voice'}</em></span><i>${G.inv[id]}</i></button>`; }).join('') : '<div class="bt-wait">Nothing in the pack that will help here.</div>'}</div><div class="bt-foot"><button class="bt-back" data-b="back">← Back</button></div>`;
+      <div class="bt-list">${ids.length ? ids.map((id, i) => { const it = RES.GAME.item(id); return `<button class="bt-row" data-b="item:${id}"><b>${i + 1}</b><span>${esc(it.name)}<em>${it.heal ? 'Heals ' + it.heal : it.voice ? 'Restores ' + it.voice + ' voice' : 'Glass at one foe; breaks hounds'}</em></span><i>${G.inv[id]}</i></button>`; }).join('') : '<div class="bt-wait">Nothing in the pack that will help here.</div>'}</div><div class="bt-foot"><button class="bt-back" data-b="back">← Back</button></div>`;
   }
 
   function renderBattlePending(b) {
     const kind = b.pending.kind;
     let list = [];
-    if (kind === 'item') {
+    if (kind === 'item' && b.pending.id !== 'pellets') {
       const it = RES.GAME.item(b.pending.id);
       list = b.party.filter(c => it.heal ? true : c.alive);
     } else list = b.foes.filter(f => f.alive);
@@ -1181,6 +1349,14 @@ RES.UI = (function () {
     battleEls.result.innerHTML = `<span class="eyebrow">The Narrow broke</span><h2>Fallen</h2><p>Somewhere a note is still sounding.</p>`;
     battleEls.cmd.innerHTML = '';
   }
+  // A short name for the turn-order strip: first names for people, the creature for the bestiary
+  // ("The Wearer" is "Wearer", not "The"; "Catalogue Proctor" is "Proctor").
+  function orderName(c) {
+    const name = String(c.name || '').replace(/^(the|a|an)\s+/i, '');
+    const def = c.side === 'enemy' && RES.CONTENT.ENEMIES[c.type];
+    const words = name.split(/\s+/);
+    return def && c.name === def.name ? words[words.length - 1] : words[0];
+  }
   function battleEnd() {
     if (battleUI) battleUI.classList.add('hidden');
     document.body.classList.remove('in-battle');
@@ -1210,6 +1386,7 @@ RES.UI = (function () {
     }
     if (G.mode === 'battle') {
       if (k === 'escape') { e.preventDefault(); RES.GAME.battleBack(); return; }
+      if (k === 'b') { e.preventDefault(); RES.GAME.battleBoost('cycle'); return; }
       if (/^[1-9]$/.test(k)) {
         e.preventDefault();
         const idx = parseInt(k, 10) - 1;
@@ -1222,7 +1399,7 @@ RES.UI = (function () {
     }
     if (G.mode === 'menu') {
       if (k === 'escape') { e.preventDefault(); closeMenu(); return; }
-      if (k === 'm') { e.preventDefault(); sel.tab = 'map'; renderMenu(); return; }
+      if (k === 'm' && !sel.titleView) { e.preventDefault(); sel.tab = 'map'; renderMenu(); return; }
       return;
     }
     if (G.mode === 'dead') { if (k === 'escape') { e.preventDefault(); toTitle(); } return; }
@@ -1234,6 +1411,7 @@ RES.UI = (function () {
     if (k === 'm') { e.preventDefault(); openMenu('map'); return; }
     if (k === 'j') { e.preventDefault(); openMenu('journal'); return; }
     if (k === 'i') { e.preventDefault(); openMenu('inventory'); return; }
+    if (k === 'g') { e.preventDefault(); openMenu('party'); return; }
     if (k === 'c') { e.preventDefault(); openMenu('character'); return; }
     if (k === 'k') { e.preventDefault(); openMenu('skills'); return; }
     if (k === 'r') { e.preventDefault(); openMenu('craft'); return; }
@@ -1241,7 +1419,7 @@ RES.UI = (function () {
     if (k === 'p') { e.preventDefault(); openMenu('coop'); return; }
     if (k === 'o') { e.preventDefault(); openMenu('options'); return; }
     if (k === 'escape') { e.preventDefault(); openMenu(sel.tab || 'character'); return; }
-    if (k === 'q') { e.preventDefault(); toast('Songs are sung in the turn-based line. Press E on an enemy in the field to begin.', 'voice'); return; }
+    if (k === 'q') { e.preventDefault(); toast('Songs are sung in the turn-based line. A battle begins when the Cacophony reaches you.', 'voice'); return; }
     if (k === 'f') { RES.GAME.companionCommand('follow'); return; }
     if (k === 'x') { RES.GAME.companionCommand('ability'); return; }
     if (k === '1') { RES.GAME.useItem('tonic'); return; }
@@ -1320,6 +1498,7 @@ RES.UI = (function () {
     init, ready, progress, bootTitle, startPlay, newChronicle, continueChronicle, toTitle,
     refreshHUD, toast, ambient, area, openMenu, closeMenu, renderMenu, fade,
     openDialogue, closeDialogue, death, ending,
+    boss, closeSongs, sapChoice, closeSap, openTrade,
     battleStart, battleRefresh, battleCommand, battleSongMenu, battleItemMenu, battleTargeting, battleVictory, battleDefeat, battleEnd,
     tick, debug, showCoop, doHost, doJoin, cinema,
     get options() { return opts; },

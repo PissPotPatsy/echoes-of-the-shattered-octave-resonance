@@ -1,6 +1,6 @@
 {
   "about": "The Reach's great city, Oakhaven, laid out by its note with the Cymatic City Engine (fundamental 48 Hz, seed 1, the city preset, as the classic game's Phase 89). Only a region's largest city is laid out by its note (owner, 4 Dec 2026). The 174 Hz figure is Oakhaven's master plan: the hand-made town keeps its named houses, its square, its gate and the mooring mast, and the plan gives the streets and houses round them. tools/cymatic/regen.mjs writes js/resonance/oakhaven-plan.js from this table.",
-  "engine": "1.7.9",
+  "engine": "1.8.1",
   "places": [
     { "zone": "oakhaven", "city": "Oakhaven", "frequency": 174, "file": "js/resonance/oakhaven-plan.js",
       "size": [3000, 2200], "origin": [1500, 1150], "pxPerM": 3.5, "houses": { "min": 150 }, "bounds": [250, 420, 2750, 2030],

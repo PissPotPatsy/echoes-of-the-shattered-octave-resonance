@@ -227,10 +227,11 @@ RES.NET = (function () {
   }
 
   function leave(reason) {
+    const wasLinked = !!(G.net.role || (net && net.role && net.role()));
     if (net && net.role && net.role()) net.leave(reason || 'left');
     G.net.role = null; G.net.connected = false; G.net.code = null; G.net.status = 'idle'; G.net.guestActor = null; G.net.hostActor = null; G.net.hostCompanion = null;
     code = null; guestProfile = null; peerName = '';
-    if (RES.UI) RES.UI.toast('You are travelling alone again.', 'voice');
+    if (wasLinked && RES.UI) RES.UI.toast('You are travelling alone again.', 'voice');
   }
 
   function guestName() { return guestProfile ? guestProfile.name : 'Traveller'; }

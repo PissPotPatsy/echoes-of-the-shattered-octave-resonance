@@ -1,4 +1,4 @@
-name: Co-op browser test
+name: Browser tests
 
 on:
   pull_request:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   coop:
-    name: Resonance co-op browser test
+    name: Resonance browser tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -26,5 +26,5 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Install Xvfb
         run: sudo apt-get update && sudo apt-get install -y xvfb
-      - name: Run co-op browser test
+      - name: Run browser tests (smoke + co-op)
         run: xvfb-run -a -s "-screen 0 1280x800x24" npm test
